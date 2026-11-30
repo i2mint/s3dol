@@ -137,6 +137,11 @@ class _FakeOps:
 
     def _op_write(self, _id, value):
         self._check_bucket("PutObject")
+        if getattr(self.writes, "if_absent", False):
+            self._refuse_if_present(_id)
+        self._op_write_unconditional(_id, value)
+
+    def _op_write_unconditional(self, _id, value):
         if isinstance(value, str):
             reject_str_value(value)
         if is_bytes_like(value):
@@ -144,6 +149,16 @@ class _FakeOps:
         else:
             with as_fileobj(value) as fileobj:
                 self._backing.data[_id] = fileobj.read()
+
+    def _refuse_if_present(self, _id):
+        """The conditional write's 412, as the wire answers it."""
+        if _id in self._backing.data:
+            raise _client_error("PreconditionFailed", 412, "PutObject")
+
+    def _op_write_if_absent(self, _id, value):
+        self._check_bucket("PutObject")
+        self._refuse_if_present(_id)
+        self._op_write_unconditional(_id, value)
 
     def _op_delete(self, _id):
         self._check_bucket("DeleteObject")
@@ -312,10 +327,13 @@ def mock_s3(
     data: Optional[dict] = None,
     bucket_exists: bool = True,
     anon: bool = False,
+    writes=None,
 ) -> FakeBucketStore:
     """An in-process fake ``BucketStore``: no network, no docker, no moto.
 
-    ``data`` seeds the bucket with *absolute* (wire) keys -> bytes.
+    ``data`` seeds the bucket with *absolute* (wire) keys -> bytes. ``writes`` is
+    a write strategy; the fake honours ``put_if_absent_writes()`` (a ``412`` on
+    an existing key), so the race path is testable.
 
     >>> s = mock_s3(data={'logs/a.txt': b'hi', 'other/z': b'no'}, prefix='logs')
     >>> list(s), s['a.txt']
@@ -330,6 +348,7 @@ def mock_s3(
         backing=_FakeBackend(data, bucket_exists=bucket_exists),
         connection=S3Connection(anon=anon) if anon else S3Connection(),
         prefix=prefix,
+        writes=writes,
     )
 
 

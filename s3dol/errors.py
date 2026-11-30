@@ -119,6 +119,17 @@ class ObjectArchived(S3Error, _InformativeKeyError):
         return self._restore(days=days, tier=tier)
 
 
+class KeyExists(S3Error):
+    """A conditional write refused because the key is already taken.
+
+    Raised by ``store[k] = v`` on a store built with
+    ``writes=put_if_absent_writes()`` when S3 answers ``412 Precondition
+    Failed`` to ``If-None-Match: *``. **Not** a ``KeyError`` (the key is
+    present, not absent). For a yes/no answer instead of an exception, use
+    ``s3dol.put_if_absent(store, key, value)``.
+    """
+
+
 class AccessDenied(S3Error):
     """Permission denied. **Not** a ``KeyError`` — a missing permission must
     not look like a missing key (ADR-0004 §1/§3)."""
@@ -310,6 +321,7 @@ _KIND_TO_EXC: dict[str, Optional[type]] = {
     "object_absent": ObjectNotFound,
     "bucket_absent": BucketNotFound,
     "ambiguous_head": ObjectNotFound,  # resolved by Layer B before raising
+    "key_exists": KeyExists,
     "access_denied": AccessDenied,
     "credentials": CredentialsError,
     "invalid_key": KeyNotValid,
@@ -338,6 +350,9 @@ DEFAULT_RULES: tuple[Rule, ...] = (
     (("HeadBucket", "404", None), "bucket_absent"),
     # -- versioned-bucket delete marker: HEAD gives 405 Method Not Allowed
     (("HeadObject", None, 405), "delete_marker"),
+    # -- conditional write (If-None-Match: *) on a key that already exists
+    (("PutObject", "PreconditionFailed", None), "key_exists"),
+    (("PutObject", None, 412), "key_exists"),
     # -- wrong region
     ((None, None, 301), "wrong_region"),
     ((None, "PermanentRedirect", None), "wrong_region"),
@@ -406,6 +421,11 @@ def classify_client_error(
             if _match(key, operation, code, status):
                 return Classified(kind=kind, exception_type=_KIND_TO_EXC.get(kind))
     return Classified(kind="unknown", exception_type=None)
+
+
+def is_precondition_failed(client_error: Any) -> bool:
+    """True iff a ``ClientError`` is S3's ``412`` to a conditional write."""
+    return status_of(client_error) == 412 or code_of(client_error) == "PreconditionFailed"
 
 
 def code_of(client_error: Any) -> Optional[str]:
