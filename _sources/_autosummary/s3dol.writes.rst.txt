@@ -14,6 +14,7 @@ s3dol.writes
 
    .. autosummary::
    
+      put_if_absent_writes
       simple_writes
       transfer_writes
    
@@ -21,6 +22,7 @@ s3dol.writes
 
    .. autosummary::
    
+      IfAbsentWrites
       SimpleWrites
       TransferWrites
       WriteStrategy

@@ -40,11 +40,6 @@ methods, not reliable: a hand-rolled non-`Store` passthrough layer in the
 chain can still defeat the resolution — no docstring here claims “correct at
 any wrapper depth”; only the sibling stores may claim that.
 
-### Module Attributes
-
-| [`DELETE_MANY_CHUNK`](#s3dol.capabilities.DELETE_MANY_CHUNK)   | AWS's DeleteObjects cap.   |
-|----------------------------------------------------------------------|----------------------------|
-
 ### Functions
 
 | [`delete_bucket`](#s3dol.capabilities.delete_bucket)(endpoint, name, \*[, force])   | Delete bucket `name`.                                                                                                                                                                                                   |
@@ -54,6 +49,7 @@ any wrapper depth”; only the sibling stores may claim that.
 | [`info`](#s3dol.capabilities.info)(store)                                  | The sibling store of `ObjectInfo`: `info(s)[k]`.                                                                                                                                                                        |
 | [`listed_info`](#s3dol.capabilities.listed_info)(store)                           | The sibling store of `ObjectInfo` built from one paginated LIST: `listed_info(s)[k]` (a lazy snapshot; see [`BucketListedInfo`](#s3dol.capabilities.BucketListedInfo)).                                          |
 | [`prefixes`](#s3dol.capabilities.prefixes)(store)                              | The 'directories' one level under the store's scope, \*\*relative to the caller's key space\*\* — one `ListObjectsV2(Delimiter='/')` reading `CommonPrefixes` (which v0 parsed and then called from nowhere; ADR-0009). |
+| [`put_if_absent`](#s3dol.capabilities.put_if_absent)(store, key, value)             | Write `value` at `key` only if nothing is there: `True` if written, `False` if the key already existed (S3's `412` to `If-None-Match: *`).                                                                              |
 | [`sub`](#s3dol.capabilities.sub)(store, prefix)                           | A store scoped to `prefix`, **in the caller's key space** (D3).                                                                                                                                                         |
 | [`urls`](#s3dol.capabilities.urls)(store, \*[, expires_in, client_method]) | The sibling store of presigned URLs: `urls(s)[k]`.                                                                                                                                                                      |
 
@@ -96,11 +92,6 @@ Bases: [`BucketCollection`](s3dol.base.html.md#s3dol.base.BucketCollection), `Kv
 
 `k -> presigned URL` (zero object requests; `None` when anonymous).
 The canonical spelling of what `url_for` shims (ADR-0011 D3b).
-
-### s3dol.capabilities.DELETE_MANY_CHUNK *= 1000*
-
-AWS’s DeleteObjects cap. moto accepts 1001, so tier 2 can never catch a
-missing chunker (ADR-0010 §2) — hence the constant is also unit-tested.
 
 ### s3dol.capabilities.delete_bucket(endpoint, name, , force=False)
 
@@ -166,6 +157,26 @@ express the scope raises — loud, not wrong.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### s3dol.capabilities.put_if_absent(store, key, value)
+
+Write `value` at `key` only if nothing is there: `True` if written,
+`False` if the key already existed (S3’s `412` to `If-None-Match: *`).
+
+One atomic request, so two writers racing for a key get exactly one
+`True` — unlike `key in store` followed by `store[key] = value`. A
+free function (ADR-0011 D4): the key is the caller’s key, resolved through
+the wrapper chain like [`delete_many()`](#s3dol.capabilities.delete_many)’s. The `value` is sent as the
+wire value (bytes, or a ref): a value codec wrapped around the store is
+**not** applied. Needs a provider with conditional writes, and
+`s3:PutObject` permission. Other conflicts (S3 answers `409` while
+another write to the key is in flight) propagate; retry them.
+
+For write-once semantics on every `store[k] = v`, build the store with
+`writes=s3dol.put_if_absent_writes()` instead.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### s3dol.capabilities.sub(store, prefix)
 

@@ -306,7 +306,7 @@
     <span class="n">translating_s3_errors</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">s3dol.reads</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_READS</span><span class="p">,</span> <span class="n">ReadStrategy</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">s3dol.writes</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_WRITES</span><span class="p">,</span> <span class="n">WriteStrategy</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">s3dol.writes</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_WRITES</span><span class="p">,</span> <span class="n">IfAbsentWrites</span><span class="p">,</span> <span class="n">WriteStrategy</span>
 
 <span class="c1">#: S3's real limit is 1024 **UTF-8 bytes** (enforced client-side so moto and</span>
 <span class="c1">#: AWS agree — moto accepts longer keys; ADR-0006 §4).</span>
@@ -578,6 +578,10 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">_op_write</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">writes</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">client</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">bucket</span><span class="p">,</span> <span class="n">_id</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_op_write_if_absent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""One conditional PutObject (``If-None-Match: *``), whatever ``writes`` is."""</span>
+        <span class="n">IfAbsentWrites</span><span class="p">()(</span><span class="bp">self</span><span class="o">.</span><span class="n">client</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">bucket</span><span class="p">,</span> <span class="n">_id</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_op_delete</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">client</span><span class="o">.</span><span class="n">delete_object</span><span class="p">(</span><span class="n">Bucket</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">bucket</span><span class="p">,</span> <span class="n">Key</span><span class="o">=</span><span class="n">_id</span><span class="p">)</span>
 
@@ -817,18 +821,20 @@
     <span class="nd">@translate_s3_errors</span><span class="p">(</span><span class="n">operation</span><span class="o">=</span><span class="s2">"PutObject"</span><span class="p">,</span> <span class="n">key_arg</span><span class="o">=</span><span class="s2">"k"</span><span class="p">)</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__setitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_refuse_anonymous_write</span><span class="p">(</span><span class="s2">"__setitem__"</span><span class="p">)</span>
-        <span class="n">_id</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_id_of_key</span><span class="p">(</span><span class="n">k</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_write_wire</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_id_of_key</span><span class="p">(</span><span class="n">k</span><span class="p">),</span> <span class="n">v</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_op_write</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_write_wire</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">op</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Run write op ``op(_id, v)``. 'create' recovers, never probes: attempt,</span>
+<span class="sd">        and on NoSuchBucket create-then-retry once (ADR-0010 §1)."""</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">botocore.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClientError</span>
 
         <span class="k">try</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_op_write</span><span class="p">(</span><span class="n">_id</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span>
+            <span class="n">op</span><span class="p">(</span><span class="n">_id</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span>
         <span class="k">except</span> <span class="n">ClientError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
-            <span class="c1"># 'create' recovers, never probes: attempt, and on NoSuchBucket</span>
-            <span class="c1"># create-then-retry once (ADR-0010 §1).</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">on_missing_bucket</span> <span class="o">==</span> <span class="s2">"create"</span> <span class="ow">and</span> <span class="n">code_of</span><span class="p">(</span><span class="n">error</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"NoSuchBucket"</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_op_create_bucket</span><span class="p">()</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_mark_bucket_reachable</span><span class="p">()</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_op_write</span><span class="p">(</span><span class="n">_id</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span>
+                <span class="n">op</span><span class="p">(</span><span class="n">_id</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">raise</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_mark_bucket_reachable</span><span class="p">()</span>
@@ -1328,7 +1334,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=2f6d2e1b"></script>
+</div><script src="../../_static/documentation_options.js?v=0fdcb4f0"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

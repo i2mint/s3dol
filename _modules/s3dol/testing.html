@@ -390,6 +390,11 @@
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_op_write</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">_id</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_check_bucket</span><span class="p">(</span><span class="s2">"PutObject"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">writes</span><span class="p">,</span> <span class="s2">"if_absent"</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_refuse_if_present</span><span class="p">(</span><span class="n">_id</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_op_write_unconditional</span><span class="p">(</span><span class="n">_id</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_op_write_unconditional</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">_id</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
             <span class="n">reject_str_value</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">is_bytes_like</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
@@ -397,6 +402,16 @@
         <span class="k">else</span><span class="p">:</span>
             <span class="k">with</span> <span class="n">as_fileobj</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">as</span> <span class="n">fileobj</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_backing</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">fileobj</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_refuse_if_present</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">_id</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""The conditional write's 412, as the wire answers it."""</span>
+        <span class="k">if</span> <span class="n">_id</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_backing</span><span class="o">.</span><span class="n">data</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">_client_error</span><span class="p">(</span><span class="s2">"PreconditionFailed"</span><span class="p">,</span> <span class="mi">412</span><span class="p">,</span> <span class="s2">"PutObject"</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_op_write_if_absent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">_id</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_check_bucket</span><span class="p">(</span><span class="s2">"PutObject"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_refuse_if_present</span><span class="p">(</span><span class="n">_id</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_op_write_unconditional</span><span class="p">(</span><span class="n">_id</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_op_delete</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">_id</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_check_bucket</span><span class="p">(</span><span class="s2">"DeleteObject"</span><span class="p">)</span>
@@ -585,10 +600,13 @@
     <span class="n">data</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">bucket_exists</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
     <span class="n">anon</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n">writes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FakeBucketStore</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""An in-process fake ``BucketStore``: no network, no docker, no moto.</span>
 
-<span class="sd">    ``data`` seeds the bucket with *absolute* (wire) keys -&gt; bytes.</span>
+<span class="sd">    ``data`` seeds the bucket with *absolute* (wire) keys -&gt; bytes. ``writes`` is</span>
+<span class="sd">    a write strategy; the fake honours ``put_if_absent_writes()`` (a ``412`` on</span>
+<span class="sd">    an existing key), so the race path is testable.</span>
 
 <span class="sd">    &gt;&gt;&gt; s = mock_s3(data={'logs/a.txt': b'hi', 'other/z': b'no'}, prefix='logs')</span>
 <span class="sd">    &gt;&gt;&gt; list(s), s['a.txt']</span>
@@ -603,6 +621,7 @@
         <span class="n">backing</span><span class="o">=</span><span class="n">_FakeBackend</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">bucket_exists</span><span class="o">=</span><span class="n">bucket_exists</span><span class="p">),</span>
         <span class="n">connection</span><span class="o">=</span><span class="n">S3Connection</span><span class="p">(</span><span class="n">anon</span><span class="o">=</span><span class="n">anon</span><span class="p">)</span> <span class="k">if</span> <span class="n">anon</span> <span class="k">else</span> <span class="n">S3Connection</span><span class="p">(),</span>
         <span class="n">prefix</span><span class="o">=</span><span class="n">prefix</span><span class="p">,</span>
+        <span class="n">writes</span><span class="o">=</span><span class="n">writes</span><span class="p">,</span>
     <span class="p">)</span></div>
 
 
@@ -739,7 +758,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=2f6d2e1b"></script>
+</div><script src="../../_static/documentation_options.js?v=0fdcb4f0"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -31,20 +31,41 @@ True
 
 ### Functions
 
-| `simple_writes`()                                                            |                                                                                                                                                                                        |
+| [`put_if_absent_writes`](#s3dol.writes.put_if_absent_writes)()      | `BucketStore(..., writes=put_if_absent_writes())`: `s[k] = v` raises [`s3dol.KeyExists`](s3dol.html.md#s3dol.KeyExists) instead of overwriting.          |
 |------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `simple_writes`()                                                            |                                                                                                                                                                                        |
 | [`transfer_writes`](#s3dol.writes.transfer_writes)(\*\*kwargs) | Factory spelling of [`TransferWrites`](#s3dol.writes.TransferWrites) (the constructor-injection idiom of ADR-0005 §5: `BucketStore(..., writes=transfer_writes(...))`). |
 
 ### Classes
 
-| [`SimpleWrites`](#s3dol.writes.SimpleWrites)()                             | Everything through a single `PutObject` — refs are materialised in memory first.                                                                                            |
-|---------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`TransferWrites`](#s3dol.writes.TransferWrites)([multipart_threshold, ...]) | The default: small in-memory values take a single `PutObject`; file objects and refs go through `upload_fileobj` (which goes multipart above the threshold, transparently). |
-| [`WriteStrategy`](#s3dol.writes.WriteStrategy)(\*args, \*\*kwargs)          |                                                                                                                                                                             |
+| [`IfAbsentWrites`](#s3dol.writes.IfAbsentWrites)()                           | Write-once: every put sends `If-None-Match: *`, so S3 refuses (`412`, surfaced as [`s3dol.KeyExists`](s3dol.html.md#s3dol.KeyExists)) to overwrite a key that exists.   |
+|---------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`SimpleWrites`](#s3dol.writes.SimpleWrites)()                             | Everything through a single `PutObject` — refs are materialised in memory first.                                                                                                                      |
+| [`TransferWrites`](#s3dol.writes.TransferWrites)([multipart_threshold, ...]) | The default: small in-memory values take a single `PutObject`; file objects and refs go through `upload_fileobj` (which goes multipart above the threshold, transparently).                           |
+| [`WriteStrategy`](#s3dol.writes.WriteStrategy)(\*args, \*\*kwargs)          |                                                                                                                                                                                                       |
 
 ### s3dol.writes.DEFAULT_MULTIPART_THRESHOLD *= 8388608*
 
 boto3’s own default multipart threshold (8 MiB).
+
+### *class* s3dol.writes.IfAbsentWrites
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Write-once: every put sends `If-None-Match: *`, so S3 refuses
+(`412`, surfaced as [`s3dol.KeyExists`](s3dol.html.md#s3dol.KeyExists)) to overwrite a key that
+exists. The check and the write are one atomic request, which
+`key in store` followed by `store[key] = value` is not.
+
+Always a single `PutObject`: s3transfer’s upload path does not accept the
+condition, so a non-`bytes` source is read into memory first (as
+[`SimpleWrites`](#s3dol.writes.SimpleWrites) does) and the S3 cap of 5 GiB per `PutObject`
+applies. Requires a provider that implements conditional writes
+(AWS S3 since 2024-08; check yours).
+
+#### if_absent *= True*
+
+read by the in-memory fake (`s3dol.testing`) to honour the condition.
 
 ### *class* s3dol.writes.SimpleWrites
 
@@ -69,6 +90,14 @@ Providers that cap multipart parts (Scaleway: 1000 — see the preset’s
 ### *class* s3dol.writes.WriteStrategy(\*args, \*\*kwargs)
 
 Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protocol)
+
+### s3dol.writes.put_if_absent_writes()
+
+`BucketStore(..., writes=put_if_absent_writes())`: `s[k] = v` raises
+[`s3dol.KeyExists`](s3dol.html.md#s3dol.KeyExists) instead of overwriting.
+
+* **Return type:**
+  [`IfAbsentWrites`](#s3dol.writes.IfAbsentWrites)
 
 ### s3dol.writes.transfer_writes(\*\*kwargs)
 

@@ -17,6 +17,8 @@
       listed_info
       prefixes
       presigned_upload
+      put_if_absent
+      put_if_absent_writes
       register_preset
       resolve
       s3_store
@@ -65,6 +67,7 @@
       BucketNotFound
       ConfigurationError
       CredentialsError
+      KeyExists
       KeyNotValid
       NotSupported
       ObjectArchived

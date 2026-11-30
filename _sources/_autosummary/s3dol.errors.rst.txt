@@ -18,6 +18,7 @@ s3dol.errors
    
       classify_client_error
       code_of
+      is_precondition_failed
       redact
       redact_url
       status_of
@@ -43,6 +44,7 @@ s3dol.errors
       ConfigurationError
       CredentialsError
       InvalidEndpoint
+      KeyExists
       KeyNotValid
       MissingEndpoint
       MissingPresetParam

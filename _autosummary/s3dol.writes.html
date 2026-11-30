@@ -294,10 +294,13 @@ caller directly (they are not <code class="docutils literal notranslate"><span c
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">simple_writes</span></code>()</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.writes.put_if_absent_writes" title="s3dol.writes.put_if_absent_writes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">put_if_absent_writes</span></code></a>()</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">BucketStore(...,</span> <span class="pre">writes=put_if_absent_writes())</span></code>: <code class="docutils literal notranslate"><span class="pre">s[k]</span> <span class="pre">=</span> <span class="pre">v</span></code> raises <a class="reference internal" href="s3dol.html#s3dol.KeyExists" title="s3dol.KeyExists"><code class="xref py py-class docutils literal notranslate"><span class="pre">s3dol.KeyExists</span></code></a> instead of overwriting.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">simple_writes</span></code>()</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.writes.transfer_writes" title="s3dol.writes.transfer_writes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">transfer_writes</span></code></a>(**kwargs)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.writes.transfer_writes" title="s3dol.writes.transfer_writes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">transfer_writes</span></code></a>(**kwargs)</p></td>
 <td><p>Factory spelling of <a class="reference internal" href="#s3dol.writes.TransferWrites" title="s3dol.writes.TransferWrites"><code class="xref py py-class docutils literal notranslate"><span class="pre">TransferWrites</span></code></a> (the constructor-injection idiom of ADR-0005 §5: <code class="docutils literal notranslate"><span class="pre">BucketStore(...,</span> <span class="pre">writes=transfer_writes(...))</span></code>).</p></td>
 </tr>
 </tbody>
@@ -307,13 +310,16 @@ caller directly (they are not <code class="docutils literal notranslate"><span c
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.writes.SimpleWrites" title="s3dol.writes.SimpleWrites"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SimpleWrites</span></code></a>()</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.writes.IfAbsentWrites" title="s3dol.writes.IfAbsentWrites"><code class="xref py py-obj docutils literal notranslate"><span class="pre">IfAbsentWrites</span></code></a>()</p></td>
+<td><p>Write-once: every put sends <code class="docutils literal notranslate"><span class="pre">If-None-Match:</span> <span class="pre">*</span></code>, so S3 refuses (<code class="docutils literal notranslate"><span class="pre">412</span></code>, surfaced as <a class="reference internal" href="s3dol.html#s3dol.KeyExists" title="s3dol.KeyExists"><code class="xref py py-class docutils literal notranslate"><span class="pre">s3dol.KeyExists</span></code></a>) to overwrite a key that exists.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.writes.SimpleWrites" title="s3dol.writes.SimpleWrites"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SimpleWrites</span></code></a>()</p></td>
 <td><p>Everything through a single <code class="docutils literal notranslate"><span class="pre">PutObject</span></code> — refs are materialised in memory first.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.writes.TransferWrites" title="s3dol.writes.TransferWrites"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TransferWrites</span></code></a>([multipart_threshold, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.writes.TransferWrites" title="s3dol.writes.TransferWrites"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TransferWrites</span></code></a>([multipart_threshold, ...])</p></td>
 <td><p>The default: small in-memory values take a single <code class="docutils literal notranslate"><span class="pre">PutObject</span></code>; file objects and refs go through <code class="docutils literal notranslate"><span class="pre">upload_fileobj</span></code> (which goes multipart above the threshold, transparently).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.writes.WriteStrategy" title="s3dol.writes.WriteStrategy"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WriteStrategy</span></code></a>(*args, **kwargs)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.writes.WriteStrategy" title="s3dol.writes.WriteStrategy"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WriteStrategy</span></code></a>(*args, **kwargs)</p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -323,6 +329,29 @@ caller directly (they are not <code class="docutils literal notranslate"><span c
 <dt class="sig sig-object py" id="s3dol.writes.DEFAULT_MULTIPART_THRESHOLD">
 <span class="sig-prename descclassname"><span class="pre">s3dol.writes.</span></span><span class="sig-name descname"><span class="pre">DEFAULT_MULTIPART_THRESHOLD</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">8388608</span></span><a class="headerlink" href="#s3dol.writes.DEFAULT_MULTIPART_THRESHOLD" title="Link to this definition">¶</a></dt>
 <dd><p>boto3’s own default multipart threshold (8 MiB).</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="s3dol.writes.IfAbsentWrites">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">s3dol.writes.</span></span><span class="sig-name descname"><span class="pre">IfAbsentWrites</span></span><a class="reference internal" href="../_modules/s3dol/writes.html#IfAbsentWrites"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.writes.IfAbsentWrites" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>Write-once: every put sends <code class="docutils literal notranslate"><span class="pre">If-None-Match:</span> <span class="pre">*</span></code>, so S3 refuses
+(<code class="docutils literal notranslate"><span class="pre">412</span></code>, surfaced as <a class="reference internal" href="s3dol.html#s3dol.KeyExists" title="s3dol.KeyExists"><code class="xref py py-class docutils literal notranslate"><span class="pre">s3dol.KeyExists</span></code></a>) to overwrite a key that
+exists. The check and the write are one atomic request, which
+<code class="docutils literal notranslate"><span class="pre">key</span> <span class="pre">in</span> <span class="pre">store</span></code> followed by <code class="docutils literal notranslate"><span class="pre">store[key]</span> <span class="pre">=</span> <span class="pre">value</span></code> is not.</p>
+<p>Always a single <code class="docutils literal notranslate"><span class="pre">PutObject</span></code>: s3transfer’s upload path does not accept the
+condition, so a non-<code class="docutils literal notranslate"><span class="pre">bytes</span></code> source is read into memory first (as
+<a class="reference internal" href="#s3dol.writes.SimpleWrites" title="s3dol.writes.SimpleWrites"><code class="xref py py-class docutils literal notranslate"><span class="pre">SimpleWrites</span></code></a> does) and the S3 cap of 5 GiB per <code class="docutils literal notranslate"><span class="pre">PutObject</span></code>
+applies. Requires a provider that implements conditional writes
+(AWS S3 since 2024-08; check yours).</p>
+<dl class="field-list simple">
+</dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="s3dol.writes.IfAbsentWrites.if_absent">
+<span class="sig-name descname"><span class="pre">if_absent</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">True</span></span><a class="headerlink" href="#s3dol.writes.IfAbsentWrites.if_absent" title="Link to this definition">¶</a></dt>
+<dd><p>read by the in-memory fake (<code class="docutils literal notranslate"><span class="pre">s3dol.testing</span></code>) to honour the condition.</p>
+</dd></dl>
+
 </dd></dl>
 
 <dl class="py class">
@@ -354,6 +383,18 @@ the threshold, transparently). The overhead on small objects is one branch.</p>
 <dt class="sig sig-object py" id="s3dol.writes.WriteStrategy">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">s3dol.writes.</span></span><span class="sig-name descname"><span class="pre">WriteStrategy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/writes.html#WriteStrategy"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.writes.WriteStrategy" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Protocol" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Protocol</span></code></a></p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="s3dol.writes.put_if_absent_writes">
+<span class="sig-prename descclassname"><span class="pre">s3dol.writes.</span></span><span class="sig-name descname"><span class="pre">put_if_absent_writes</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/writes.html#put_if_absent_writes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.writes.put_if_absent_writes" title="Link to this definition">¶</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">BucketStore(...,</span> <span class="pre">writes=put_if_absent_writes())</span></code>: <code class="docutils literal notranslate"><span class="pre">s[k]</span> <span class="pre">=</span> <span class="pre">v</span></code> raises
+<a class="reference internal" href="s3dol.html#s3dol.KeyExists" title="s3dol.KeyExists"><code class="xref py py-class docutils literal notranslate"><span class="pre">s3dol.KeyExists</span></code></a> instead of overwriting.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#s3dol.writes.IfAbsentWrites" title="s3dol.writes.IfAbsentWrites"><code class="xref py py-class docutils literal notranslate"><span class="pre">IfAbsentWrites</span></code></a></span></p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py function">
@@ -415,9 +456,14 @@ idiom of ADR-0005 §5: <code class="docutils literal notranslate"><span class="p
             <ul>
 <li><a class="reference internal" href="#">s3dol.writes</a><ul>
 <li><a class="reference internal" href="#s3dol.writes.DEFAULT_MULTIPART_THRESHOLD"><code class="docutils literal notranslate"><span class="pre">DEFAULT_MULTIPART_THRESHOLD</span></code></a></li>
+<li><a class="reference internal" href="#s3dol.writes.IfAbsentWrites"><code class="docutils literal notranslate"><span class="pre">IfAbsentWrites</span></code></a><ul>
+<li><a class="reference internal" href="#s3dol.writes.IfAbsentWrites.if_absent"><code class="docutils literal notranslate"><span class="pre">IfAbsentWrites.if_absent</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#s3dol.writes.SimpleWrites"><code class="docutils literal notranslate"><span class="pre">SimpleWrites</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.writes.TransferWrites"><code class="docutils literal notranslate"><span class="pre">TransferWrites</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.writes.WriteStrategy"><code class="docutils literal notranslate"><span class="pre">WriteStrategy</span></code></a></li>
+<li><a class="reference internal" href="#s3dol.writes.put_if_absent_writes"><code class="docutils literal notranslate"><span class="pre">put_if_absent_writes()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.writes.transfer_writes"><code class="docutils literal notranslate"><span class="pre">transfer_writes()</span></code></a></li>
 </ul>
 </li>
@@ -430,7 +476,7 @@ idiom of ADR-0005 §5: <code class="docutils literal notranslate"><span class="p
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=2f6d2e1b"></script>
+</div><script src="../_static/documentation_options.js?v=0fdcb4f0"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

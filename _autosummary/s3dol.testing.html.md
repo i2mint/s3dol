@@ -68,11 +68,13 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 The fake’s per-object escape hatch (mirrors `ObjectHandle`).
 
-### s3dol.testing.mock_s3(bucket='mock-bucket', , prefix='', data=None, bucket_exists=True, anon=False)
+### s3dol.testing.mock_s3(bucket='mock-bucket', , prefix='', data=None, bucket_exists=True, anon=False, writes=None)
 
 An in-process fake `BucketStore`: no network, no docker, no moto.
 
-`data` seeds the bucket with *absolute* (wire) keys -> bytes.
+`data` seeds the bucket with *absolute* (wire) keys -> bytes. `writes` is
+a write strategy; the fake honours `put_if_absent_writes()` (a `412` on
+an existing key), so the race path is testable.
 
 ```pycon
 >>> s = mock_s3(data={'logs/a.txt': b'hi', 'other/z': b'no'}, prefix='logs')

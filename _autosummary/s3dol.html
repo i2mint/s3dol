@@ -317,6 +317,12 @@ working via <code class="docutils literal notranslate"><span class="pre">s3dol.s
 <tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.presigned_upload" title="s3dol.presigned_upload"><code class="xref py py-obj docutils literal notranslate"><span class="pre">presigned_upload</span></code></a>(store, *, key_prefix, ...)</p></td>
 <td><p>A presigned POST form for ONE new object under <code class="docutils literal notranslate"><span class="pre">key_prefix</span></code>.</p></td>
 </tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.put_if_absent" title="s3dol.put_if_absent"><code class="xref py py-obj docutils literal notranslate"><span class="pre">put_if_absent</span></code></a>(store, key, value)</p></td>
+<td><p>Write <code class="docutils literal notranslate"><span class="pre">value</span></code> at <code class="docutils literal notranslate"><span class="pre">key</span></code> only if nothing is there: <code class="docutils literal notranslate"><span class="pre">True</span></code> if written, <code class="docutils literal notranslate"><span class="pre">False</span></code> if the key already existed (S3's <code class="docutils literal notranslate"><span class="pre">412</span></code> to <code class="docutils literal notranslate"><span class="pre">If-None-Match:</span> <span class="pre">*</span></code>).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.put_if_absent_writes" title="s3dol.put_if_absent_writes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">put_if_absent_writes</span></code></a>()</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">BucketStore(...,</span> <span class="pre">writes=put_if_absent_writes())</span></code>: <code class="docutils literal notranslate"><span class="pre">s[k]</span> <span class="pre">=</span> <span class="pre">v</span></code> raises <a class="reference internal" href="#s3dol.KeyExists" title="s3dol.KeyExists"><code class="xref py py-class docutils literal notranslate"><span class="pre">s3dol.KeyExists</span></code></a> instead of overwriting.</p></td>
+</tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#s3dol.register_preset" title="s3dol.register_preset"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_preset</span></code></a>(preset, *[, overwrite])</p></td>
 <td><p>Add a row.</p></td>
 </tr>
@@ -445,28 +451,31 @@ working via <code class="docutils literal notranslate"><span class="pre">s3dol.s
 <tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.CredentialsError" title="s3dol.CredentialsError"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CredentialsError</span></code></a></p></td>
 <td><p>Credentials are missing, expired, or invalid.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.KeyNotValid" title="s3dol.KeyNotValid"><code class="xref py py-obj docutils literal notranslate"><span class="pre">KeyNotValid</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.KeyExists" title="s3dol.KeyExists"><code class="xref py py-obj docutils literal notranslate"><span class="pre">KeyExists</span></code></a></p></td>
+<td><p>A conditional write refused because the key is already taken.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.KeyNotValid" title="s3dol.KeyNotValid"><code class="xref py py-obj docutils literal notranslate"><span class="pre">KeyNotValid</span></code></a></p></td>
 <td><p>The key is syntactically invalid (checked before the wire).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.NotSupported" title="s3dol.NotSupported"><code class="xref py py-obj docutils literal notranslate"><span class="pre">NotSupported</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.NotSupported" title="s3dol.NotSupported"><code class="xref py py-obj docutils literal notranslate"><span class="pre">NotSupported</span></code></a></p></td>
 <td><p>The operation is not supported by this provider (names both).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.ObjectArchived" title="s3dol.ObjectArchived"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ObjectArchived</span></code></a>(message, *[, storage_class, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.ObjectArchived" title="s3dol.ObjectArchived"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ObjectArchived</span></code></a>(message, *[, storage_class, ...])</p></td>
 <td><p>The object exists but is archived (e.g. Glacier) and cannot be read now.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.ObjectNotFound" title="s3dol.ObjectNotFound"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ObjectNotFound</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.ObjectNotFound" title="s3dol.ObjectNotFound"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ObjectNotFound</span></code></a></p></td>
 <td><p>The object is absent.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.S3DolWarning" title="s3dol.S3DolWarning"><code class="xref py py-obj docutils literal notranslate"><span class="pre">S3DolWarning</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.S3DolWarning" title="s3dol.S3DolWarning"><code class="xref py py-obj docutils literal notranslate"><span class="pre">S3DolWarning</span></code></a></p></td>
 <td><p>Base of every s3dol warning.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.S3Error" title="s3dol.S3Error"><code class="xref py py-obj docutils literal notranslate"><span class="pre">S3Error</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.S3Error" title="s3dol.S3Error"><code class="xref py py-obj docutils literal notranslate"><span class="pre">S3Error</span></code></a></p></td>
 <td><p>Base of every s3dol exception — <code class="docutils literal notranslate"><span class="pre">except</span> <span class="pre">S3Error</span></code> catches the package.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.S3PartialFailure" title="s3dol.S3PartialFailure"><code class="xref py py-obj docutils literal notranslate"><span class="pre">S3PartialFailure</span></code></a>(message, *, succeeded, failures)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.S3PartialFailure" title="s3dol.S3PartialFailure"><code class="xref py py-obj docutils literal notranslate"><span class="pre">S3PartialFailure</span></code></a>(message, *, succeeded, failures)</p></td>
 <td><p>A bulk operation partially failed (ADR-0010 §2).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.UploadBudgetExceeded" title="s3dol.UploadBudgetExceeded"><code class="xref py py-obj docutils literal notranslate"><span class="pre">UploadBudgetExceeded</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.UploadBudgetExceeded" title="s3dol.UploadBudgetExceeded"><code class="xref py py-obj docutils literal notranslate"><span class="pre">UploadBudgetExceeded</span></code></a></p></td>
 <td><p>The tenant's byte budget cannot cover this upload; no form was signed.</p></td>
 </tr>
 </tbody>
@@ -766,6 +775,18 @@ the family census found destroying wrong data).</p></li>
 <p>The value <em>is the content of this file</em>. Re-readable (N1-total).</p>
 <dl class="field-list simple">
 </dl>
+</dd></dl>
+
+<dl class="py exception">
+<dt class="sig sig-object py" id="s3dol.KeyExists">
+<span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">s3dol.</span></span><span class="sig-name descname"><span class="pre">KeyExists</span></span><a class="reference internal" href="../_modules/s3dol/errors.html#KeyExists"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.KeyExists" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference internal" href="s3dol.errors.html#s3dol.errors.S3Error" title="s3dol.errors.S3Error"><code class="xref py py-class docutils literal notranslate"><span class="pre">S3Error</span></code></a></p>
+<p>A conditional write refused because the key is already taken.</p>
+<p>Raised by <code class="docutils literal notranslate"><span class="pre">store[k]</span> <span class="pre">=</span> <span class="pre">v</span></code> on a store built with
+<code class="docutils literal notranslate"><span class="pre">writes=put_if_absent_writes()</span></code> when S3 answers <code class="docutils literal notranslate"><span class="pre">412</span> <span class="pre">Precondition</span>
+<span class="pre">Failed</span></code> to <code class="docutils literal notranslate"><span class="pre">If-None-Match:</span> <span class="pre">*</span></code>. <strong>Not</strong> a <code class="docutils literal notranslate"><span class="pre">KeyError</span></code> (the key is
+present, not absent). For a yes/no answer instead of an exception, use
+<code class="docutils literal notranslate"><span class="pre">s3dol.put_if_absent(store,</span> <span class="pre">key,</span> <span class="pre">value)</span></code>.</p>
 </dd></dl>
 
 <dl class="py exception">
@@ -1450,6 +1471,40 @@ if <code class="docutils literal notranslate"><span class="pre">budget</span></c
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="s3dol.put_if_absent">
+<span class="sig-prename descclassname"><span class="pre">s3dol.</span></span><span class="sig-name descname"><span class="pre">put_if_absent</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">store</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/capabilities.html#put_if_absent"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.put_if_absent" title="Link to this definition">¶</a></dt>
+<dd><p>Write <code class="docutils literal notranslate"><span class="pre">value</span></code> at <code class="docutils literal notranslate"><span class="pre">key</span></code> only if nothing is there: <code class="docutils literal notranslate"><span class="pre">True</span></code> if written,
+<code class="docutils literal notranslate"><span class="pre">False</span></code> if the key already existed (S3’s <code class="docutils literal notranslate"><span class="pre">412</span></code> to <code class="docutils literal notranslate"><span class="pre">If-None-Match:</span> <span class="pre">*</span></code>).</p>
+<p>One atomic request, so two writers racing for a key get exactly one
+<code class="docutils literal notranslate"><span class="pre">True</span></code> — unlike <code class="docutils literal notranslate"><span class="pre">key</span> <span class="pre">in</span> <span class="pre">store</span></code> followed by <code class="docutils literal notranslate"><span class="pre">store[key]</span> <span class="pre">=</span> <span class="pre">value</span></code>. A
+free function (ADR-0011 D4): the key is the caller’s key, resolved through
+the wrapper chain like <a class="reference internal" href="#s3dol.delete_many" title="s3dol.delete_many"><code class="xref py py-func docutils literal notranslate"><span class="pre">delete_many()</span></code></a>’s. The <code class="docutils literal notranslate"><span class="pre">value</span></code> is sent as the
+wire value (bytes, or a ref): a value codec wrapped around the store is
+<strong>not</strong> applied. Needs a provider with conditional writes, and
+<code class="docutils literal notranslate"><span class="pre">s3:PutObject</span></code> permission. Other conflicts (S3 answers <code class="docutils literal notranslate"><span class="pre">409</span></code> while
+another write to the key is in flight) propagate; retry them.</p>
+<p>For write-once semantics on every <code class="docutils literal notranslate"><span class="pre">store[k]</span> <span class="pre">=</span> <span class="pre">v</span></code>, build the store with
+<code class="docutils literal notranslate"><span class="pre">writes=s3dol.put_if_absent_writes()</span></code> instead.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="s3dol.put_if_absent_writes">
+<span class="sig-prename descclassname"><span class="pre">s3dol.</span></span><span class="sig-name descname"><span class="pre">put_if_absent_writes</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/writes.html#put_if_absent_writes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.put_if_absent_writes" title="Link to this definition">¶</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">BucketStore(...,</span> <span class="pre">writes=put_if_absent_writes())</span></code>: <code class="docutils literal notranslate"><span class="pre">s[k]</span> <span class="pre">=</span> <span class="pre">v</span></code> raises
+<a class="reference internal" href="#s3dol.KeyExists" title="s3dol.KeyExists"><code class="xref py py-class docutils literal notranslate"><span class="pre">s3dol.KeyExists</span></code></a> instead of overwriting.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="s3dol.writes.html#s3dol.writes.IfAbsentWrites" title="s3dol.writes.IfAbsentWrites"><code class="xref py py-class docutils literal notranslate"><span class="pre">IfAbsentWrites</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="s3dol.register_preset">
 <span class="sig-prename descclassname"><span class="pre">s3dol.</span></span><span class="sig-name descname"><span class="pre">register_preset</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">preset</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">overwrite</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#s3dol.register_preset" title="Link to this definition">¶</a></dt>
 <dd><p>Add a row. Open-closed: adding a provider is adding a row.</p>
@@ -1650,6 +1705,7 @@ cheap path is the unwrapped branch) and returns a different type.</p></li>
 <li><a class="reference internal" href="#s3dol.EndpointReader"><code class="docutils literal notranslate"><span class="pre">EndpointReader</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.EndpointStore"><code class="docutils literal notranslate"><span class="pre">EndpointStore</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.Filepath"><code class="docutils literal notranslate"><span class="pre">Filepath</span></code></a></li>
+<li><a class="reference internal" href="#s3dol.KeyExists"><code class="docutils literal notranslate"><span class="pre">KeyExists</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.KeyNotValid"><code class="docutils literal notranslate"><span class="pre">KeyNotValid</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.NotSupported"><code class="docutils literal notranslate"><span class="pre">NotSupported</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.ObjectArchived"><code class="docutils literal notranslate"><span class="pre">ObjectArchived</span></code></a><ul>
@@ -1729,6 +1785,8 @@ cheap path is the unwrapped branch) and returns a different type.</p></li>
 <li><a class="reference internal" href="#s3dol.listed_info"><code class="docutils literal notranslate"><span class="pre">listed_info()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.prefixes"><code class="docutils literal notranslate"><span class="pre">prefixes()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.presigned_upload"><code class="docutils literal notranslate"><span class="pre">presigned_upload()</span></code></a></li>
+<li><a class="reference internal" href="#s3dol.put_if_absent"><code class="docutils literal notranslate"><span class="pre">put_if_absent()</span></code></a></li>
+<li><a class="reference internal" href="#s3dol.put_if_absent_writes"><code class="docutils literal notranslate"><span class="pre">put_if_absent_writes()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.register_preset"><code class="docutils literal notranslate"><span class="pre">register_preset()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.resolve"><code class="docutils literal notranslate"><span class="pre">resolve()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.s3_store"><code class="docutils literal notranslate"><span class="pre">s3_store()</span></code></a></li>
@@ -1745,7 +1803,7 @@ cheap path is the unwrapped branch) and returns a different type.</p></li>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=2f6d2e1b"></script>
+</div><script src="../_static/documentation_options.js?v=0fdcb4f0"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

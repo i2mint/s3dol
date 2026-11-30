@@ -4,12 +4,6 @@ s3dol.capabilities
 .. automodule:: s3dol.capabilities
 
    
-   .. rubric:: Module Attributes
-
-   .. autosummary::
-   
-      DELETE_MANY_CHUNK
-   
    .. rubric:: Functions
 
    .. autosummary::
@@ -20,6 +14,7 @@ s3dol.capabilities
       info
       listed_info
       prefixes
+      put_if_absent
       sub
       urls
    

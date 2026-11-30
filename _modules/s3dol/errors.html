@@ -390,6 +390,20 @@
 
 
 
+<div class="viewcode-block" id="KeyExists">
+<a class="viewcode-back" href="../../_autosummary/s3dol.errors.html#s3dol.KeyExists">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">KeyExists</span><span class="p">(</span><span class="n">S3Error</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""A conditional write refused because the key is already taken.</span>
+
+<span class="sd">    Raised by ``store[k] = v`` on a store built with</span>
+<span class="sd">    ``writes=put_if_absent_writes()`` when S3 answers ``412 Precondition</span>
+<span class="sd">    Failed`` to ``If-None-Match: *``. **Not** a ``KeyError`` (the key is</span>
+<span class="sd">    present, not absent). For a yes/no answer instead of an exception, use</span>
+<span class="sd">    ``s3dol.put_if_absent(store, key, value)``.</span>
+<span class="sd">    """</span></div>
+
+
+
 <div class="viewcode-block" id="AccessDenied">
 <a class="viewcode-back" href="../../_autosummary/s3dol.errors.html#s3dol.AccessDenied">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">AccessDenied</span><span class="p">(</span><span class="n">S3Error</span><span class="p">):</span>
@@ -638,6 +652,7 @@
     <span class="s2">"object_absent"</span><span class="p">:</span> <span class="n">ObjectNotFound</span><span class="p">,</span>
     <span class="s2">"bucket_absent"</span><span class="p">:</span> <span class="n">BucketNotFound</span><span class="p">,</span>
     <span class="s2">"ambiguous_head"</span><span class="p">:</span> <span class="n">ObjectNotFound</span><span class="p">,</span>  <span class="c1"># resolved by Layer B before raising</span>
+    <span class="s2">"key_exists"</span><span class="p">:</span> <span class="n">KeyExists</span><span class="p">,</span>
     <span class="s2">"access_denied"</span><span class="p">:</span> <span class="n">AccessDenied</span><span class="p">,</span>
     <span class="s2">"credentials"</span><span class="p">:</span> <span class="n">CredentialsError</span><span class="p">,</span>
     <span class="s2">"invalid_key"</span><span class="p">:</span> <span class="n">KeyNotValid</span><span class="p">,</span>
@@ -666,6 +681,9 @@
     <span class="p">((</span><span class="s2">"HeadBucket"</span><span class="p">,</span> <span class="s2">"404"</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="s2">"bucket_absent"</span><span class="p">),</span>
     <span class="c1"># -- versioned-bucket delete marker: HEAD gives 405 Method Not Allowed</span>
     <span class="p">((</span><span class="s2">"HeadObject"</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="mi">405</span><span class="p">),</span> <span class="s2">"delete_marker"</span><span class="p">),</span>
+    <span class="c1"># -- conditional write (If-None-Match: *) on a key that already exists</span>
+    <span class="p">((</span><span class="s2">"PutObject"</span><span class="p">,</span> <span class="s2">"PreconditionFailed"</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="s2">"key_exists"</span><span class="p">),</span>
+    <span class="p">((</span><span class="s2">"PutObject"</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="mi">412</span><span class="p">),</span> <span class="s2">"key_exists"</span><span class="p">),</span>
     <span class="c1"># -- wrong region</span>
     <span class="p">((</span><span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="mi">301</span><span class="p">),</span> <span class="s2">"wrong_region"</span><span class="p">),</span>
     <span class="p">((</span><span class="kc">None</span><span class="p">,</span> <span class="s2">"PermanentRedirect"</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="s2">"wrong_region"</span><span class="p">),</span>
@@ -736,6 +754,16 @@
             <span class="k">if</span> <span class="n">_match</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">operation</span><span class="p">,</span> <span class="n">code</span><span class="p">,</span> <span class="n">status</span><span class="p">):</span>
                 <span class="k">return</span> <span class="n">Classified</span><span class="p">(</span><span class="n">kind</span><span class="o">=</span><span class="n">kind</span><span class="p">,</span> <span class="n">exception_type</span><span class="o">=</span><span class="n">_KIND_TO_EXC</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">kind</span><span class="p">))</span>
     <span class="k">return</span> <span class="n">Classified</span><span class="p">(</span><span class="n">kind</span><span class="o">=</span><span class="s2">"unknown"</span><span class="p">,</span> <span class="n">exception_type</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="is_precondition_failed">
+<a class="viewcode-back" href="../../_autosummary/s3dol.errors.html#s3dol.is_precondition_failed">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">is_precondition_failed</span><span class="p">(</span><span class="n">client_error</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""True iff a ``ClientError`` is S3's ``412`` to a conditional write."""</span>
+    <span class="k">return</span> <span class="p">(</span>
+        <span class="n">status_of</span><span class="p">(</span><span class="n">client_error</span><span class="p">)</span> <span class="o">==</span> <span class="mi">412</span> <span class="ow">or</span> <span class="n">code_of</span><span class="p">(</span><span class="n">client_error</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"PreconditionFailed"</span>
+    <span class="p">)</span></div>
 
 
 
@@ -1002,7 +1030,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=2f6d2e1b"></script>
+</div><script src="../../_static/documentation_options.js?v=0fdcb4f0"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

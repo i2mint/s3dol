@@ -303,8 +303,10 @@ hands a method the <em>unmapped</em> key — so s3dol has none):</p>
 <span class="n">s3dol</span><span class="o">.</span><span class="n">prefixes</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>
 <span class="n">s3dol</span><span class="o">.</span><span class="n">delete_many</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="p">[</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">])</span>
 <span class="n">s3dol</span><span class="o">.</span><span class="n">delete_bucket</span><span class="p">(</span><span class="n">endpoint</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">,</span> <span class="n">force</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">s3dol</span><span class="o">.</span><span class="n">put_if_absent</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="s2">"k"</span><span class="p">,</span> <span class="sa">b</span><span class="s2">"v"</span><span class="p">)</span>   <span class="c1"># True if written, False if "k" already existed</span>
 </pre></div>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">put_if_absent</span></code> is one atomic conditional request (<code class="docutils literal notranslate"><span class="pre">If-None-Match:</span> <span class="pre">*</span></code>), so racing writers get exactly one <code class="docutils literal notranslate"><span class="pre">True</span></code>, unlike <code class="docutils literal notranslate"><span class="pre">key</span> <span class="pre">in</span> <span class="pre">s</span></code> then <code class="docutils literal notranslate"><span class="pre">s[key]</span> <span class="pre">=</span> <span class="pre">v</span></code>. For write-once on every <code class="docutils literal notranslate"><span class="pre">s[k]</span> <span class="pre">=</span> <span class="pre">v</span></code>, build the store with <code class="docutils literal notranslate"><span class="pre">writes=s3dol.put_if_absent_writes()</span></code>: an existing key raises <code class="docutils literal notranslate"><span class="pre">s3dol.KeyExists</span></code>. Both need a provider that supports conditional writes (AWS S3 since 2024-08), and <code class="docutils literal notranslate"><span class="pre">mock_s3(writes=...)</span></code> honours it so the race path is testable.</p>
 <p><strong>Test without a cloud</strong> — no network, no docker, no moto:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">s3dol.testing</span><span class="w"> </span><span class="kn">import</span> <span class="n">mock_s3</span><span class="p">,</span> <span class="n">run_conformance</span>
 
@@ -378,7 +380,7 @@ Default<span class="w"> </span>output<span class="w"> </span>format<span class="
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-11-24 01:13 UTC from <a href="https://github.com/i2mint/s3dol/commit/617983e4e1be1213df647c7a1842f5ee992de5a8">617983e</a> (master) · s3dol 1.0.5 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-11-30 22:21 UTC from <a href="https://github.com/i2mint/s3dol/commit/5a5b727cc6a58d70bfbd9676f9533b3499d1607e">5a5b727</a> (master) · s3dol 1.0.6 · <a href="about-this-build.html">about this build</a></p>
         </article>
       </div>
       <footer>
@@ -440,7 +442,7 @@ Default<span class="w"> </span>output<span class="w"> </span>format<span class="
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=2f6d2e1b"></script>
+</div><script src="_static/documentation_options.js?v=0fdcb4f0"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

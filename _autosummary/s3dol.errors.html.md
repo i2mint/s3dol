@@ -43,6 +43,7 @@ errors, which moto cannot produce.
 | [`classify_client_error`](#s3dol.errors.classify_client_error)(operation, code, status, \*)   | Classify a backend error by `(operation, code, status)`.                                                                                                                                                       |
 |-------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`code_of`](#s3dol.errors.code_of)(client_error)                                | The `Error.Code` of a botocore `ClientError` (or `None`).                                                                                                                                                      |
+| [`is_precondition_failed`](#s3dol.errors.is_precondition_failed)(client_error)                 | True iff a `ClientError` is S3's `412` to a conditional write.                                                                                                                                                 |
 | [`redact`](#s3dol.errors.redact)(text)                                         | Redact signed-URL query secrets from `text`.                                                                                                                                                                   |
 | [`redact_url`](#s3dol.errors.redact_url)(url)                                      | A URL safe to display: userinfo, query and fragment removed.                                                                                                                                                   |
 | [`status_of`](#s3dol.errors.status_of)(client_error)                              | The HTTP status of a botocore `ClientError` (or `None`).                                                                                                                                                       |
@@ -66,6 +67,7 @@ errors, which moto cannot produce.
 | [`ConfigurationError`](#s3dol.errors.ConfigurationError)                                 | A construction- or resolution-time misconfiguration (ADR-0012 D1).                                                                    |
 | [`CredentialsError`](#s3dol.errors.CredentialsError)                                   | Credentials are missing, expired, or invalid.                                                                                         |
 | [`InvalidEndpoint`](#s3dol.errors.InvalidEndpoint)                                    | An endpoint URL failed hygiene checks (userinfo/query/fragment — ADR-0012 D4: a URL is the residual credential carrier).              |
+| [`KeyExists`](#s3dol.errors.KeyExists)                                          | A conditional write refused because the key is already taken.                                                                         |
 | [`KeyNotValid`](#s3dol.errors.KeyNotValid)                                        | The key is syntactically invalid (checked before the wire).                                                                           |
 | [`MissingEndpoint`](#s3dol.errors.MissingEndpoint)                                    | The named preset needs an endpoint (or endpoint parameters) that nothing supplied (ADR-0012 C1).                                      |
 | [`MissingPresetParam`](#s3dol.errors.MissingPresetParam)                                 | A preset's endpoint template has an unbound required parameter, so the row contributes no endpoint rung (ADR-0012 C1).                |
@@ -136,7 +138,7 @@ Bases: [`S3Error`](#s3dol.errors.S3Error)
 
 Credentials are missing, expired, or invalid.
 
-### s3dol.errors.DEFAULT_RULES *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[Optional](https://docs.python.org/3/library/typing.html#typing.Optional)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)], [Optional](https://docs.python.org/3/library/typing.html#typing.Optional)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)], [Optional](https://docs.python.org/3/library/typing.html#typing.Optional)[[int](https://docs.python.org/3/builtins/functions.html#int)]], [str](https://docs.python.org/3/builtins/stdtypes.html#str)], ...]* *= (((None, 'NoSuchKey', None), 'object_absent'), ((None, 'NoSuchBucket', None), 'bucket_absent'), ((None, 'NoSuchUpload', None), 'object_absent'), (('HeadObject', '404', 404), 'ambiguous_head'), (('HeadBucket', '404', 404), 'bucket_absent'), (('HeadObject', '404', None), 'ambiguous_head'), (('HeadBucket', '404', None), 'bucket_absent'), (('HeadObject', None, 405), 'delete_marker'), ((None, None, 301), 'wrong_region'), ((None, 'PermanentRedirect', None), 'wrong_region'), ((None, 'AuthorizationHeaderMalformed', None), 'wrong_region'), ((None, 'InvalidObjectState', None), 'archived'), ((None, 'RequestTimeTooSkewed', None), 'credentials'), ((None, 'RequestExpired', None), 'credentials'), ((None, 'AuthorizationQueryParametersError', None), 'credentials'), ((None, 'ExpiredToken', None), 'credentials'), ((None, 'InvalidAccessKeyId', None), 'credentials'), ((None, 'SignatureDoesNotMatch', None), 'credentials'), ((None, 'TokenRefreshRequired', None), 'credentials'), ((None, 'AccessDenied', None), 'access_denied'), ((None, 'AllAccessDisabled', None), 'access_denied'), ((None, '403', 403), 'access_denied'), ((None, None, 403), 'access_denied'), ((None, 'KeyTooLongError', None), 'invalid_key'), ((None, 'SlowDown', None), 'transient'), ((None, 'RequestTimeout', None), 'transient'), ((None, 'ServiceUnavailable', None), 'transient'), ((None, 'InternalError', None), 'transient'), ((None, None, 503), 'transient'))*
+### s3dol.errors.DEFAULT_RULES *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[Optional](https://docs.python.org/3/library/typing.html#typing.Optional)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)], [Optional](https://docs.python.org/3/library/typing.html#typing.Optional)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)], [Optional](https://docs.python.org/3/library/typing.html#typing.Optional)[[int](https://docs.python.org/3/builtins/functions.html#int)]], [str](https://docs.python.org/3/builtins/stdtypes.html#str)], ...]* *= (((None, 'NoSuchKey', None), 'object_absent'), ((None, 'NoSuchBucket', None), 'bucket_absent'), ((None, 'NoSuchUpload', None), 'object_absent'), (('HeadObject', '404', 404), 'ambiguous_head'), (('HeadBucket', '404', 404), 'bucket_absent'), (('HeadObject', '404', None), 'ambiguous_head'), (('HeadBucket', '404', None), 'bucket_absent'), (('HeadObject', None, 405), 'delete_marker'), (('PutObject', 'PreconditionFailed', None), 'key_exists'), (('PutObject', None, 412), 'key_exists'), ((None, None, 301), 'wrong_region'), ((None, 'PermanentRedirect', None), 'wrong_region'), ((None, 'AuthorizationHeaderMalformed', None), 'wrong_region'), ((None, 'InvalidObjectState', None), 'archived'), ((None, 'RequestTimeTooSkewed', None), 'credentials'), ((None, 'RequestExpired', None), 'credentials'), ((None, 'AuthorizationQueryParametersError', None), 'credentials'), ((None, 'ExpiredToken', None), 'credentials'), ((None, 'InvalidAccessKeyId', None), 'credentials'), ((None, 'SignatureDoesNotMatch', None), 'credentials'), ((None, 'TokenRefreshRequired', None), 'credentials'), ((None, 'AccessDenied', None), 'access_denied'), ((None, 'AllAccessDisabled', None), 'access_denied'), ((None, '403', 403), 'access_denied'), ((None, None, 403), 'access_denied'), ((None, 'KeyTooLongError', None), 'invalid_key'), ((None, 'SlowDown', None), 'transient'), ((None, 'RequestTimeout', None), 'transient'), ((None, 'ServiceUnavailable', None), 'transient'), ((None, 'InternalError', None), 'transient'), ((None, None, 503), 'transient'))*
 
 The default classification table (ADR-0004 §2, measured against botocore).
 
@@ -153,6 +155,18 @@ Kinds a classified error can be. Layer B maps kinds to behaviour; in
 particular `ambiguous_head` triggers the one-`HeadBucket`
 disambiguation of ADR-0004 §2 (HEAD has no body, so a missing key and a
 missing bucket are both `('404', 404)` on real AWS).
+
+### *exception* s3dol.errors.KeyExists
+
+Bases: [`S3Error`](#s3dol.errors.S3Error)
+
+A conditional write refused because the key is already taken.
+
+Raised by `store[k] = v` on a store built with
+`writes=put_if_absent_writes()` when S3 answers `412 Precondition
+Failed` to `If-None-Match: *`. **Not** a `KeyError` (the key is
+present, not absent). For a yes/no answer instead of an exception, use
+`s3dol.put_if_absent(store, key, value)`.
 
 ### *exception* s3dol.errors.KeyNotValid
 
@@ -296,6 +310,13 @@ The `Error.Code` of a botocore `ClientError` (or `None`).
 
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### s3dol.errors.is_precondition_failed(client_error)
+
+True iff a `ClientError` is S3’s `412` to a conditional write.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### s3dol.errors.redact(text)
 

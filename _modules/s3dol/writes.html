@@ -283,7 +283,7 @@
 
 
 <div class="viewcode-block" id="WriteStrategy">
-<a class="viewcode-back" href="../../_autosummary/s3dol.writes.html#s3dol.writes.WriteStrategy">[docs]</a>
+<a class="viewcode-back" href="../../_autosummary/s3dol.writes.html#s3dol.WriteStrategy">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">WriteStrategy</span><span class="p">(</span><span class="n">Protocol</span><span class="p">):</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">client</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">bucket</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span></div>
 
@@ -294,7 +294,7 @@
 
 
 <div class="viewcode-block" id="TransferWrites">
-<a class="viewcode-back" href="../../_autosummary/s3dol.writes.html#s3dol.writes.TransferWrites">[docs]</a>
+<a class="viewcode-back" href="../../_autosummary/s3dol.writes.html#s3dol.TransferWrites">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">TransferWrites</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""The default: small in-memory values take a single ``PutObject``; file</span>
@@ -331,7 +331,7 @@
 
 
 <div class="viewcode-block" id="SimpleWrites">
-<a class="viewcode-back" href="../../_autosummary/s3dol.writes.html#s3dol.writes.SimpleWrites">[docs]</a>
+<a class="viewcode-back" href="../../_autosummary/s3dol.writes.html#s3dol.SimpleWrites">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">SimpleWrites</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Everything through a single ``PutObject`` — refs are materialised in</span>
@@ -348,12 +348,50 @@
 
 
 
+<div class="viewcode-block" id="IfAbsentWrites">
+<a class="viewcode-back" href="../../_autosummary/s3dol.writes.html#s3dol.IfAbsentWrites">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">IfAbsentWrites</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Write-once: every put sends ``If-None-Match: *``, so S3 refuses</span>
+<span class="sd">    (``412``, surfaced as :class:`s3dol.KeyExists`) to overwrite a key that</span>
+<span class="sd">    exists. The check and the write are one atomic request, which</span>
+<span class="sd">    ``key in store`` followed by ``store[key] = value`` is not.</span>
+
+<span class="sd">    Always a single ``PutObject``: s3transfer's upload path does not accept the</span>
+<span class="sd">    condition, so a non-``bytes`` source is read into memory first (as</span>
+<span class="sd">    :class:`SimpleWrites` does) and the S3 cap of 5 GiB per ``PutObject``</span>
+<span class="sd">    applies. Requires a provider that implements conditional writes</span>
+<span class="sd">    (AWS S3 since 2024-08; check yours).</span>
+<span class="sd">    """</span>
+
+    <span class="c1">#: read by the in-memory fake (``s3dol.testing``) to honour the condition.</span>
+    <span class="n">if_absent</span> <span class="o">=</span> <span class="kc">True</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">client</span><span class="p">,</span> <span class="n">bucket</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+            <span class="n">reject_str_value</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">is_bytes_like</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+            <span class="k">with</span> <span class="n">as_fileobj</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">as</span> <span class="n">fileobj</span><span class="p">:</span>
+                <span class="n">value</span> <span class="o">=</span> <span class="n">fileobj</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
+        <span class="n">client</span><span class="o">.</span><span class="n">put_object</span><span class="p">(</span><span class="n">Bucket</span><span class="o">=</span><span class="n">bucket</span><span class="p">,</span> <span class="n">Key</span><span class="o">=</span><span class="n">key</span><span class="p">,</span> <span class="n">Body</span><span class="o">=</span><span class="nb">bytes</span><span class="p">(</span><span class="n">value</span><span class="p">),</span> <span class="n">IfNoneMatch</span><span class="o">=</span><span class="s2">"*"</span><span class="p">)</span></div>
+
+
+
 <div class="viewcode-block" id="transfer_writes">
-<a class="viewcode-back" href="../../_autosummary/s3dol.writes.html#s3dol.writes.transfer_writes">[docs]</a>
+<a class="viewcode-back" href="../../_autosummary/s3dol.writes.html#s3dol.transfer_writes">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">transfer_writes</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TransferWrites</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Factory spelling of :class:`TransferWrites` (the constructor-injection</span>
 <span class="sd">    idiom of ADR-0005 §5: ``BucketStore(..., writes=transfer_writes(...))``)."""</span>
     <span class="k">return</span> <span class="n">TransferWrites</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="put_if_absent_writes">
+<a class="viewcode-back" href="../../_autosummary/s3dol.writes.html#s3dol.put_if_absent_writes">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">put_if_absent_writes</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">IfAbsentWrites</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""``BucketStore(..., writes=put_if_absent_writes())``: ``s[k] = v`` raises</span>
+<span class="sd">    :class:`s3dol.KeyExists` instead of overwriting."""</span>
+    <span class="k">return</span> <span class="n">IfAbsentWrites</span><span class="p">()</span></div>
 
 
 
@@ -390,7 +428,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=2f6d2e1b"></script>
+</div><script src="../../_static/documentation_options.js?v=0fdcb4f0"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

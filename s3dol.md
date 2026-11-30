@@ -1,4 +1,4 @@
-> built 2026-11-24 01:13 UTC from 617983e (master) · s3dol 1.0.5. Details: build_info.json
+> built 2026-11-30 22:21 UTC from 5a5b727 (master) · s3dol 1.0.6. Details: build_info.json
 
 # index.html.md
 
@@ -59,7 +59,10 @@ s3dol.sub(s, "folder/")
 s3dol.prefixes(s)
 s3dol.delete_many(s, ["a", "b"])
 s3dol.delete_bucket(endpoint, "name", force=True)
+s3dol.put_if_absent(s, "k", b"v")   # True if written, False if "k" already existed
 ```
+
+`put_if_absent` is one atomic conditional request (`If-None-Match: *`), so racing writers get exactly one `True`, unlike `key in s` then `s[key] = v`. For write-once on every `s[k] = v`, build the store with `writes=s3dol.put_if_absent_writes()`: an existing key raises `s3dol.KeyExists`. Both need a provider that supports conditional writes (AWS S3 since 2024-08), and `mock_s3(writes=...)` honours it so the race path is testable.
 
 **Test without a cloud** — no network, no docker, no moto:
 
@@ -451,11 +454,6 @@ methods, not reliable: a hand-rolled non-`Store` passthrough layer in the
 chain can still defeat the resolution — no docstring here claims “correct at
 any wrapper depth”; only the sibling stores may claim that.
 
-### Module Attributes
-
-| [`DELETE_MANY_CHUNK`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.DELETE_MANY_CHUNK)   | AWS's DeleteObjects cap.   |
-|----------------------------------------------------------------------|----------------------------|
-
 ### Functions
 
 | [`delete_bucket`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.delete_bucket)(endpoint, name, \*[, force])   | Delete bucket `name`.                                                                                                                                                                                                   |
@@ -465,6 +463,7 @@ any wrapper depth”; only the sibling stores may claim that.
 | [`info`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.info)(store)                                  | The sibling store of `ObjectInfo`: `info(s)[k]`.                                                                                                                                                                        |
 | [`listed_info`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.listed_info)(store)                           | The sibling store of `ObjectInfo` built from one paginated LIST: `listed_info(s)[k]` (a lazy snapshot; see [`BucketListedInfo`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketListedInfo)).                                          |
 | [`prefixes`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.prefixes)(store)                              | The 'directories' one level under the store's scope, \*\*relative to the caller's key space\*\* — one `ListObjectsV2(Delimiter='/')` reading `CommonPrefixes` (which v0 parsed and then called from nowhere; ADR-0009). |
+| [`put_if_absent`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.put_if_absent)(store, key, value)             | Write `value` at `key` only if nothing is there: `True` if written, `False` if the key already existed (S3's `412` to `If-None-Match: *`).                                                                              |
 | [`sub`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.sub)(store, prefix)                           | A store scoped to `prefix`, **in the caller's key space** (D3).                                                                                                                                                         |
 | [`urls`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.urls)(store, \*[, expires_in, client_method]) | The sibling store of presigned URLs: `urls(s)[k]`.                                                                                                                                                                      |
 
@@ -507,11 +506,6 @@ Bases: [`BucketCollection`](_autosummary/s3dol.base.html.md#s3dol.base.BucketCol
 
 `k -> presigned URL` (zero object requests; `None` when anonymous).
 The canonical spelling of what `url_for` shims (ADR-0011 D3b).
-
-### s3dol.capabilities.DELETE_MANY_CHUNK *= 1000*
-
-AWS’s DeleteObjects cap. moto accepts 1001, so tier 2 can never catch a
-missing chunker (ADR-0010 §2) — hence the constant is also unit-tested.
 
 ### s3dol.capabilities.delete_bucket(endpoint, name, , force=False)
 
@@ -577,6 +571,26 @@ express the scope raises — loud, not wrong.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### s3dol.capabilities.put_if_absent(store, key, value)
+
+Write `value` at `key` only if nothing is there: `True` if written,
+`False` if the key already existed (S3’s `412` to `If-None-Match: *`).
+
+One atomic request, so two writers racing for a key get exactly one
+`True` — unlike `key in store` followed by `store[key] = value`. A
+free function (ADR-0011 D4): the key is the caller’s key, resolved through
+the wrapper chain like [`delete_many()`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.delete_many)’s. The `value` is sent as the
+wire value (bytes, or a ref): a value codec wrapped around the store is
+**not** applied. Needs a provider with conditional writes, and
+`s3:PutObject` permission. Other conflicts (S3 answers `409` while
+another write to the key is in flight) propagate; retry them.
+
+For write-once semantics on every `store[k] = v`, build the store with
+`writes=s3dol.put_if_absent_writes()` instead.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### s3dol.capabilities.sub(store, prefix)
 
@@ -904,6 +918,7 @@ errors, which moto cannot produce.
 | [`classify_client_error`](_autosummary/s3dol.errors.html.md#s3dol.errors.classify_client_error)(operation, code, status, \*)   | Classify a backend error by `(operation, code, status)`.                                                                                                                                                       |
 |-------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`code_of`](_autosummary/s3dol.errors.html.md#s3dol.errors.code_of)(client_error)                                | The `Error.Code` of a botocore `ClientError` (or `None`).                                                                                                                                                      |
+| [`is_precondition_failed`](_autosummary/s3dol.errors.html.md#s3dol.errors.is_precondition_failed)(client_error)                 | True iff a `ClientError` is S3's `412` to a conditional write.                                                                                                                                                 |
 | [`redact`](_autosummary/s3dol.errors.html.md#s3dol.errors.redact)(text)                                         | Redact signed-URL query secrets from `text`.                                                                                                                                                                   |
 | [`redact_url`](_autosummary/s3dol.errors.html.md#s3dol.errors.redact_url)(url)                                      | A URL safe to display: userinfo, query and fragment removed.                                                                                                                                                   |
 | [`status_of`](_autosummary/s3dol.errors.html.md#s3dol.errors.status_of)(client_error)                              | The HTTP status of a botocore `ClientError` (or `None`).                                                                                                                                                       |
@@ -927,6 +942,7 @@ errors, which moto cannot produce.
 | [`ConfigurationError`](_autosummary/s3dol.errors.html.md#s3dol.errors.ConfigurationError)                                 | A construction- or resolution-time misconfiguration (ADR-0012 D1).                                                                    |
 | [`CredentialsError`](_autosummary/s3dol.errors.html.md#s3dol.errors.CredentialsError)                                   | Credentials are missing, expired, or invalid.                                                                                         |
 | [`InvalidEndpoint`](_autosummary/s3dol.errors.html.md#s3dol.errors.InvalidEndpoint)                                    | An endpoint URL failed hygiene checks (userinfo/query/fragment — ADR-0012 D4: a URL is the residual credential carrier).              |
+| [`KeyExists`](_autosummary/s3dol.errors.html.md#s3dol.errors.KeyExists)                                          | A conditional write refused because the key is already taken.                                                                         |
 | [`KeyNotValid`](_autosummary/s3dol.errors.html.md#s3dol.errors.KeyNotValid)                                        | The key is syntactically invalid (checked before the wire).                                                                           |
 | [`MissingEndpoint`](_autosummary/s3dol.errors.html.md#s3dol.errors.MissingEndpoint)                                    | The named preset needs an endpoint (or endpoint parameters) that nothing supplied (ADR-0012 C1).                                      |
 | [`MissingPresetParam`](_autosummary/s3dol.errors.html.md#s3dol.errors.MissingPresetParam)                                 | A preset's endpoint template has an unbound required parameter, so the row contributes no endpoint rung (ADR-0012 C1).                |
@@ -997,7 +1013,7 @@ Bases: [`S3Error`](_autosummary/s3dol.errors.html.md#s3dol.errors.S3Error)
 
 Credentials are missing, expired, or invalid.
 
-### s3dol.errors.DEFAULT_RULES *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[Optional](https://docs.python.org/3/library/typing.html#typing.Optional)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)], [Optional](https://docs.python.org/3/library/typing.html#typing.Optional)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)], [Optional](https://docs.python.org/3/library/typing.html#typing.Optional)[[int](https://docs.python.org/3/builtins/functions.html#int)]], [str](https://docs.python.org/3/builtins/stdtypes.html#str)], ...]* *= (((None, 'NoSuchKey', None), 'object_absent'), ((None, 'NoSuchBucket', None), 'bucket_absent'), ((None, 'NoSuchUpload', None), 'object_absent'), (('HeadObject', '404', 404), 'ambiguous_head'), (('HeadBucket', '404', 404), 'bucket_absent'), (('HeadObject', '404', None), 'ambiguous_head'), (('HeadBucket', '404', None), 'bucket_absent'), (('HeadObject', None, 405), 'delete_marker'), ((None, None, 301), 'wrong_region'), ((None, 'PermanentRedirect', None), 'wrong_region'), ((None, 'AuthorizationHeaderMalformed', None), 'wrong_region'), ((None, 'InvalidObjectState', None), 'archived'), ((None, 'RequestTimeTooSkewed', None), 'credentials'), ((None, 'RequestExpired', None), 'credentials'), ((None, 'AuthorizationQueryParametersError', None), 'credentials'), ((None, 'ExpiredToken', None), 'credentials'), ((None, 'InvalidAccessKeyId', None), 'credentials'), ((None, 'SignatureDoesNotMatch', None), 'credentials'), ((None, 'TokenRefreshRequired', None), 'credentials'), ((None, 'AccessDenied', None), 'access_denied'), ((None, 'AllAccessDisabled', None), 'access_denied'), ((None, '403', 403), 'access_denied'), ((None, None, 403), 'access_denied'), ((None, 'KeyTooLongError', None), 'invalid_key'), ((None, 'SlowDown', None), 'transient'), ((None, 'RequestTimeout', None), 'transient'), ((None, 'ServiceUnavailable', None), 'transient'), ((None, 'InternalError', None), 'transient'), ((None, None, 503), 'transient'))*
+### s3dol.errors.DEFAULT_RULES *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[Optional](https://docs.python.org/3/library/typing.html#typing.Optional)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)], [Optional](https://docs.python.org/3/library/typing.html#typing.Optional)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)], [Optional](https://docs.python.org/3/library/typing.html#typing.Optional)[[int](https://docs.python.org/3/builtins/functions.html#int)]], [str](https://docs.python.org/3/builtins/stdtypes.html#str)], ...]* *= (((None, 'NoSuchKey', None), 'object_absent'), ((None, 'NoSuchBucket', None), 'bucket_absent'), ((None, 'NoSuchUpload', None), 'object_absent'), (('HeadObject', '404', 404), 'ambiguous_head'), (('HeadBucket', '404', 404), 'bucket_absent'), (('HeadObject', '404', None), 'ambiguous_head'), (('HeadBucket', '404', None), 'bucket_absent'), (('HeadObject', None, 405), 'delete_marker'), (('PutObject', 'PreconditionFailed', None), 'key_exists'), (('PutObject', None, 412), 'key_exists'), ((None, None, 301), 'wrong_region'), ((None, 'PermanentRedirect', None), 'wrong_region'), ((None, 'AuthorizationHeaderMalformed', None), 'wrong_region'), ((None, 'InvalidObjectState', None), 'archived'), ((None, 'RequestTimeTooSkewed', None), 'credentials'), ((None, 'RequestExpired', None), 'credentials'), ((None, 'AuthorizationQueryParametersError', None), 'credentials'), ((None, 'ExpiredToken', None), 'credentials'), ((None, 'InvalidAccessKeyId', None), 'credentials'), ((None, 'SignatureDoesNotMatch', None), 'credentials'), ((None, 'TokenRefreshRequired', None), 'credentials'), ((None, 'AccessDenied', None), 'access_denied'), ((None, 'AllAccessDisabled', None), 'access_denied'), ((None, '403', 403), 'access_denied'), ((None, None, 403), 'access_denied'), ((None, 'KeyTooLongError', None), 'invalid_key'), ((None, 'SlowDown', None), 'transient'), ((None, 'RequestTimeout', None), 'transient'), ((None, 'ServiceUnavailable', None), 'transient'), ((None, 'InternalError', None), 'transient'), ((None, None, 503), 'transient'))*
 
 The default classification table (ADR-0004 §2, measured against botocore).
 
@@ -1014,6 +1030,18 @@ Kinds a classified error can be. Layer B maps kinds to behaviour; in
 particular `ambiguous_head` triggers the one-`HeadBucket`
 disambiguation of ADR-0004 §2 (HEAD has no body, so a missing key and a
 missing bucket are both `('404', 404)` on real AWS).
+
+### *exception* s3dol.errors.KeyExists
+
+Bases: [`S3Error`](_autosummary/s3dol.errors.html.md#s3dol.errors.S3Error)
+
+A conditional write refused because the key is already taken.
+
+Raised by `store[k] = v` on a store built with
+`writes=put_if_absent_writes()` when S3 answers `412 Precondition
+Failed` to `If-None-Match: *`. **Not** a `KeyError` (the key is
+present, not absent). For a yes/no answer instead of an exception, use
+`s3dol.put_if_absent(store, key, value)`.
 
 ### *exception* s3dol.errors.KeyNotValid
 
@@ -1158,6 +1186,13 @@ The `Error.Code` of a botocore `ClientError` (or `None`).
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
+### s3dol.errors.is_precondition_failed(client_error)
+
+True iff a `ClientError` is S3’s `412` to a conditional write.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
 ### s3dol.errors.redact(text)
 
 Redact signed-URL query secrets from `text`.
@@ -1289,6 +1324,8 @@ Everything here loads lazily (PEP 562): `import s3dol` does not import boto3.
 | [`listed_info`](_autosummary/s3dol.html.md#s3dol.listed_info)(store)                                   | The sibling store of [`ObjectInfo`](_autosummary/s3dol.html.md#s3dol.ObjectInfo) built from one paginated LIST: `listed_info(s)[k]` (a lazy snapshot; see [`BucketListedInfo`](_autosummary/s3dol.html.md#s3dol.BucketListedInfo)). |
 | [`prefixes`](_autosummary/s3dol.html.md#s3dol.prefixes)(store)                                      | The 'directories' one level under the store's scope, \*\*relative to the caller's key space\*\* — one `ListObjectsV2(Delimiter='/')` reading `CommonPrefixes` (which v0 parsed and then called from nowhere; ADR-0009).       |
 | [`presigned_upload`](_autosummary/s3dol.html.md#s3dol.presigned_upload)(store, \*, key_prefix, ...)         | A presigned POST form for ONE new object under `key_prefix`.                                                                                                                                                                  |
+| [`put_if_absent`](_autosummary/s3dol.html.md#s3dol.put_if_absent)(store, key, value)                     | Write `value` at `key` only if nothing is there: `True` if written, `False` if the key already existed (S3's `412` to `If-None-Match: *`).                                                                                    |
+| [`put_if_absent_writes`](_autosummary/s3dol.html.md#s3dol.put_if_absent_writes)()                               | `BucketStore(..., writes=put_if_absent_writes())`: `s[k] = v` raises [`s3dol.KeyExists`](_autosummary/s3dol.html.md#s3dol.KeyExists) instead of overwriting.                                                                 |
 | [`register_preset`](_autosummary/s3dol.html.md#s3dol.register_preset)(preset, \*[, overwrite])             | Add a row.                                                                                                                                                                                                                    |
 | [`resolve`](_autosummary/s3dol.html.md#s3dol.resolve)(spec, environ[, aws_config])                 | Pure resolution: no `os.environ`, no disk, no network (ADR-0012 D2).                                                                                                                                                          |
 | [`s3_store`](_autosummary/s3dol.html.md#s3dol.s3_store)(bucket, \*[, prefix, preset, ...])          | One bucket as a `MutableMapping[str, bytes]` (a `Mapping` when `readonly=True`).                                                                                                                                              |
@@ -1335,6 +1372,7 @@ Everything here loads lazily (PEP 562): `import s3dol` does not import boto3.
 | [`BucketNotFound`](_autosummary/s3dol.html.md#s3dol.BucketNotFound)                                     | The bucket is absent.                                                    |
 | [`ConfigurationError`](_autosummary/s3dol.html.md#s3dol.ConfigurationError)                                 | A construction- or resolution-time misconfiguration (ADR-0012 D1).       |
 | [`CredentialsError`](_autosummary/s3dol.html.md#s3dol.CredentialsError)                                   | Credentials are missing, expired, or invalid.                            |
+| [`KeyExists`](_autosummary/s3dol.html.md#s3dol.KeyExists)                                          | A conditional write refused because the key is already taken.            |
 | [`KeyNotValid`](_autosummary/s3dol.html.md#s3dol.KeyNotValid)                                        | The key is syntactically invalid (checked before the wire).              |
 | [`NotSupported`](_autosummary/s3dol.html.md#s3dol.NotSupported)                                       | The operation is not supported by this provider (names both).            |
 | [`ObjectArchived`](_autosummary/s3dol.html.md#s3dol.ObjectArchived)(message, \*[, storage_class, ...])  | The object exists but is archived (e.g. Glacier) and cannot be read now. |
@@ -1566,6 +1604,18 @@ Bases: [`EndpointReader`](_autosummary/s3dol.base.html.md#s3dol.base.EndpointRea
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 The value *is the content of this file*. Re-readable (N1-total).
+
+### *exception* s3dol.KeyExists
+
+Bases: [`S3Error`](_autosummary/s3dol.errors.html.md#s3dol.errors.S3Error)
+
+A conditional write refused because the key is already taken.
+
+Raised by `store[k] = v` on a store built with
+`writes=put_if_absent_writes()` when S3 answers `412 Precondition
+Failed` to `If-None-Match: *`. **Not** a `KeyError` (the key is
+present, not absent). For a yes/no answer instead of an exception, use
+`s3dol.put_if_absent(store, key, value)`.
 
 ### *exception* s3dol.KeyNotValid
 
@@ -2084,6 +2134,34 @@ if `budget` refuses.
 
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`PresignedUpload`](_autosummary/s3dol.uploads.html.md#s3dol.uploads.PresignedUpload)]
+
+### s3dol.put_if_absent(store, key, value)
+
+Write `value` at `key` only if nothing is there: `True` if written,
+`False` if the key already existed (S3’s `412` to `If-None-Match: *`).
+
+One atomic request, so two writers racing for a key get exactly one
+`True` — unlike `key in store` followed by `store[key] = value`. A
+free function (ADR-0011 D4): the key is the caller’s key, resolved through
+the wrapper chain like [`delete_many()`](_autosummary/s3dol.html.md#s3dol.delete_many)’s. The `value` is sent as the
+wire value (bytes, or a ref): a value codec wrapped around the store is
+**not** applied. Needs a provider with conditional writes, and
+`s3:PutObject` permission. Other conflicts (S3 answers `409` while
+another write to the key is in flight) propagate; retry them.
+
+For write-once semantics on every `store[k] = v`, build the store with
+`writes=s3dol.put_if_absent_writes()` instead.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+### s3dol.put_if_absent_writes()
+
+`BucketStore(..., writes=put_if_absent_writes())`: `s[k] = v` raises
+[`s3dol.KeyExists`](_autosummary/s3dol.html.md#s3dol.KeyExists) instead of overwriting.
+
+* **Return type:**
+  [`IfAbsentWrites`](_autosummary/s3dol.writes.html.md#s3dol.writes.IfAbsentWrites)
 
 ### s3dol.register_preset(preset, , overwrite=False)
 
@@ -2666,11 +2744,13 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 The fake’s per-object escape hatch (mirrors `ObjectHandle`).
 
-### s3dol.testing.mock_s3(bucket='mock-bucket', , prefix='', data=None, bucket_exists=True, anon=False)
+### s3dol.testing.mock_s3(bucket='mock-bucket', , prefix='', data=None, bucket_exists=True, anon=False, writes=None)
 
 An in-process fake `BucketStore`: no network, no docker, no moto.
 
-`data` seeds the bucket with *absolute* (wire) keys -> bytes.
+`data` seeds the bucket with *absolute* (wire) keys -> bytes. `writes` is
+a write strategy; the fake honours `put_if_absent_writes()` (a `412` on
+an existing key), so the race path is testable.
 
 ```pycon
 >>> s = mock_s3(data={'logs/a.txt': b'hi', 'other/z': b'no'}, prefix='logs')
@@ -3009,20 +3089,41 @@ True
 
 ### Functions
 
-| `simple_writes`()                                                            |                                                                                                                                                                                        |
+| [`put_if_absent_writes`](_autosummary/s3dol.writes.html.md#s3dol.writes.put_if_absent_writes)()      | `BucketStore(..., writes=put_if_absent_writes())`: `s[k] = v` raises [`s3dol.KeyExists`](_autosummary/s3dol.html.md#s3dol.KeyExists) instead of overwriting.          |
 |------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `simple_writes`()                                                            |                                                                                                                                                                                        |
 | [`transfer_writes`](_autosummary/s3dol.writes.html.md#s3dol.writes.transfer_writes)(\*\*kwargs) | Factory spelling of [`TransferWrites`](_autosummary/s3dol.writes.html.md#s3dol.writes.TransferWrites) (the constructor-injection idiom of ADR-0005 §5: `BucketStore(..., writes=transfer_writes(...))`). |
 
 ### Classes
 
-| [`SimpleWrites`](_autosummary/s3dol.writes.html.md#s3dol.writes.SimpleWrites)()                             | Everything through a single `PutObject` — refs are materialised in memory first.                                                                                            |
-|---------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`TransferWrites`](_autosummary/s3dol.writes.html.md#s3dol.writes.TransferWrites)([multipart_threshold, ...]) | The default: small in-memory values take a single `PutObject`; file objects and refs go through `upload_fileobj` (which goes multipart above the threshold, transparently). |
-| [`WriteStrategy`](_autosummary/s3dol.writes.html.md#s3dol.writes.WriteStrategy)(\*args, \*\*kwargs)          |                                                                                                                                                                             |
+| [`IfAbsentWrites`](_autosummary/s3dol.writes.html.md#s3dol.writes.IfAbsentWrites)()                           | Write-once: every put sends `If-None-Match: *`, so S3 refuses (`412`, surfaced as [`s3dol.KeyExists`](_autosummary/s3dol.html.md#s3dol.KeyExists)) to overwrite a key that exists.   |
+|---------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`SimpleWrites`](_autosummary/s3dol.writes.html.md#s3dol.writes.SimpleWrites)()                             | Everything through a single `PutObject` — refs are materialised in memory first.                                                                                                                      |
+| [`TransferWrites`](_autosummary/s3dol.writes.html.md#s3dol.writes.TransferWrites)([multipart_threshold, ...]) | The default: small in-memory values take a single `PutObject`; file objects and refs go through `upload_fileobj` (which goes multipart above the threshold, transparently).                           |
+| [`WriteStrategy`](_autosummary/s3dol.writes.html.md#s3dol.writes.WriteStrategy)(\*args, \*\*kwargs)          |                                                                                                                                                                                                       |
 
 ### s3dol.writes.DEFAULT_MULTIPART_THRESHOLD *= 8388608*
 
 boto3’s own default multipart threshold (8 MiB).
+
+### *class* s3dol.writes.IfAbsentWrites
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Write-once: every put sends `If-None-Match: *`, so S3 refuses
+(`412`, surfaced as [`s3dol.KeyExists`](_autosummary/s3dol.html.md#s3dol.KeyExists)) to overwrite a key that
+exists. The check and the write are one atomic request, which
+`key in store` followed by `store[key] = value` is not.
+
+Always a single `PutObject`: s3transfer’s upload path does not accept the
+condition, so a non-`bytes` source is read into memory first (as
+[`SimpleWrites`](_autosummary/s3dol.writes.html.md#s3dol.writes.SimpleWrites) does) and the S3 cap of 5 GiB per `PutObject`
+applies. Requires a provider that implements conditional writes
+(AWS S3 since 2024-08; check yours).
+
+#### if_absent *= True*
+
+read by the in-memory fake (`s3dol.testing`) to honour the condition.
 
 ### *class* s3dol.writes.SimpleWrites
 
@@ -3048,6 +3149,14 @@ Providers that cap multipart parts (Scaleway: 1000 — see the preset’s
 
 Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protocol)
 
+### s3dol.writes.put_if_absent_writes()
+
+`BucketStore(..., writes=put_if_absent_writes())`: `s[k] = v` raises
+[`s3dol.KeyExists`](_autosummary/s3dol.html.md#s3dol.KeyExists) instead of overwriting.
+
+* **Return type:**
+  [`IfAbsentWrites`](_autosummary/s3dol.writes.html.md#s3dol.writes.IfAbsentWrites)
+
 ### s3dol.writes.transfer_writes(\*\*kwargs)
 
 Factory spelling of [`TransferWrites`](_autosummary/s3dol.writes.html.md#s3dol.writes.TransferWrites) (the constructor-injection
@@ -3063,16 +3172,18 @@ idiom of ADR-0005 §5: `BucketStore(..., writes=transfer_writes(...))`).
 
 # About this build
 
-This documentation was built on **2026-11-24 01:13 UTC** from commit <a href="https://github.com/i2mint/s3dol/commit/617983e4e1be1213df647c7a1842f5ee992de5a8"><code>617983e</code></a> on branch <code>master</code>, for **s3dol 1.0.5** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-11-30 22:21 UTC** from commit <a href="https://github.com/i2mint/s3dol/commit/5a5b727cc6a58d70bfbd9676f9533b3499d1607e"><code>5a5b727</code></a> on branch <code>master</code>, for **s3dol 1.0.6** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (1.0.6) is behind the latest release on PyPI (1.0.7): `pip install s3dol` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                     |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/s3dol/commit/617983e4e1be1213df647c7a1842f5ee992de5a8"><code>617983e4e1be1213df647c7a1842f5ee992de5a8</code></a> |
+| Commit              | <a href="https://github.com/i2mint/s3dol/commit/5a5b727cc6a58d70bfbd9676f9533b3499d1607e"><code>5a5b727cc6a58d70bfbd9676f9533b3499d1607e</code></a> |
 | Branch              | <code>master</code>                                                                                                                                 |
 | Tags at this commit | none                                                                                                                                                |
 | Working tree        | clean                                                                                                                                               |
@@ -3083,9 +3194,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/s3dol</code>                                                                  |
-| Run          | <a href="https://github.com/i2mint/s3dol/actions/runs/45303213940">45303213940</a>         |
+| Run          | <a href="https://github.com/i2mint/s3dol/actions/runs/46525904244">46525904244</a>         |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>617983e4e1be1213df647c7a1842f5ee992de5a8</code> (in the history of the built commit) |
+| Event commit | <code>5a5b727cc6a58d70bfbd9676f9533b3499d1607e</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -3110,13 +3221,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/s3dol/1.0.5/">1.0.5</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/s3dol/1.0.7/">1.0.7</a>, newer than the documented version (1.0.6).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/s3dol && cd s3dol
-git checkout 617983e4e1be1213df647c7a1842f5ee992de5a8
+git checkout 5a5b727cc6a58d70bfbd9676f9533b3499d1607e
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -309,6 +309,7 @@
     <span class="n">ObjectNotFound</span><span class="p">,</span>
     <span class="n">S3PartialFailure</span><span class="p">,</span>
     <span class="n">code_of</span><span class="p">,</span>
+    <span class="n">is_precondition_failed</span><span class="p">,</span>
     <span class="n">translate_s3_errors</span><span class="p">,</span>
     <span class="n">translating_s3_errors</span><span class="p">,</span>
 <span class="p">)</span>
@@ -630,6 +631,57 @@
 
 <span class="c1">#: AWS's DeleteObjects cap. moto accepts 1001, so tier 2 can never catch a</span>
 <span class="c1">#: missing chunker (ADR-0010 §2) — hence the constant is also unit-tested.</span>
+<div class="viewcode-block" id="put_if_absent">
+<a class="viewcode-back" href="../../_autosummary/s3dol.capabilities.html#s3dol.put_if_absent">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">put_if_absent</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Write ``value`` at ``key`` only if nothing is there: ``True`` if written,</span>
+<span class="sd">    ``False`` if the key already existed (S3's ``412`` to ``If-None-Match: *``).</span>
+
+<span class="sd">    One atomic request, so two writers racing for a key get exactly one</span>
+<span class="sd">    ``True`` — unlike ``key in store`` followed by ``store[key] = value``. A</span>
+<span class="sd">    free function (ADR-0011 D4): the key is the caller's key, resolved through</span>
+<span class="sd">    the wrapper chain like :func:`delete_many`'s. The ``value`` is sent as the</span>
+<span class="sd">    wire value (bytes, or a ref): a value codec wrapped around the store is</span>
+<span class="sd">    **not** applied. Needs a provider with conditional writes, and</span>
+<span class="sd">    ``s3:PutObject`` permission. Other conflicts (S3 answers ``409`` while</span>
+<span class="sd">    another write to the key is in flight) propagate; retry them.</span>
+
+<span class="sd">    For write-once semantics on every ``store[k] = v``, build the store with</span>
+<span class="sd">    ``writes=s3dol.put_if_absent_writes()`` instead.</span>
+<span class="sd">    """</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">dol</span><span class="w"> </span><span class="kn">import</span> <span class="n">inner_most_key</span>
+
+    <span class="kn">from</span><span class="w"> </span><span class="nn">s3dol.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BucketStore</span>
+
+    <span class="n">chain</span> <span class="o">=</span> <span class="n">_outward_key_chain</span><span class="p">(</span><span class="n">store</span><span class="p">)</span>  <span class="c1"># validates the target</span>
+    <span class="n">leaf</span> <span class="o">=</span> <span class="n">chain</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">leaf</span><span class="p">,</span> <span class="n">BucketStore</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="n">ConfigurationError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"put_if_absent needs a writable BucketStore, got </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">leaf</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">."</span>
+        <span class="p">)</span>
+    <span class="n">leaf</span><span class="o">.</span><span class="n">_refuse_anonymous_write</span><span class="p">(</span><span class="s2">"put_if_absent"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">chain</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="n">wire_key</span> <span class="o">=</span> <span class="n">inner_most_key</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">wire_key</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="n">ConfigurationError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"Key resolution through the wrapper chain produced a non-str "</span>
+                <span class="sa">f</span><span class="s2">"value (</span><span class="si">{</span><span class="n">wire_key</span><span class="si">!r}</span><span class="s2">): refusing to write."</span>
+            <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">wire_key</span> <span class="o">=</span> <span class="n">leaf</span><span class="o">.</span><span class="n">_id_of_key</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">botocore.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClientError</span>
+
+    <span class="k">with</span> <span class="n">translating_s3_errors</span><span class="p">(</span><span class="n">leaf</span><span class="p">,</span> <span class="n">operation</span><span class="o">=</span><span class="s2">"PutObject"</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">key</span><span class="p">):</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">leaf</span><span class="o">.</span><span class="n">_write_wire</span><span class="p">(</span><span class="n">wire_key</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">leaf</span><span class="o">.</span><span class="n">_op_write_if_absent</span><span class="p">)</span>
+        <span class="k">except</span> <span class="n">ClientError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">is_precondition_failed</span><span class="p">(</span><span class="n">error</span><span class="p">):</span>
+                <span class="k">return</span> <span class="kc">False</span>
+            <span class="k">raise</span>
+    <span class="k">return</span> <span class="kc">True</span></div>
+
+
+
 <span class="n">DELETE_MANY_CHUNK</span> <span class="o">=</span> <span class="mi">1000</span>
 
 
@@ -789,7 +841,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=2f6d2e1b"></script>
+</div><script src="../../_static/documentation_options.js?v=0fdcb4f0"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

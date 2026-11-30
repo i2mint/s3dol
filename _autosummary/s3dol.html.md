@@ -46,6 +46,8 @@ Everything here loads lazily (PEP 562): `import s3dol` does not import boto3.
 | [`listed_info`](#s3dol.listed_info)(store)                                   | The sibling store of [`ObjectInfo`](#s3dol.ObjectInfo) built from one paginated LIST: `listed_info(s)[k]` (a lazy snapshot; see [`BucketListedInfo`](#s3dol.BucketListedInfo)). |
 | [`prefixes`](#s3dol.prefixes)(store)                                      | The 'directories' one level under the store's scope, \*\*relative to the caller's key space\*\* — one `ListObjectsV2(Delimiter='/')` reading `CommonPrefixes` (which v0 parsed and then called from nowhere; ADR-0009).       |
 | [`presigned_upload`](#s3dol.presigned_upload)(store, \*, key_prefix, ...)         | A presigned POST form for ONE new object under `key_prefix`.                                                                                                                                                                  |
+| [`put_if_absent`](#s3dol.put_if_absent)(store, key, value)                     | Write `value` at `key` only if nothing is there: `True` if written, `False` if the key already existed (S3's `412` to `If-None-Match: *`).                                                                                    |
+| [`put_if_absent_writes`](#s3dol.put_if_absent_writes)()                               | `BucketStore(..., writes=put_if_absent_writes())`: `s[k] = v` raises [`s3dol.KeyExists`](#s3dol.KeyExists) instead of overwriting.                                                                 |
 | [`register_preset`](#s3dol.register_preset)(preset, \*[, overwrite])             | Add a row.                                                                                                                                                                                                                    |
 | [`resolve`](#s3dol.resolve)(spec, environ[, aws_config])                 | Pure resolution: no `os.environ`, no disk, no network (ADR-0012 D2).                                                                                                                                                          |
 | [`s3_store`](#s3dol.s3_store)(bucket, \*[, prefix, preset, ...])          | One bucket as a `MutableMapping[str, bytes]` (a `Mapping` when `readonly=True`).                                                                                                                                              |
@@ -92,6 +94,7 @@ Everything here loads lazily (PEP 562): `import s3dol` does not import boto3.
 | [`BucketNotFound`](#s3dol.BucketNotFound)                                     | The bucket is absent.                                                    |
 | [`ConfigurationError`](#s3dol.ConfigurationError)                                 | A construction- or resolution-time misconfiguration (ADR-0012 D1).       |
 | [`CredentialsError`](#s3dol.CredentialsError)                                   | Credentials are missing, expired, or invalid.                            |
+| [`KeyExists`](#s3dol.KeyExists)                                          | A conditional write refused because the key is already taken.            |
 | [`KeyNotValid`](#s3dol.KeyNotValid)                                        | The key is syntactically invalid (checked before the wire).              |
 | [`NotSupported`](#s3dol.NotSupported)                                       | The operation is not supported by this provider (names both).            |
 | [`ObjectArchived`](#s3dol.ObjectArchived)(message, \*[, storage_class, ...])  | The object exists but is archived (e.g. Glacier) and cannot be read now. |
@@ -323,6 +326,18 @@ Bases: [`EndpointReader`](s3dol.base.html.md#s3dol.base.EndpointReader), `KvPers
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 The value *is the content of this file*. Re-readable (N1-total).
+
+### *exception* s3dol.KeyExists
+
+Bases: [`S3Error`](s3dol.errors.html.md#s3dol.errors.S3Error)
+
+A conditional write refused because the key is already taken.
+
+Raised by `store[k] = v` on a store built with
+`writes=put_if_absent_writes()` when S3 answers `412 Precondition
+Failed` to `If-None-Match: *`. **Not** a `KeyError` (the key is
+present, not absent). For a yes/no answer instead of an exception, use
+`s3dol.put_if_absent(store, key, value)`.
 
 ### *exception* s3dol.KeyNotValid
 
@@ -841,6 +856,34 @@ if `budget` refuses.
 
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`PresignedUpload`](s3dol.uploads.html.md#s3dol.uploads.PresignedUpload)]
+
+### s3dol.put_if_absent(store, key, value)
+
+Write `value` at `key` only if nothing is there: `True` if written,
+`False` if the key already existed (S3’s `412` to `If-None-Match: *`).
+
+One atomic request, so two writers racing for a key get exactly one
+`True` — unlike `key in store` followed by `store[key] = value`. A
+free function (ADR-0011 D4): the key is the caller’s key, resolved through
+the wrapper chain like [`delete_many()`](#s3dol.delete_many)’s. The `value` is sent as the
+wire value (bytes, or a ref): a value codec wrapped around the store is
+**not** applied. Needs a provider with conditional writes, and
+`s3:PutObject` permission. Other conflicts (S3 answers `409` while
+another write to the key is in flight) propagate; retry them.
+
+For write-once semantics on every `store[k] = v`, build the store with
+`writes=s3dol.put_if_absent_writes()` instead.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+### s3dol.put_if_absent_writes()
+
+`BucketStore(..., writes=put_if_absent_writes())`: `s[k] = v` raises
+[`s3dol.KeyExists`](#s3dol.KeyExists) instead of overwriting.
+
+* **Return type:**
+  [`IfAbsentWrites`](s3dol.writes.html.md#s3dol.writes.IfAbsentWrites)
 
 ### s3dol.register_preset(preset, , overwrite=False)
 
