@@ -86,10 +86,42 @@ class SimpleWrites:
         client.put_object(Bucket=bucket, Key=key, Body=bytes(value))
 
 
+@dataclass(frozen=True)
+class IfAbsentWrites:
+    """Write-once: every put sends ``If-None-Match: *``, so S3 refuses
+    (``412``, surfaced as :class:`s3dol.KeyExists`) to overwrite a key that
+    exists. The check and the write are one atomic request, which
+    ``key in store`` followed by ``store[key] = value`` is not.
+
+    Always a single ``PutObject``: s3transfer's upload path does not accept the
+    condition, so a non-``bytes`` source is read into memory first (as
+    :class:`SimpleWrites` does) and the S3 cap of 5 GiB per ``PutObject``
+    applies. Requires a provider that implements conditional writes
+    (AWS S3 since 2024-08; check yours).
+    """
+
+    #: read by the in-memory fake (``s3dol.testing``) to honour the condition.
+    if_absent = True
+
+    def __call__(self, client, bucket: str, key: str, value) -> None:
+        if isinstance(value, str):
+            reject_str_value(value)
+        if not is_bytes_like(value):
+            with as_fileobj(value) as fileobj:
+                value = fileobj.read()
+        client.put_object(Bucket=bucket, Key=key, Body=bytes(value), IfNoneMatch="*")
+
+
 def transfer_writes(**kwargs) -> TransferWrites:
     """Factory spelling of :class:`TransferWrites` (the constructor-injection
     idiom of ADR-0005 §5: ``BucketStore(..., writes=transfer_writes(...))``)."""
     return TransferWrites(**kwargs)
+
+
+def put_if_absent_writes() -> IfAbsentWrites:
+    """``BucketStore(..., writes=put_if_absent_writes())``: ``s[k] = v`` raises
+    :class:`s3dol.KeyExists` instead of overwriting."""
+    return IfAbsentWrites()
 
 
 def simple_writes() -> SimpleWrites:

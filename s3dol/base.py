@@ -53,7 +53,7 @@ from s3dol.errors import (
     translating_s3_errors,
 )
 from s3dol.reads import DEFAULT_READS, ReadStrategy
-from s3dol.writes import DEFAULT_WRITES, WriteStrategy
+from s3dol.writes import DEFAULT_WRITES, IfAbsentWrites, WriteStrategy
 
 #: S3's real limit is 1024 **UTF-8 bytes** (enforced client-side so moto and
 #: AWS agree — moto accepts longer keys; ADR-0006 §4).
@@ -322,6 +322,10 @@ class _BucketBase:
     def _op_write(self, _id: str, value) -> None:
         self.writes(self.client, self.bucket, _id, value)
 
+    def _op_write_if_absent(self, _id: str, value) -> None:
+        """One conditional PutObject (``If-None-Match: *``), whatever ``writes`` is."""
+        IfAbsentWrites()(self.client, self.bucket, _id, value)
+
     def _op_delete(self, _id: str) -> None:
         self.client.delete_object(Bucket=self.bucket, Key=_id)
 
@@ -550,18 +554,20 @@ class BucketStore(BucketReader, KvPersister):
     @translate_s3_errors(operation="PutObject", key_arg="k")
     def __setitem__(self, k, v):
         self._refuse_anonymous_write("__setitem__")
-        _id = self._id_of_key(k)
+        self._write_wire(self._id_of_key(k), v, self._op_write)
+
+    def _write_wire(self, _id: str, v, op) -> None:
+        """Run write op ``op(_id, v)``. 'create' recovers, never probes: attempt,
+        and on NoSuchBucket create-then-retry once (ADR-0010 §1)."""
         from botocore.exceptions import ClientError
 
         try:
-            self._op_write(_id, v)
+            op(_id, v)
         except ClientError as error:
-            # 'create' recovers, never probes: attempt, and on NoSuchBucket
-            # create-then-retry once (ADR-0010 §1).
             if self.on_missing_bucket == "create" and code_of(error) == "NoSuchBucket":
                 self._op_create_bucket()
                 self._mark_bucket_reachable()
-                self._op_write(_id, v)
+                op(_id, v)
             else:
                 raise
         self._mark_bucket_reachable()

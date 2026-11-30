@@ -56,6 +56,7 @@ from s3dol.errors import (
     ObjectNotFound,
     S3PartialFailure,
     code_of,
+    is_precondition_failed,
     translate_s3_errors,
     translating_s3_errors,
 )
@@ -347,6 +348,54 @@ def prefixes(store) -> list:
 
 #: AWS's DeleteObjects cap. moto accepts 1001, so tier 2 can never catch a
 #: missing chunker (ADR-0010 §2) — hence the constant is also unit-tested.
+def put_if_absent(store, key: str, value) -> bool:
+    """Write ``value`` at ``key`` only if nothing is there: ``True`` if written,
+    ``False`` if the key already existed (S3's ``412`` to ``If-None-Match: *``).
+
+    One atomic request, so two writers racing for a key get exactly one
+    ``True`` — unlike ``key in store`` followed by ``store[key] = value``. A
+    free function (ADR-0011 D4): the key is the caller's key, resolved through
+    the wrapper chain like :func:`delete_many`'s. The ``value`` is sent as the
+    wire value (bytes, or a ref): a value codec wrapped around the store is
+    **not** applied. Needs a provider with conditional writes, and
+    ``s3:PutObject`` permission. Other conflicts (S3 answers ``409`` while
+    another write to the key is in flight) propagate; retry them.
+
+    For write-once semantics on every ``store[k] = v``, build the store with
+    ``writes=s3dol.put_if_absent_writes()`` instead.
+    """
+    from dol import inner_most_key
+
+    from s3dol.base import BucketStore
+
+    chain = _outward_key_chain(store)  # validates the target
+    leaf = chain[-1]
+    if not isinstance(leaf, BucketStore):
+        raise ConfigurationError(
+            f"put_if_absent needs a writable BucketStore, got {type(leaf).__name__}."
+        )
+    leaf._refuse_anonymous_write("put_if_absent")
+    if len(chain) > 1:
+        wire_key = inner_most_key(store, key)
+        if not isinstance(wire_key, str):
+            raise ConfigurationError(
+                f"Key resolution through the wrapper chain produced a non-str "
+                f"value ({wire_key!r}): refusing to write."
+            )
+    else:
+        wire_key = leaf._id_of_key(key)
+    from botocore.exceptions import ClientError
+
+    with translating_s3_errors(leaf, operation="PutObject", key=key):
+        try:
+            leaf._write_wire(wire_key, value, leaf._op_write_if_absent)
+        except ClientError as error:
+            if is_precondition_failed(error):
+                return False
+            raise
+    return True
+
+
 DELETE_MANY_CHUNK = 1000
 
 
