@@ -1,0 +1,47 @@
+{
+  "collection_duration_seconds": 5.665249347686768,
+  "commit_message": "Conditional writes: put_if_absent and a write-once strategy (#34)\n\n* Conditional writes: put_if_absent() and the put_if_absent_writes() strategy (#33)\n\n* Format errors.py",
+  "commit_sha": "5a5b727cc6a58d70bfbd9676f9533b3499d1607e",
+  "metrics": {
+    "coverage": {
+      "branch_coverage": 0.0,
+      "error": "No coverage file found",
+      "line_coverage": 0.0,
+      "statements_covered": 0,
+      "statements_total": 0
+    },
+    "umpyre_stats": {
+      "comment_lines": 30763,
+      "comment_lines_ratio": 0.03352477060221006,
+      "docs_lines": 52273,
+      "empty_lines": 96183,
+      "empty_lines_ratio": 0.10481789847649353,
+      "files_analyzed": 2463,
+      "function_lines": 465919,
+      "function_lines_ratio": 0.5077472156230248,
+      "mean_lines_per_function": 13.6437084541275,
+      "num_classes": 7132,
+      "num_functions": 34149,
+      "pypi_version": "1.0.6",
+      "total_lines": 917620
+    },
+    "wily": {
+      "cyclomatic_avg": 0.0,
+      "error": "wily build failed: \u001b[31mFailed to setup archiver: 'Dirty repository, make sure you commit/stash files first'\u001b[0m\n",
+      "files_analyzed": 0,
+      "maintainability_index": 0.0,
+      "total_loc": 0
+    },
+    "workflow_status": {
+      "last_run_status": "success",
+      "last_success_timestamp": "2026-11-30T22:19:05Z",
+      "recent_failure_count": 0,
+      "run_url": "https://github.com/i2mint/s3dol/actions/runs/46525623677",
+      "total_runs_analyzed": 10
+    }
+  },
+  "python_version": "3.10",
+  "schema_version": "1.0",
+  "timestamp": "2026-11-30T22:20:34.571097Z",
+  "workflow_status": {}
+}
