@@ -54,7 +54,7 @@ s3dol.sub(s, "folder/")
 s3dol.prefixes(s)
 s3dol.delete_many(s, ["a", "b"])
 s3dol.delete_bucket(endpoint, "name", force=True)
-s3dol.put_if_absent(s, "k", b"v")   # True if written, False if "k" already existed
+s3dol.put_if_absent(s, "k", b"v")  # True if written, False if "k" already existed
 ```
 
 `put_if_absent` is one atomic conditional request (`If-None-Match: *`), so racing writers get exactly one `True`, unlike `key in s` then `s[key] = v`. For write-once on every `s[k] = v`, build the store with `writes=s3dol.put_if_absent_writes()`: an existing key raises `s3dol.KeyExists`. Both need a provider that supports conditional writes (AWS S3 since 2024-08), and `mock_s3(writes=...)` honours it so the race path is testable.
