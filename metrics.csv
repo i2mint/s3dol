@@ -1,6 +1,6 @@
 metric,value
 schema_version,1.0
-timestamp,2026-11-30T22:20:34.571097Z
+timestamp,2026-11-30T22:20:50.366696Z
 commit_sha,5a5b727cc6a58d70bfbd9676f9533b3499d1607e
 commit_message,"Conditional writes: put_if_absent and a write-once strategy (#34)
 
@@ -8,18 +8,18 @@ commit_message,"Conditional writes: put_if_absent and a write-once strategy (#34
 
 * Format errors.py"
 python_version,3.10
-metrics.umpyre_stats.num_functions,34149
-metrics.umpyre_stats.num_classes,7132
-metrics.umpyre_stats.total_lines,917620
-metrics.umpyre_stats.empty_lines,96183
-metrics.umpyre_stats.comment_lines,30763
-metrics.umpyre_stats.docs_lines,52273
-metrics.umpyre_stats.function_lines,465919
-metrics.umpyre_stats.empty_lines_ratio,0.10481789847649353
-metrics.umpyre_stats.comment_lines_ratio,0.03352477060221006
-metrics.umpyre_stats.function_lines_ratio,0.5077472156230248
-metrics.umpyre_stats.mean_lines_per_function,13.6437084541275
-metrics.umpyre_stats.files_analyzed,2463
+metrics.umpyre_stats.num_functions,34396
+metrics.umpyre_stats.num_classes,7184
+metrics.umpyre_stats.total_lines,922808
+metrics.umpyre_stats.empty_lines,97131
+metrics.umpyre_stats.comment_lines,31054
+metrics.umpyre_stats.docs_lines,53098
+metrics.umpyre_stats.function_lines,469457
+metrics.umpyre_stats.empty_lines_ratio,0.10525591455644077
+metrics.umpyre_stats.comment_lines_ratio,0.03365163717696422
+metrics.umpyre_stats.function_lines_ratio,0.5087266256902845
+metrics.umpyre_stats.mean_lines_per_function,13.64859285963484
+metrics.umpyre_stats.files_analyzed,2474
 metrics.umpyre_stats.pypi_version,1.0.6
 metrics.workflow_status.last_run_status,success
 metrics.workflow_status.last_success_timestamp,2026-11-30T22:19:05Z
@@ -37,4 +37,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,5.665249347686768
+collection_duration_seconds,8.114680051803589
