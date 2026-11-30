@@ -425,7 +425,9 @@ def classify_client_error(
 
 def is_precondition_failed(client_error: Any) -> bool:
     """True iff a ``ClientError`` is S3's ``412`` to a conditional write."""
-    return status_of(client_error) == 412 or code_of(client_error) == "PreconditionFailed"
+    return (
+        status_of(client_error) == 412 or code_of(client_error) == "PreconditionFailed"
+    )
 
 
 def code_of(client_error: Any) -> Optional[str]:
