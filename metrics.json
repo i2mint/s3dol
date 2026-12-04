@@ -1,7 +1,7 @@
 {
-  "collection_duration_seconds": 9.181063652038574,
-  "commit_message": "ObjectHandle.write uses the store's write strategy (#39)\n\nCloses #38",
-  "commit_sha": "7cc8f25f51531b0f9fe2a27a05e4e95348740543",
+  "collection_duration_seconds": 5.4936909675598145,
+  "commit_message": "feat: in_flight_uploads(store): in-flight multipart uploads as a mapping, del aborts (#12 item 1)",
+  "commit_sha": "41ef2925c8a95020525289409aaa79a12e09161a",
   "metrics": {
     "coverage": {
       "branch_coverage": 0.0,
@@ -12,18 +12,18 @@
     },
     "umpyre_stats": {
       "comment_lines": 30803,
-      "comment_lines_ratio": 0.03354796128855189,
-      "docs_lines": 52404,
-      "empty_lines": 96253,
-      "empty_lines_ratio": 0.10483043592854545,
+      "comment_lines_ratio": 0.03354291986636408,
+      "docs_lines": 52422,
+      "empty_lines": 96277,
+      "empty_lines_ratio": 0.10484081732214183,
       "files_analyzed": 2463,
-      "function_lines": 466352,
-      "function_lines_ratio": 0.5079102309138315,
-      "mean_lines_per_function": 13.64959316279342,
-      "num_classes": 7136,
-      "num_functions": 34166,
+      "function_lines": 466439,
+      "function_lines_ratio": 0.5079286432992565,
+      "mean_lines_per_function": 13.646946955733052,
+      "num_classes": 7139,
+      "num_functions": 34179,
       "pypi_version": "1.0.9",
-      "total_lines": 918178
+      "total_lines": 918316
     },
     "wily": {
       "cyclomatic_avg": 0.0,
@@ -34,14 +34,14 @@
     },
     "workflow_status": {
       "last_run_status": "success",
-      "last_success_timestamp": "2026-12-04T20:40:35Z",
+      "last_success_timestamp": "2026-12-04T20:43:19Z",
       "recent_failure_count": 0,
-      "run_url": "https://github.com/i2mint/s3dol/actions/runs/47420918767",
+      "run_url": "https://github.com/i2mint/s3dol/actions/runs/47421386559",
       "total_runs_analyzed": 10
     }
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-04T20:42:17.826955Z",
+  "timestamp": "2026-12-04T20:44:21.081703Z",
   "workflow_status": {}
 }
