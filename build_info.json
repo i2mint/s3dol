@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-04T20:42:43Z",
+  "built_at": "2026-12-04T20:49:22Z",
   "package": {
     "name": "s3dol",
-    "version": "1.0.9",
+    "version": "1.0.10",
     "display_name": "s3dol",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "7cc8f25f51531b0f9fe2a27a05e4e95348740543",
-    "short_commit": "7cc8f25",
+    "commit": "c4592d34a352f3a8c699e045178e907bea4de9d2",
+    "short_commit": "c4592d3",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/s3dol",
-    "commit_url": "https://github.com/i2mint/s3dol/commit/7cc8f25f51531b0f9fe2a27a05e4e95348740543",
+    "commit_url": "https://github.com/i2mint/s3dol/commit/c4592d34a352f3a8c699e045178e907bea4de9d2",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/s3dol",
-    "sha": "7cc8f25f51531b0f9fe2a27a05e4e95348740543",
+    "sha": "c4592d34a352f3a8c699e045178e907bea4de9d2",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "47421054645",
-    "run_url": "https://github.com/i2mint/s3dol/actions/runs/47421054645",
+    "run_id": "47422134473",
+    "run_url": "https://github.com/i2mint/s3dol/actions/runs/47422134473",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -56,20 +56,18 @@
   },
   "site": {
     "modules_documented": 13,
-    "objects_documented": 259
+    "objects_documented": 268
   },
   "pypi": {
     "checked": true,
     "latest": "1.0.10",
-    "relation": "behind",
+    "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/s3dol && cd s3dol\ngit checkout 7cc8f25f51531b0f9fe2a27a05e4e95348740543\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/s3dol && cd s3dol\ngit checkout c4592d34a352f3a8c699e045178e907bea4de9d2\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": false,
-    "notes": [
-      "The documented version (1.0.9) is behind the latest release on PyPI (1.0.10): `pip install s3dol` gives newer code than these docs describe."
-    ]
+    "aligned": true,
+    "notes": []
   }
 }

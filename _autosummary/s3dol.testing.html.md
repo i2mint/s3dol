@@ -26,14 +26,16 @@ an \`\`endpoint_is_fetchable\`\` capability”* (ADR-0008).
 
 ### Functions
 
-| [`mock_s3`](#s3dol.testing.mock_s3)([bucket, prefix, data, ...])   | An in-process fake `BucketStore`: no network, no docker, no moto.    |
-|-----------------------------------------------------------------------------------------|----------------------------------------------------------------------|
-| [`run_conformance`](#s3dol.testing.run_conformance)(make_store, \*[, ...]) | Assert the s3dol store laws against a fresh store from `make_store`. |
+| [`mock_s3`](#s3dol.testing.mock_s3)([bucket, prefix, data, ...])   | An in-process fake `BucketStore`: no network, no docker, no moto.                                                        |
+|-----------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------|
+| [`run_conformance`](#s3dol.testing.run_conformance)(make_store, \*[, ...]) | Assert the s3dol store laws against a fresh store from `make_store`.                                                     |
+| [`start_upload`](#s3dol.testing.start_upload)(store, key[, upload_id])  | Leave an in-flight multipart upload for `key` on a `mock_s3` store, as an interrupted large write would; returns its id. |
 
 ### Classes
 
 | [`FakeBucketHandles`](#s3dol.testing.FakeBucketHandles)(\*args[, backing])              |                                                              |
 |----------------------------------------------------------------------------------------------------|--------------------------------------------------------------|
+| [`FakeBucketInFlightUploads`](#s3dol.testing.FakeBucketInFlightUploads)(\*args[, backing])      |                                                              |
 | [`FakeBucketInfo`](#s3dol.testing.FakeBucketInfo)(\*args[, backing])                 |                                                              |
 | [`FakeBucketListedInfo`](#s3dol.testing.FakeBucketListedInfo)(\*args[, backing])           |                                                              |
 | [`FakeBucketStore`](#s3dol.testing.FakeBucketStore)(\*args[, backing])                | The real `BucketStore` over a dict backend.                  |
@@ -43,6 +45,10 @@ an \`\`endpoint_is_fetchable\`\` capability”* (ADR-0008).
 ### *class* s3dol.testing.FakeBucketHandles(\*args, backing=None, \*\*kwargs)
 
 Bases: `_FakeOps`, [`BucketHandles`](s3dol.capabilities.html.md#s3dol.capabilities.BucketHandles)
+
+### *class* s3dol.testing.FakeBucketInFlightUploads(\*args, backing=None, \*\*kwargs)
+
+Bases: `_FakeOps`, [`BucketInFlightUploads`](s3dol.capabilities.html.md#s3dol.capabilities.BucketInFlightUploads)
 
 ### *class* s3dol.testing.FakeBucketInfo(\*args, backing=None, \*\*kwargs)
 
@@ -102,3 +108,11 @@ stores — that is why it ships in the package rather than in `tests/`.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### s3dol.testing.start_upload(store, key, upload_id=None)
+
+Leave an in-flight multipart upload for `key` on a `mock_s3` store, as an
+interrupted large write would; returns its id.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)

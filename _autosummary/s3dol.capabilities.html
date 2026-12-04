@@ -306,22 +306,25 @@ any wrapper depth”; only the sibling stores may claim that.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.capabilities.handles" title="s3dol.capabilities.handles"><code class="xref py py-obj docutils literal notranslate"><span class="pre">handles</span></code></a>(store)</p></td>
 <td><p>The sibling store of <code class="xref py py-class docutils literal notranslate"><span class="pre">ObjectHandle</span></code>s: <code class="docutils literal notranslate"><span class="pre">handles(s)[k]</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.capabilities.info" title="s3dol.capabilities.info"><code class="xref py py-obj docutils literal notranslate"><span class="pre">info</span></code></a>(store)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.capabilities.in_flight_uploads" title="s3dol.capabilities.in_flight_uploads"><code class="xref py py-obj docutils literal notranslate"><span class="pre">in_flight_uploads</span></code></a>(store)</p></td>
+<td><p>The sibling mapping of in-flight multipart uploads: <code class="docutils literal notranslate"><span class="pre">in_flight_uploads(s)[(key,</span> <span class="pre">upload_id)]</span></code>, and <code class="docutils literal notranslate"><span class="pre">del</span></code> aborts one.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.capabilities.info" title="s3dol.capabilities.info"><code class="xref py py-obj docutils literal notranslate"><span class="pre">info</span></code></a>(store)</p></td>
 <td><p>The sibling store of <code class="xref py py-class docutils literal notranslate"><span class="pre">ObjectInfo</span></code>: <code class="docutils literal notranslate"><span class="pre">info(s)[k]</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.capabilities.listed_info" title="s3dol.capabilities.listed_info"><code class="xref py py-obj docutils literal notranslate"><span class="pre">listed_info</span></code></a>(store)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.capabilities.listed_info" title="s3dol.capabilities.listed_info"><code class="xref py py-obj docutils literal notranslate"><span class="pre">listed_info</span></code></a>(store)</p></td>
 <td><p>The sibling store of <code class="xref py py-class docutils literal notranslate"><span class="pre">ObjectInfo</span></code> built from one paginated LIST: <code class="docutils literal notranslate"><span class="pre">listed_info(s)[k]</span></code> (a lazy snapshot; see <a class="reference internal" href="#s3dol.capabilities.BucketListedInfo" title="s3dol.capabilities.BucketListedInfo"><code class="xref py py-class docutils literal notranslate"><span class="pre">BucketListedInfo</span></code></a>).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.capabilities.prefixes" title="s3dol.capabilities.prefixes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">prefixes</span></code></a>(store)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.capabilities.prefixes" title="s3dol.capabilities.prefixes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">prefixes</span></code></a>(store)</p></td>
 <td><p>The 'directories' one level under the store's scope, **relative to the caller's key space** — one <code class="docutils literal notranslate"><span class="pre">ListObjectsV2(Delimiter='/')</span></code> reading <code class="docutils literal notranslate"><span class="pre">CommonPrefixes</span></code> (which v0 parsed and then called from nowhere; ADR-0009).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.capabilities.put_if_absent" title="s3dol.capabilities.put_if_absent"><code class="xref py py-obj docutils literal notranslate"><span class="pre">put_if_absent</span></code></a>(store, key, value)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.capabilities.put_if_absent" title="s3dol.capabilities.put_if_absent"><code class="xref py py-obj docutils literal notranslate"><span class="pre">put_if_absent</span></code></a>(store, key, value)</p></td>
 <td><p>Write <code class="docutils literal notranslate"><span class="pre">value</span></code> at <code class="docutils literal notranslate"><span class="pre">key</span></code> only if nothing is there: <code class="docutils literal notranslate"><span class="pre">True</span></code> if written, <code class="docutils literal notranslate"><span class="pre">False</span></code> if the key already existed (S3's <code class="docutils literal notranslate"><span class="pre">412</span></code> to <code class="docutils literal notranslate"><span class="pre">If-None-Match:</span> <span class="pre">*</span></code>).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.capabilities.sub" title="s3dol.capabilities.sub"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sub</span></code></a>(store, prefix)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.capabilities.sub" title="s3dol.capabilities.sub"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sub</span></code></a>(store, prefix)</p></td>
 <td><p>A store scoped to <code class="docutils literal notranslate"><span class="pre">prefix</span></code>, <strong>in the caller's key space</strong> (D3).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.capabilities.urls" title="s3dol.capabilities.urls"><code class="xref py py-obj docutils literal notranslate"><span class="pre">urls</span></code></a>(store, *[, expires_in, client_method])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.capabilities.urls" title="s3dol.capabilities.urls"><code class="xref py py-obj docutils literal notranslate"><span class="pre">urls</span></code></a>(store, *[, expires_in, client_method])</p></td>
 <td><p>The sibling store of presigned URLs: <code class="docutils literal notranslate"><span class="pre">urls(s)[k]</span></code>.</p></td>
 </tr>
 </tbody>
@@ -334,14 +337,20 @@ any wrapper depth”; only the sibling stores may claim that.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.capabilities.BucketHandles" title="s3dol.capabilities.BucketHandles"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BucketHandles</span></code></a>(bucket, *[, connection, ...])</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">k</span> <span class="pre">-&gt;</span> <span class="pre">ObjectHandle</span></code> (key bound at construction; zero round-trips).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.capabilities.BucketInfo" title="s3dol.capabilities.BucketInfo"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BucketInfo</span></code></a>(bucket, *[, connection, prefix, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.capabilities.BucketInFlightUploads" title="s3dol.capabilities.BucketInFlightUploads"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BucketInFlightUploads</span></code></a>(bucket, *[, ...])</p></td>
+<td><p>In-flight multipart uploads as a mapping: <code class="docutils literal notranslate"><span class="pre">(key,</span> <span class="pre">upload_id)</span> <span class="pre">-&gt;</span> <span class="pre">InFlightUpload</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.capabilities.BucketInfo" title="s3dol.capabilities.BucketInfo"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BucketInfo</span></code></a>(bucket, *[, connection, prefix, ...])</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">k</span> <span class="pre">-&gt;</span> <span class="pre">ObjectInfo</span></code> (one <code class="docutils literal notranslate"><span class="pre">HeadObject</span></code>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.capabilities.BucketListedInfo" title="s3dol.capabilities.BucketListedInfo"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BucketListedInfo</span></code></a>(bucket, *[, connection, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.capabilities.BucketListedInfo" title="s3dol.capabilities.BucketListedInfo"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BucketListedInfo</span></code></a>(bucket, *[, connection, ...])</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">k</span> <span class="pre">-&gt;</span> <span class="pre">ObjectInfo</span></code> from the listing rows, not one <code class="docutils literal notranslate"><span class="pre">HeadObject</span></code> per key.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.capabilities.BucketUrls" title="s3dol.capabilities.BucketUrls"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BucketUrls</span></code></a>(*args[, expires_in, client_method])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.capabilities.BucketUrls" title="s3dol.capabilities.BucketUrls"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BucketUrls</span></code></a>(*args[, expires_in, client_method])</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">k</span> <span class="pre">-&gt;</span> <span class="pre">presigned</span> <span class="pre">URL</span></code> (zero object requests; <code class="docutils literal notranslate"><span class="pre">None</span></code> when anonymous).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.capabilities.InFlightUpload" title="s3dol.capabilities.InFlightUpload"><code class="xref py py-obj docutils literal notranslate"><span class="pre">InFlightUpload</span></code></a>(key, upload_id[, initiated, ...])</p></td>
+<td><p>One multipart upload that was started and not completed or aborted.</p></td>
 </tr>
 </tbody>
 </table>
@@ -353,6 +362,36 @@ any wrapper depth”; only the sibling stores may claim that.</p>
 <p><code class="docutils literal notranslate"><span class="pre">k</span> <span class="pre">-&gt;</span> <span class="pre">ObjectHandle</span></code> (key bound at construction; zero round-trips).</p>
 <dl class="field-list simple">
 </dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="s3dol.capabilities.BucketInFlightUploads">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">s3dol.capabilities.</span></span><span class="sig-name descname"><span class="pre">BucketInFlightUploads</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bucket</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">connection</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prefix</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delimiter</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'/'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reads</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">writes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">on_missing_bucket</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'assume'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">strict_delete</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/capabilities.html#BucketInFlightUploads"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.capabilities.BucketInFlightUploads" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference internal" href="s3dol.base.html#s3dol.base.BucketCollection" title="s3dol.base.BucketCollection"><code class="xref py py-class docutils literal notranslate"><span class="pre">BucketCollection</span></code></a>, <code class="xref py py-class docutils literal notranslate"><span class="pre">KvReader</span></code></p>
+<p>In-flight multipart uploads as a mapping: <code class="docutils literal notranslate"><span class="pre">(key,</span> <span class="pre">upload_id)</span> <span class="pre">-&gt;</span> <span class="pre">InFlightUpload</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">ListMultipartUploads</span></code> is the iteration and <code class="docutils literal notranslate"><span class="pre">AbortMultipartUpload</span></code> is
+<code class="docutils literal notranslate"><span class="pre">del</span></code>, so cleaning up orphaned uploads (the classic silent S3 bill) is
+<code class="docutils literal notranslate"><span class="pre">for</span> <span class="pre">k</span> <span class="pre">in</span> <span class="pre">list(uploads):</span> <span class="pre">del</span> <span class="pre">uploads[k]</span></code>. Keys are relative to the store’s
+prefix, like the store’s own. A read-only mapping plus <code class="docutils literal notranslate"><span class="pre">del</span></code>: an upload is
+started by writing a large value to the store, not by assignment here.</p>
+<p>Iteration lists the live state each time (nothing is cached). A lookup lists
+the uploads under that key (S3 has no get-one call), so keep it for a few
+keys; <code class="docutils literal notranslate"><span class="pre">items()</span></code> and <code class="docutils literal notranslate"><span class="pre">values()</span></code> are one listing. <code class="docutils literal notranslate"><span class="pre">del</span></code> of an upload that
+is gone (completed or already aborted) raises <code class="docutils literal notranslate"><span class="pre">KeyError</span></code>; a refused abort
+(no <code class="docutils literal notranslate"><span class="pre">s3:AbortMultipartUpload</span></code> permission) raises <code class="docutils literal notranslate"><span class="pre">AccessDenied</span></code>, never
+<code class="docutils literal notranslate"><span class="pre">KeyError</span></code>, so a cleanup loop cannot mistake it for done.</p>
+<dl class="field-list simple">
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="s3dol.capabilities.BucketInFlightUploads.items">
+<span class="sig-name descname"><span class="pre">items</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">a</span> <span class="pre">set-like</span> <span class="pre">object</span> <span class="pre">providing</span> <span class="pre">a</span> <span class="pre">view</span> <span class="pre">on</span> <span class="pre">D's</span> <span class="pre">items</span></span></span><a class="reference internal" href="../_modules/s3dol/capabilities.html#BucketInFlightUploads.items"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.capabilities.BucketInFlightUploads.items" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="s3dol.capabilities.BucketInFlightUploads.values">
+<span class="sig-name descname"><span class="pre">values</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">an</span> <span class="pre">object</span> <span class="pre">providing</span> <span class="pre">a</span> <span class="pre">view</span> <span class="pre">on</span> <span class="pre">D's</span> <span class="pre">values</span></span></span><a class="reference internal" href="../_modules/s3dol/capabilities.html#BucketInFlightUploads.values"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.capabilities.BucketInFlightUploads.values" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
 </dd></dl>
 
 <dl class="py class">
@@ -385,6 +424,15 @@ one LIST per 1000 keys.</p>
 <dd><p>Bases: <a class="reference internal" href="s3dol.base.html#s3dol.base.BucketCollection" title="s3dol.base.BucketCollection"><code class="xref py py-class docutils literal notranslate"><span class="pre">BucketCollection</span></code></a>, <code class="xref py py-class docutils literal notranslate"><span class="pre">KvReader</span></code></p>
 <p><code class="docutils literal notranslate"><span class="pre">k</span> <span class="pre">-&gt;</span> <span class="pre">presigned</span> <span class="pre">URL</span></code> (zero object requests; <code class="docutils literal notranslate"><span class="pre">None</span></code> when anonymous).
 The canonical spelling of what <code class="docutils literal notranslate"><span class="pre">url_for</span></code> shims (ADR-0011 D3b).</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="s3dol.capabilities.InFlightUpload">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">s3dol.capabilities.</span></span><span class="sig-name descname"><span class="pre">InFlightUpload</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">key</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">upload_id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">initiated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">storage_class</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/capabilities.html#InFlightUpload"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.capabilities.InFlightUpload" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>One multipart upload that was started and not completed or aborted.</p>
 <dl class="field-list simple">
 </dl>
 </dd></dl>
@@ -431,6 +479,18 @@ s3dol store or a dol wrapper over one.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#s3dol.capabilities.BucketHandles" title="s3dol.capabilities.BucketHandles"><code class="xref py py-class docutils literal notranslate"><span class="pre">BucketHandles</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="s3dol.capabilities.in_flight_uploads">
+<span class="sig-prename descclassname"><span class="pre">s3dol.capabilities.</span></span><span class="sig-name descname"><span class="pre">in_flight_uploads</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">store</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/capabilities.html#in_flight_uploads"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.capabilities.in_flight_uploads" title="Link to this definition">¶</a></dt>
+<dd><p>The sibling mapping of in-flight multipart uploads:
+<code class="docutils literal notranslate"><span class="pre">in_flight_uploads(s)[(key,</span> <span class="pre">upload_id)]</span></code>, and <code class="docutils literal notranslate"><span class="pre">del</span></code> aborts one.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#s3dol.capabilities.BucketInFlightUploads" title="s3dol.capabilities.BucketInFlightUploads"><code class="xref py py-class docutils literal notranslate"><span class="pre">BucketInFlightUploads</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -582,12 +642,19 @@ cheap path is the unwrapped branch) and returns a different type.</p></li>
             <ul>
 <li><a class="reference internal" href="#">s3dol.capabilities</a><ul>
 <li><a class="reference internal" href="#s3dol.capabilities.BucketHandles"><code class="docutils literal notranslate"><span class="pre">BucketHandles</span></code></a></li>
+<li><a class="reference internal" href="#s3dol.capabilities.BucketInFlightUploads"><code class="docutils literal notranslate"><span class="pre">BucketInFlightUploads</span></code></a><ul>
+<li><a class="reference internal" href="#s3dol.capabilities.BucketInFlightUploads.items"><code class="docutils literal notranslate"><span class="pre">BucketInFlightUploads.items()</span></code></a></li>
+<li><a class="reference internal" href="#s3dol.capabilities.BucketInFlightUploads.values"><code class="docutils literal notranslate"><span class="pre">BucketInFlightUploads.values()</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#s3dol.capabilities.BucketInfo"><code class="docutils literal notranslate"><span class="pre">BucketInfo</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.capabilities.BucketListedInfo"><code class="docutils literal notranslate"><span class="pre">BucketListedInfo</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.capabilities.BucketUrls"><code class="docutils literal notranslate"><span class="pre">BucketUrls</span></code></a></li>
+<li><a class="reference internal" href="#s3dol.capabilities.InFlightUpload"><code class="docutils literal notranslate"><span class="pre">InFlightUpload</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.capabilities.delete_bucket"><code class="docutils literal notranslate"><span class="pre">delete_bucket()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.capabilities.delete_many"><code class="docutils literal notranslate"><span class="pre">delete_many()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.capabilities.handles"><code class="docutils literal notranslate"><span class="pre">handles()</span></code></a></li>
+<li><a class="reference internal" href="#s3dol.capabilities.in_flight_uploads"><code class="docutils literal notranslate"><span class="pre">in_flight_uploads()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.capabilities.info"><code class="docutils literal notranslate"><span class="pre">info()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.capabilities.listed_info"><code class="docutils literal notranslate"><span class="pre">listed_info()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.capabilities.prefixes"><code class="docutils literal notranslate"><span class="pre">prefixes()</span></code></a></li>
@@ -605,7 +672,7 @@ cheap path is the unwrapped branch) and returns a different type.</p></li>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=adab45b7"></script>
+</div><script src="../_static/documentation_options.js?v=b6c80cd2"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

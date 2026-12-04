@@ -46,6 +46,7 @@ any wrapper depth”; only the sibling stores may claim that.
 |-----------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`delete_many`](#s3dol.capabilities.delete_many)(store, keys)                     | Bulk delete (ADR-0010 §2; a free function per ADR-0011 D4 — keyed + destructive + delegated is the census's data-destroying shape).                                                                                     |
 | [`handles`](#s3dol.capabilities.handles)(store)                               | The sibling store of `ObjectHandle`s: `handles(s)[k]`.                                                                                                                                                                  |
+| [`in_flight_uploads`](#s3dol.capabilities.in_flight_uploads)(store)                     | The sibling mapping of in-flight multipart uploads: `in_flight_uploads(s)[(key, upload_id)]`, and `del` aborts one.                                                                                                     |
 | [`info`](#s3dol.capabilities.info)(store)                                  | The sibling store of `ObjectInfo`: `info(s)[k]`.                                                                                                                                                                        |
 | [`listed_info`](#s3dol.capabilities.listed_info)(store)                           | The sibling store of `ObjectInfo` built from one paginated LIST: `listed_info(s)[k]` (a lazy snapshot; see [`BucketListedInfo`](#s3dol.capabilities.BucketListedInfo)).                                          |
 | [`prefixes`](#s3dol.capabilities.prefixes)(store)                              | The 'directories' one level under the store's scope, \*\*relative to the caller's key space\*\* — one `ListObjectsV2(Delimiter='/')` reading `CommonPrefixes` (which v0 parsed and then called from nowhere; ADR-0009). |
@@ -55,17 +56,42 @@ any wrapper depth”; only the sibling stores may claim that.
 
 ### Classes
 
-| [`BucketHandles`](#s3dol.capabilities.BucketHandles)(bucket, \*[, connection, ...])      | `k -> ObjectHandle` (key bound at construction; zero round-trips).     |
-|----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------|
-| [`BucketInfo`](#s3dol.capabilities.BucketInfo)(bucket, \*[, connection, prefix, ...]) | `k -> ObjectInfo` (one `HeadObject`).                                  |
-| [`BucketListedInfo`](#s3dol.capabilities.BucketListedInfo)(bucket, \*[, connection, ...])   | `k -> ObjectInfo` from the listing rows, not one `HeadObject` per key. |
-| [`BucketUrls`](#s3dol.capabilities.BucketUrls)(\*args[, expires_in, client_method])   | `k -> presigned URL` (zero object requests; `None` when anonymous).    |
+| [`BucketHandles`](#s3dol.capabilities.BucketHandles)(bucket, \*[, connection, ...])      | `k -> ObjectHandle` (key bound at construction; zero round-trips).              |
+|----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
+| [`BucketInFlightUploads`](#s3dol.capabilities.BucketInFlightUploads)(bucket, \*[, ...])          | In-flight multipart uploads as a mapping: `(key, upload_id) -> InFlightUpload`. |
+| [`BucketInfo`](#s3dol.capabilities.BucketInfo)(bucket, \*[, connection, prefix, ...]) | `k -> ObjectInfo` (one `HeadObject`).                                           |
+| [`BucketListedInfo`](#s3dol.capabilities.BucketListedInfo)(bucket, \*[, connection, ...])   | `k -> ObjectInfo` from the listing rows, not one `HeadObject` per key.          |
+| [`BucketUrls`](#s3dol.capabilities.BucketUrls)(\*args[, expires_in, client_method])   | `k -> presigned URL` (zero object requests; `None` when anonymous).             |
+| [`InFlightUpload`](#s3dol.capabilities.InFlightUpload)(key, upload_id[, initiated, ...])  | One multipart upload that was started and not completed or aborted.             |
 
 ### *class* s3dol.capabilities.BucketHandles(bucket, , connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
 
 Bases: [`BucketCollection`](s3dol.base.html.md#s3dol.base.BucketCollection), `KvReader`
 
 `k -> ObjectHandle` (key bound at construction; zero round-trips).
+
+### *class* s3dol.capabilities.BucketInFlightUploads(bucket, , connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
+
+Bases: [`BucketCollection`](s3dol.base.html.md#s3dol.base.BucketCollection), `KvReader`
+
+In-flight multipart uploads as a mapping: `(key, upload_id) -> InFlightUpload`.
+
+`ListMultipartUploads` is the iteration and `AbortMultipartUpload` is
+`del`, so cleaning up orphaned uploads (the classic silent S3 bill) is
+`for k in list(uploads): del uploads[k]`. Keys are relative to the store’s
+prefix, like the store’s own. A read-only mapping plus `del`: an upload is
+started by writing a large value to the store, not by assignment here.
+
+Iteration lists the live state each time (nothing is cached). A lookup lists
+the uploads under that key (S3 has no get-one call), so keep it for a few
+keys; `items()` and `values()` are one listing. `del` of an upload that
+is gone (completed or already aborted) raises `KeyError`; a refused abort
+(no `s3:AbortMultipartUpload` permission) raises `AccessDenied`, never
+`KeyError`, so a cleanup loop cannot mistake it for done.
+
+#### items() → a set-like object providing a view on D's items
+
+#### values() → an object providing a view on D's values
 
 ### *class* s3dol.capabilities.BucketInfo(bucket, , connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
 
@@ -92,6 +118,12 @@ Bases: [`BucketCollection`](s3dol.base.html.md#s3dol.base.BucketCollection), `Kv
 
 `k -> presigned URL` (zero object requests; `None` when anonymous).
 The canonical spelling of what `url_for` shims (ADR-0011 D3b).
+
+### *class* s3dol.capabilities.InFlightUpload(key, upload_id, initiated=None, storage_class=None)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One multipart upload that was started and not completed or aborted.
 
 ### s3dol.capabilities.delete_bucket(endpoint, name, , force=False)
 
@@ -128,6 +160,14 @@ The sibling store of `ObjectHandle`s: `handles(s)[k]`.
 
 * **Return type:**
   [`BucketHandles`](#s3dol.capabilities.BucketHandles)
+
+### s3dol.capabilities.in_flight_uploads(store)
+
+The sibling mapping of in-flight multipart uploads:
+`in_flight_uploads(s)[(key, upload_id)]`, and `del` aborts one.
+
+* **Return type:**
+  [`BucketInFlightUploads`](#s3dol.capabilities.BucketInFlightUploads)
 
 ### s3dol.capabilities.info(store)
 

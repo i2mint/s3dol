@@ -18,6 +18,7 @@ s3dol.handles(s)['k']    # ObjectHandle (ranged reads, streams, metadata)
 s3dol.urls(s)['k']       # presigned URL
 s3dol.info(s)['k']       # ObjectInfo (one HeadObject)
 s3dol.listed_info(s)['k']  # ObjectInfo from one LIST (a snapshot)
+s3dol.in_flight_uploads(s)   # (key, upload_id) -> InFlightUpload; `del` aborts
 ```
 
 Non-keyed operations are free functions taking the store first:
@@ -42,6 +43,7 @@ Everything here loads lazily (PEP 562): `import s3dol` does not import boto3.
 | [`delete_many`](#s3dol.delete_many)(store, keys)                             | Bulk delete (ADR-0010 §2; a free function per ADR-0011 D4 — keyed + destructive + delegated is the census's data-destroying shape).                                                                                           |
 | [`diagnose`](#s3dol.diagnose)([connection, environ, aws_config, file])    | Print (and return) the resolution report.                                                                                                                                                                                     |
 | [`handles`](#s3dol.handles)(store)                                       | The sibling store of [`ObjectHandle`](#s3dol.ObjectHandle)s: `handles(s)[k]`.                                                                                                                         |
+| [`in_flight_uploads`](#s3dol.in_flight_uploads)(store)                             | The sibling mapping of in-flight multipart uploads: `in_flight_uploads(s)[(key, upload_id)]`, and `del` aborts one.                                                                                                           |
 | [`info`](#s3dol.info)(store)                                          | The sibling store of [`ObjectInfo`](#s3dol.ObjectInfo): `info(s)[k]`.                                                                                                                               |
 | [`listed_info`](#s3dol.listed_info)(store)                                   | The sibling store of [`ObjectInfo`](#s3dol.ObjectInfo) built from one paginated LIST: `listed_info(s)[k]` (a lazy snapshot; see [`BucketListedInfo`](#s3dol.BucketListedInfo)). |
 | [`prefixes`](#s3dol.prefixes)(store)                                      | The 'directories' one level under the store's scope, \*\*relative to the caller's key space\*\* — one `ListObjectsV2(Delimiter='/')` reading `CommonPrefixes` (which v0 parsed and then called from nowhere; ADR-0009).       |
@@ -72,6 +74,7 @@ Everything here loads lazily (PEP 562): `import s3dol` does not import boto3.
 | [`EndpointReader`](#s3dol.EndpointReader)([connection])                       |                                                                                                                                                                                                                                               |
 | [`EndpointStore`](#s3dol.EndpointStore)([connection])                        |                                                                                                                                                                                                                                               |
 | [`Filepath`](#s3dol.Filepath)(path)                                     | The value *is the content of this file*.                                                                                                                                                                                                      |
+| [`InFlightUpload`](#s3dol.InFlightUpload)(key, upload_id[, initiated, ...])   | One multipart upload that was started and not completed or aborted.                                                                                                                                                                           |
 | [`ObjectHandle`](#s3dol.ObjectHandle)(bucket, key, \*[, connection, ...])   | One object, key bound **at construction** — which is what makes it immune to the delegation trap (a key codec over the store cannot corrupt a key that was resolved before the handle existed; ADR-0011 D1, following `azuredol.BlobHandle`). |
 | [`ObjectInfo`](#s3dol.ObjectInfo)(key[, size, last_modified, etag, ...])  | Object metadata — from `HeadObject` or from a LIST row (which already carries size/mtime/etag/storage class that v0 threw away; ADR-0009).                                                                                                    |
 | [`Preset`](#s3dol.Preset)(name, addressing_style[, ...])              | One provider's facts.                                                                                                                                                                                                                         |
@@ -326,6 +329,12 @@ Bases: [`EndpointReader`](s3dol.base.html.md#s3dol.base.EndpointReader), `KvPers
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 The value *is the content of this file*. Re-readable (N1-total).
+
+### *class* s3dol.InFlightUpload(key, upload_id, initiated=None, storage_class=None)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One multipart upload that was started and not completed or aborted.
 
 ### *exception* s3dol.KeyExists
 
@@ -808,6 +817,14 @@ The sibling store of [`ObjectHandle`](#s3dol.ObjectHandle)s: `handles(s)[k]`.
 
 * **Return type:**
   [`BucketHandles`](s3dol.capabilities.html.md#s3dol.capabilities.BucketHandles)
+
+### s3dol.in_flight_uploads(store)
+
+The sibling mapping of in-flight multipart uploads:
+`in_flight_uploads(s)[(key, upload_id)]`, and `del` aborts one.
+
+* **Return type:**
+  [`BucketInFlightUploads`](s3dol.capabilities.html.md#s3dol.capabilities.BucketInFlightUploads)
 
 ### s3dol.info(store)
 

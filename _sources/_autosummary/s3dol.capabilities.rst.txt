@@ -11,6 +11,7 @@ s3dol.capabilities
       delete_bucket
       delete_many
       handles
+      in_flight_uploads
       info
       listed_info
       prefixes
@@ -23,7 +24,9 @@ s3dol.capabilities
    .. autosummary::
    
       BucketHandles
+      BucketInFlightUploads
       BucketInfo
       BucketListedInfo
       BucketUrls
+      InFlightUpload
    

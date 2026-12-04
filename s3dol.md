@@ -1,4 +1,4 @@
-> built 2026-12-04 20:42 UTC from 7cc8f25 (master) · s3dol 1.0.9. Details: build_info.json
+> built 2026-12-04 20:49 UTC from c4592d3 (master) · s3dol 1.0.10. Details: build_info.json
 
 # index.html.md
 
@@ -65,6 +65,8 @@ s3dol.put_if_absent(s, "k", b"v")  # True if written, False if "k" already exist
 `put_if_absent` is one atomic conditional request (`If-None-Match: *`), so racing writers get exactly one `True`, unlike `key in s` then `s[key] = v`. For write-once on every `s[k] = v`, build the store with `writes=s3dol.put_if_absent_writes()`: an existing key raises `s3dol.KeyExists`. Both need a provider that supports conditional writes (AWS S3 since 2024-08), and `mock_s3(writes=...)` honours it so the race path is testable.
 
 Writes send a `Content-Type` guessed from the key (`song.mp3` lands as `audio/mpeg`, so browsers and Safari play it from a presigned URL). Choose otherwise per store with `writes=s3dol.transfer_writes(content_type=...)` (also `simple_writes`, `put_if_absent_writes`): `"guess"` (default; never guesses browser-active types such as html or svg, which stay downloads, and labels `.gz` as `application/gzip`), `None` (send none, S3 stores `binary/octet-stream`), a fixed MIME string, or a module-level `callable(key)`.
+
+Interrupted large writes leave in-flight multipart uploads that S3 keeps billing for. `s3dol.in_flight_uploads(s)` is a mapping of them, `(key, upload_id) -> InFlightUpload`, and `del` aborts one (a gone upload is a `KeyError`). Clearing them all is `for k in list(uploads): del uploads[k]`. Iteration lists the live state; there is no `len`, since a length is a full listing.
 
 **Test without a cloud** — no network, no docker, no moto:
 
@@ -470,6 +472,7 @@ any wrapper depth”; only the sibling stores may claim that.
 |-----------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`delete_many`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.delete_many)(store, keys)                     | Bulk delete (ADR-0010 §2; a free function per ADR-0011 D4 — keyed + destructive + delegated is the census's data-destroying shape).                                                                                     |
 | [`handles`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.handles)(store)                               | The sibling store of `ObjectHandle`s: `handles(s)[k]`.                                                                                                                                                                  |
+| [`in_flight_uploads`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.in_flight_uploads)(store)                     | The sibling mapping of in-flight multipart uploads: `in_flight_uploads(s)[(key, upload_id)]`, and `del` aborts one.                                                                                                     |
 | [`info`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.info)(store)                                  | The sibling store of `ObjectInfo`: `info(s)[k]`.                                                                                                                                                                        |
 | [`listed_info`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.listed_info)(store)                           | The sibling store of `ObjectInfo` built from one paginated LIST: `listed_info(s)[k]` (a lazy snapshot; see [`BucketListedInfo`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketListedInfo)).                                          |
 | [`prefixes`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.prefixes)(store)                              | The 'directories' one level under the store's scope, \*\*relative to the caller's key space\*\* — one `ListObjectsV2(Delimiter='/')` reading `CommonPrefixes` (which v0 parsed and then called from nowhere; ADR-0009). |
@@ -479,17 +482,42 @@ any wrapper depth”; only the sibling stores may claim that.
 
 ### Classes
 
-| [`BucketHandles`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketHandles)(bucket, \*[, connection, ...])      | `k -> ObjectHandle` (key bound at construction; zero round-trips).     |
-|----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------|
-| [`BucketInfo`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketInfo)(bucket, \*[, connection, prefix, ...]) | `k -> ObjectInfo` (one `HeadObject`).                                  |
-| [`BucketListedInfo`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketListedInfo)(bucket, \*[, connection, ...])   | `k -> ObjectInfo` from the listing rows, not one `HeadObject` per key. |
-| [`BucketUrls`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketUrls)(\*args[, expires_in, client_method])   | `k -> presigned URL` (zero object requests; `None` when anonymous).    |
+| [`BucketHandles`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketHandles)(bucket, \*[, connection, ...])      | `k -> ObjectHandle` (key bound at construction; zero round-trips).              |
+|----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
+| [`BucketInFlightUploads`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketInFlightUploads)(bucket, \*[, ...])          | In-flight multipart uploads as a mapping: `(key, upload_id) -> InFlightUpload`. |
+| [`BucketInfo`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketInfo)(bucket, \*[, connection, prefix, ...]) | `k -> ObjectInfo` (one `HeadObject`).                                           |
+| [`BucketListedInfo`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketListedInfo)(bucket, \*[, connection, ...])   | `k -> ObjectInfo` from the listing rows, not one `HeadObject` per key.          |
+| [`BucketUrls`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketUrls)(\*args[, expires_in, client_method])   | `k -> presigned URL` (zero object requests; `None` when anonymous).             |
+| [`InFlightUpload`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.InFlightUpload)(key, upload_id[, initiated, ...])  | One multipart upload that was started and not completed or aborted.             |
 
 ### *class* s3dol.capabilities.BucketHandles(bucket, , connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
 
 Bases: [`BucketCollection`](_autosummary/s3dol.base.html.md#s3dol.base.BucketCollection), `KvReader`
 
 `k -> ObjectHandle` (key bound at construction; zero round-trips).
+
+### *class* s3dol.capabilities.BucketInFlightUploads(bucket, , connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
+
+Bases: [`BucketCollection`](_autosummary/s3dol.base.html.md#s3dol.base.BucketCollection), `KvReader`
+
+In-flight multipart uploads as a mapping: `(key, upload_id) -> InFlightUpload`.
+
+`ListMultipartUploads` is the iteration and `AbortMultipartUpload` is
+`del`, so cleaning up orphaned uploads (the classic silent S3 bill) is
+`for k in list(uploads): del uploads[k]`. Keys are relative to the store’s
+prefix, like the store’s own. A read-only mapping plus `del`: an upload is
+started by writing a large value to the store, not by assignment here.
+
+Iteration lists the live state each time (nothing is cached). A lookup lists
+the uploads under that key (S3 has no get-one call), so keep it for a few
+keys; `items()` and `values()` are one listing. `del` of an upload that
+is gone (completed or already aborted) raises `KeyError`; a refused abort
+(no `s3:AbortMultipartUpload` permission) raises `AccessDenied`, never
+`KeyError`, so a cleanup loop cannot mistake it for done.
+
+#### items() → a set-like object providing a view on D's items
+
+#### values() → an object providing a view on D's values
 
 ### *class* s3dol.capabilities.BucketInfo(bucket, , connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
 
@@ -516,6 +544,12 @@ Bases: [`BucketCollection`](_autosummary/s3dol.base.html.md#s3dol.base.BucketCol
 
 `k -> presigned URL` (zero object requests; `None` when anonymous).
 The canonical spelling of what `url_for` shims (ADR-0011 D3b).
+
+### *class* s3dol.capabilities.InFlightUpload(key, upload_id, initiated=None, storage_class=None)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One multipart upload that was started and not completed or aborted.
 
 ### s3dol.capabilities.delete_bucket(endpoint, name, , force=False)
 
@@ -552,6 +586,14 @@ The sibling store of `ObjectHandle`s: `handles(s)[k]`.
 
 * **Return type:**
   [`BucketHandles`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketHandles)
+
+### s3dol.capabilities.in_flight_uploads(store)
+
+The sibling mapping of in-flight multipart uploads:
+`in_flight_uploads(s)[(key, upload_id)]`, and `del` aborts one.
+
+* **Return type:**
+  [`BucketInFlightUploads`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketInFlightUploads)
 
 ### s3dol.capabilities.info(store)
 
@@ -1306,6 +1348,7 @@ s3dol.handles(s)['k']    # ObjectHandle (ranged reads, streams, metadata)
 s3dol.urls(s)['k']       # presigned URL
 s3dol.info(s)['k']       # ObjectInfo (one HeadObject)
 s3dol.listed_info(s)['k']  # ObjectInfo from one LIST (a snapshot)
+s3dol.in_flight_uploads(s)   # (key, upload_id) -> InFlightUpload; `del` aborts
 ```
 
 Non-keyed operations are free functions taking the store first:
@@ -1330,6 +1373,7 @@ Everything here loads lazily (PEP 562): `import s3dol` does not import boto3.
 | [`delete_many`](_autosummary/s3dol.html.md#s3dol.delete_many)(store, keys)                             | Bulk delete (ADR-0010 §2; a free function per ADR-0011 D4 — keyed + destructive + delegated is the census's data-destroying shape).                                                                                           |
 | [`diagnose`](_autosummary/s3dol.html.md#s3dol.diagnose)([connection, environ, aws_config, file])    | Print (and return) the resolution report.                                                                                                                                                                                     |
 | [`handles`](_autosummary/s3dol.html.md#s3dol.handles)(store)                                       | The sibling store of [`ObjectHandle`](_autosummary/s3dol.html.md#s3dol.ObjectHandle)s: `handles(s)[k]`.                                                                                                                         |
+| [`in_flight_uploads`](_autosummary/s3dol.html.md#s3dol.in_flight_uploads)(store)                             | The sibling mapping of in-flight multipart uploads: `in_flight_uploads(s)[(key, upload_id)]`, and `del` aborts one.                                                                                                           |
 | [`info`](_autosummary/s3dol.html.md#s3dol.info)(store)                                          | The sibling store of [`ObjectInfo`](_autosummary/s3dol.html.md#s3dol.ObjectInfo): `info(s)[k]`.                                                                                                                               |
 | [`listed_info`](_autosummary/s3dol.html.md#s3dol.listed_info)(store)                                   | The sibling store of [`ObjectInfo`](_autosummary/s3dol.html.md#s3dol.ObjectInfo) built from one paginated LIST: `listed_info(s)[k]` (a lazy snapshot; see [`BucketListedInfo`](_autosummary/s3dol.html.md#s3dol.BucketListedInfo)). |
 | [`prefixes`](_autosummary/s3dol.html.md#s3dol.prefixes)(store)                                      | The 'directories' one level under the store's scope, \*\*relative to the caller's key space\*\* — one `ListObjectsV2(Delimiter='/')` reading `CommonPrefixes` (which v0 parsed and then called from nowhere; ADR-0009).       |
@@ -1360,6 +1404,7 @@ Everything here loads lazily (PEP 562): `import s3dol` does not import boto3.
 | [`EndpointReader`](_autosummary/s3dol.html.md#s3dol.EndpointReader)([connection])                       |                                                                                                                                                                                                                                               |
 | [`EndpointStore`](_autosummary/s3dol.html.md#s3dol.EndpointStore)([connection])                        |                                                                                                                                                                                                                                               |
 | [`Filepath`](_autosummary/s3dol.html.md#s3dol.Filepath)(path)                                     | The value *is the content of this file*.                                                                                                                                                                                                      |
+| [`InFlightUpload`](_autosummary/s3dol.html.md#s3dol.InFlightUpload)(key, upload_id[, initiated, ...])   | One multipart upload that was started and not completed or aborted.                                                                                                                                                                           |
 | [`ObjectHandle`](_autosummary/s3dol.html.md#s3dol.ObjectHandle)(bucket, key, \*[, connection, ...])   | One object, key bound **at construction** — which is what makes it immune to the delegation trap (a key codec over the store cannot corrupt a key that was resolved before the handle existed; ADR-0011 D1, following `azuredol.BlobHandle`). |
 | [`ObjectInfo`](_autosummary/s3dol.html.md#s3dol.ObjectInfo)(key[, size, last_modified, etag, ...])  | Object metadata — from `HeadObject` or from a LIST row (which already carries size/mtime/etag/storage class that v0 threw away; ADR-0009).                                                                                                    |
 | [`Preset`](_autosummary/s3dol.html.md#s3dol.Preset)(name, addressing_style[, ...])              | One provider's facts.                                                                                                                                                                                                                         |
@@ -1614,6 +1659,12 @@ Bases: [`EndpointReader`](_autosummary/s3dol.base.html.md#s3dol.base.EndpointRea
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 The value *is the content of this file*. Re-readable (N1-total).
+
+### *class* s3dol.InFlightUpload(key, upload_id, initiated=None, storage_class=None)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One multipart upload that was started and not completed or aborted.
 
 ### *exception* s3dol.KeyExists
 
@@ -2096,6 +2147,14 @@ The sibling store of [`ObjectHandle`](_autosummary/s3dol.html.md#s3dol.ObjectHan
 
 * **Return type:**
   [`BucketHandles`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketHandles)
+
+### s3dol.in_flight_uploads(store)
+
+The sibling mapping of in-flight multipart uploads:
+`in_flight_uploads(s)[(key, upload_id)]`, and `del` aborts one.
+
+* **Return type:**
+  [`BucketInFlightUploads`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketInFlightUploads)
 
 ### s3dol.info(store)
 
@@ -2720,14 +2779,16 @@ an \`\`endpoint_is_fetchable\`\` capability”* (ADR-0008).
 
 ### Functions
 
-| [`mock_s3`](_autosummary/s3dol.testing.html.md#s3dol.testing.mock_s3)([bucket, prefix, data, ...])   | An in-process fake `BucketStore`: no network, no docker, no moto.    |
-|-----------------------------------------------------------------------------------------|----------------------------------------------------------------------|
-| [`run_conformance`](_autosummary/s3dol.testing.html.md#s3dol.testing.run_conformance)(make_store, \*[, ...]) | Assert the s3dol store laws against a fresh store from `make_store`. |
+| [`mock_s3`](_autosummary/s3dol.testing.html.md#s3dol.testing.mock_s3)([bucket, prefix, data, ...])   | An in-process fake `BucketStore`: no network, no docker, no moto.                                                        |
+|-----------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------|
+| [`run_conformance`](_autosummary/s3dol.testing.html.md#s3dol.testing.run_conformance)(make_store, \*[, ...]) | Assert the s3dol store laws against a fresh store from `make_store`.                                                     |
+| [`start_upload`](_autosummary/s3dol.testing.html.md#s3dol.testing.start_upload)(store, key[, upload_id])  | Leave an in-flight multipart upload for `key` on a `mock_s3` store, as an interrupted large write would; returns its id. |
 
 ### Classes
 
 | [`FakeBucketHandles`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeBucketHandles)(\*args[, backing])              |                                                              |
 |----------------------------------------------------------------------------------------------------|--------------------------------------------------------------|
+| [`FakeBucketInFlightUploads`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeBucketInFlightUploads)(\*args[, backing])      |                                                              |
 | [`FakeBucketInfo`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeBucketInfo)(\*args[, backing])                 |                                                              |
 | [`FakeBucketListedInfo`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeBucketListedInfo)(\*args[, backing])           |                                                              |
 | [`FakeBucketStore`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeBucketStore)(\*args[, backing])                | The real `BucketStore` over a dict backend.                  |
@@ -2737,6 +2798,10 @@ an \`\`endpoint_is_fetchable\`\` capability”* (ADR-0008).
 ### *class* s3dol.testing.FakeBucketHandles(\*args, backing=None, \*\*kwargs)
 
 Bases: `_FakeOps`, [`BucketHandles`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketHandles)
+
+### *class* s3dol.testing.FakeBucketInFlightUploads(\*args, backing=None, \*\*kwargs)
+
+Bases: `_FakeOps`, [`BucketInFlightUploads`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketInFlightUploads)
 
 ### *class* s3dol.testing.FakeBucketInfo(\*args, backing=None, \*\*kwargs)
 
@@ -2796,6 +2861,14 @@ stores — that is why it ships in the package rather than in `tests/`.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### s3dol.testing.start_upload(store, key, upload_id=None)
+
+Leave an in-flight multipart upload for `key` on a `mock_s3` store, as an
+interrupted large write would; returns its id.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 
 # _autosummary/s3dol.uploads.html.md
@@ -3232,18 +3305,16 @@ idiom of ADR-0005 §5: `BucketStore(..., writes=transfer_writes(...))`).
 
 # About this build
 
-This documentation was built on **2026-12-04 20:42 UTC** from commit <a href="https://github.com/i2mint/s3dol/commit/7cc8f25f51531b0f9fe2a27a05e4e95348740543"><code>7cc8f25</code></a> on branch <code>master</code>, for **s3dol 1.0.9** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-04 20:49 UTC** from commit <a href="https://github.com/i2mint/s3dol/commit/c4592d34a352f3a8c699e045178e907bea4de9d2"><code>c4592d3</code></a> on branch <code>master</code>, for **s3dol 1.0.10** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (1.0.9) is behind the latest release on PyPI (1.0.10): `pip install s3dol` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                     |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/s3dol/commit/7cc8f25f51531b0f9fe2a27a05e4e95348740543"><code>7cc8f25f51531b0f9fe2a27a05e4e95348740543</code></a> |
+| Commit              | <a href="https://github.com/i2mint/s3dol/commit/c4592d34a352f3a8c699e045178e907bea4de9d2"><code>c4592d34a352f3a8c699e045178e907bea4de9d2</code></a> |
 | Branch              | <code>master</code>                                                                                                                                 |
 | Tags at this commit | none                                                                                                                                                |
 | Working tree        | clean                                                                                                                                               |
@@ -3254,9 +3325,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/s3dol</code>                                                                  |
-| Run          | <a href="https://github.com/i2mint/s3dol/actions/runs/47421054645">47421054645</a>         |
+| Run          | <a href="https://github.com/i2mint/s3dol/actions/runs/47422134473">47422134473</a>         |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>7cc8f25f51531b0f9fe2a27a05e4e95348740543</code> (in the history of the built commit) |
+| Event commit | <code>c4592d34a352f3a8c699e045178e907bea4de9d2</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -3281,13 +3352,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/s3dol/1.0.10/">1.0.10</a>, newer than the documented version (1.0.9).
+Latest release: <a href="https://pypi.org/project/s3dol/1.0.10/">1.0.10</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/s3dol && cd s3dol
-git checkout 7cc8f25f51531b0f9fe2a27a05e4e95348740543
+git checkout c4592d34a352f3a8c699e045178e907bea4de9d2
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

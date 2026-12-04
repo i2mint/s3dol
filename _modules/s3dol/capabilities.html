@@ -290,6 +290,9 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">ItemsView</span><span class="p">,</span> <span class="n">ValuesView</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Iterator</span><span class="p">,</span> <span class="n">Optional</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">dol.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">KvReader</span><span class="p">,</span> <span class="n">Store</span> <span class="k">as</span> <span class="n">DolStore</span>
@@ -304,8 +307,10 @@
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">s3dol.errors</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">BucketNotEmpty</span><span class="p">,</span>
+    <span class="n">BucketNotFound</span><span class="p">,</span>
     <span class="n">ConfigurationError</span><span class="p">,</span>
     <span class="n">CredentialsError</span><span class="p">,</span>
+    <span class="n">NotSupported</span><span class="p">,</span>
     <span class="n">ObjectNotFound</span><span class="p">,</span>
     <span class="n">S3PartialFailure</span><span class="p">,</span>
     <span class="n">code_of</span><span class="p">,</span>
@@ -378,6 +383,134 @@
             <span class="n">restore_status</span><span class="o">=</span><span class="n">head</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Restore"</span><span class="p">),</span>
             <span class="n">version_id</span><span class="o">=</span><span class="n">head</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"VersionId"</span><span class="p">),</span>
         <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="InFlightUpload">
+<a class="viewcode-back" href="../../_autosummary/s3dol.capabilities.html#s3dol.InFlightUpload">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">InFlightUpload</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""One multipart upload that was started and not completed or aborted."""</span>
+
+    <span class="n">key</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">upload_id</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">initiated</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">datetime</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">storage_class</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span></div>
+
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">_InFlightItems</span><span class="p">(</span><span class="n">ItemsView</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""``items()`` from one listing (the inherited view would list again per key)."""</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__iter__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">u</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mapping</span><span class="o">.</span><span class="n">_uploads</span><span class="p">():</span>
+            <span class="k">yield</span> <span class="p">(</span><span class="n">u</span><span class="o">.</span><span class="n">key</span><span class="p">,</span> <span class="n">u</span><span class="o">.</span><span class="n">upload_id</span><span class="p">),</span> <span class="n">u</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">_InFlightValues</span><span class="p">(</span><span class="n">ValuesView</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__iter__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">iter</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_mapping</span><span class="o">.</span><span class="n">_uploads</span><span class="p">())</span>
+
+
+<div class="viewcode-block" id="BucketInFlightUploads">
+<a class="viewcode-back" href="../../_autosummary/s3dol.capabilities.html#s3dol.BucketInFlightUploads">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">BucketInFlightUploads</span><span class="p">(</span><span class="n">BucketCollection</span><span class="p">,</span> <span class="n">KvReader</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""In-flight multipart uploads as a mapping: ``(key, upload_id) -&gt; InFlightUpload``.</span>
+
+<span class="sd">    ``ListMultipartUploads`` is the iteration and ``AbortMultipartUpload`` is</span>
+<span class="sd">    ``del``, so cleaning up orphaned uploads (the classic silent S3 bill) is</span>
+<span class="sd">    ``for k in list(uploads): del uploads[k]``. Keys are relative to the store's</span>
+<span class="sd">    prefix, like the store's own. A read-only mapping plus ``del``: an upload is</span>
+<span class="sd">    started by writing a large value to the store, not by assignment here.</span>
+
+<span class="sd">    Iteration lists the live state each time (nothing is cached). A lookup lists</span>
+<span class="sd">    the uploads under that key (S3 has no get-one call), so keep it for a few</span>
+<span class="sd">    keys; ``items()`` and ``values()`` are one listing. ``del`` of an upload that</span>
+<span class="sd">    is gone (completed or already aborted) raises ``KeyError``; a refused abort</span>
+<span class="sd">    (no ``s3:AbortMultipartUpload`` permission) raises ``AccessDenied``, never</span>
+<span class="sd">    ``KeyError``, so a cleanup loop cannot mistake it for done.</span>
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__iter__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">tuple</span><span class="p">]:</span>
+        <span class="k">for</span> <span class="n">upload</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_uploads</span><span class="p">():</span>
+            <span class="k">yield</span> <span class="p">(</span><span class="n">upload</span><span class="o">.</span><span class="n">key</span><span class="p">,</span> <span class="n">upload</span><span class="o">.</span><span class="n">upload_id</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_require_multipart</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">operation</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">row</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resolution</span><span class="p">()</span><span class="o">.</span><span class="n">preset</span>
+        <span class="k">if</span> <span class="n">row</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">row</span><span class="o">.</span><span class="n">capabilities</span><span class="o">.</span><span class="n">multipart</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">NotSupported</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">operation</span><span class="si">}</span><span class="s2">: this provider has no multipart uploads "</span>
+                <span class="sa">f</span><span class="s2">"(preset </span><span class="si">{</span><span class="n">row</span><span class="o">.</span><span class="n">name</span><span class="si">!r}</span><span class="s2">), so there are none to list or abort."</span>
+            <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_uploads</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">InFlightUpload</span><span class="p">]:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_require_multipart</span><span class="p">(</span><span class="s2">"ListMultipartUploads"</span><span class="p">)</span>
+        <span class="n">prefix</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">prefix</span> <span class="k">if</span> <span class="n">key</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_id_of_key</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+        <span class="k">with</span> <span class="n">translating_s3_errors</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">operation</span><span class="o">=</span><span class="s2">"ListMultipartUploads"</span><span class="p">):</span>
+            <span class="k">for</span> <span class="n">page</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_op_list_uploads_pages</span><span class="p">(</span><span class="n">prefix</span><span class="o">=</span><span class="n">prefix</span><span class="p">):</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_mark_bucket_reachable</span><span class="p">()</span>
+                <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">page</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Uploads"</span><span class="p">,</span> <span class="p">()):</span>
+                    <span class="n">_id</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="s2">"Key"</span><span class="p">]</span>
+                    <span class="k">if</span> <span class="n">key</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">_id</span> <span class="o">!=</span> <span class="n">prefix</span><span class="p">:</span>
+                        <span class="k">continue</span>  <span class="c1"># a prefix match, not this key</span>
+                    <span class="k">if</span> <span class="n">_id</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">prefix</span><span class="p">:</span>
+                        <span class="k">continue</span>  <span class="c1"># the exact-prefix marker; see BucketCollection</span>
+                    <span class="k">yield</span> <span class="n">InFlightUpload</span><span class="p">(</span>
+                        <span class="n">key</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_key_of_id</span><span class="p">(</span><span class="n">_id</span><span class="p">),</span>
+                        <span class="n">upload_id</span><span class="o">=</span><span class="n">row</span><span class="p">[</span><span class="s2">"UploadId"</span><span class="p">],</span>
+                        <span class="n">initiated</span><span class="o">=</span><span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Initiated"</span><span class="p">),</span>
+                        <span class="n">storage_class</span><span class="o">=</span><span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"StorageClass"</span><span class="p">),</span>
+                    <span class="p">)</span>
+
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_split</span><span class="p">(</span><span class="n">k</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span>
+            <span class="nb">isinstance</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">k</span><span class="p">)</span> <span class="o">==</span> <span class="mi">2</span> <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">k</span><span class="p">)</span>
+        <span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"in-flight upload keys are (key, upload_id) pairs; got </span><span class="si">{</span><span class="n">k</span><span class="si">!r}</span><span class="s2">"</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="n">k</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__getitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">k</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">InFlightUpload</span><span class="p">:</span>
+        <span class="n">key</span><span class="p">,</span> <span class="n">upload_id</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_split</span><span class="p">(</span><span class="n">k</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">upload</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_uploads</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="n">key</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">upload</span><span class="o">.</span><span class="n">upload_id</span> <span class="o">==</span> <span class="n">upload_id</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">upload</span>
+        <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="n">k</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__contains__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">k</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="bp">self</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
+        <span class="k">except</span> <span class="n">BucketNotFound</span><span class="p">:</span>
+            <span class="k">raise</span>  <span class="c1"># never a silent False (ADR-0004)</span>
+        <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="k">return</span> <span class="kc">True</span>
+
+<div class="viewcode-block" id="BucketInFlightUploads.items">
+<a class="viewcode-back" href="../../_autosummary/s3dol.capabilities.html#s3dol.BucketInFlightUploads.items">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">items</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">_InFlightItems</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="BucketInFlightUploads.values">
+<a class="viewcode-back" href="../../_autosummary/s3dol.capabilities.html#s3dol.BucketInFlightUploads.values">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">values</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">_InFlightValues</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__delitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">k</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">key</span><span class="p">,</span> <span class="n">upload_id</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_split</span><span class="p">(</span><span class="n">k</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_refuse_anonymous_write</span><span class="p">(</span><span class="s2">"abort upload"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_require_multipart</span><span class="p">(</span><span class="s2">"AbortMultipartUpload"</span><span class="p">)</span>
+        <span class="c1"># No ``key=``: the deny-means-absent conversion must never turn a refused</span>
+        <span class="c1"># abort into a KeyError (the upload would stay, and keep billing).</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">with</span> <span class="n">translating_s3_errors</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">operation</span><span class="o">=</span><span class="s2">"AbortMultipartUpload"</span><span class="p">):</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_op_abort_upload</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_id_of_key</span><span class="p">(</span><span class="n">key</span><span class="p">),</span> <span class="n">upload_id</span><span class="p">)</span>
+        <span class="k">except</span> <span class="n">ObjectNotFound</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="n">k</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span></div>
 
 
 
@@ -485,6 +618,15 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">info</span><span class="p">(</span><span class="n">store</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">BucketInfo</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""The sibling store of :class:`ObjectInfo`: ``info(s)[k]``."""</span>
     <span class="k">return</span> <span class="n">_leaf_of</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">fn</span><span class="o">=</span><span class="s2">"info"</span><span class="p">)</span><span class="o">.</span><span class="n">_make_sibling</span><span class="p">(</span><span class="s2">"info"</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="in_flight_uploads">
+<a class="viewcode-back" href="../../_autosummary/s3dol.capabilities.html#s3dol.in_flight_uploads">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">in_flight_uploads</span><span class="p">(</span><span class="n">store</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">BucketInFlightUploads</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The sibling mapping of in-flight multipart uploads:</span>
+<span class="sd">    ``in_flight_uploads(s)[(key, upload_id)]``, and ``del`` aborts one."""</span>
+    <span class="k">return</span> <span class="n">_leaf_of</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">fn</span><span class="o">=</span><span class="s2">"in_flight_uploads"</span><span class="p">)</span><span class="o">.</span><span class="n">_make_sibling</span><span class="p">(</span><span class="s2">"in_flight_uploads"</span><span class="p">)</span></div>
 
 
 
@@ -846,7 +988,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=adab45b7"></script>
+</div><script src="../../_static/documentation_options.js?v=b6c80cd2"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

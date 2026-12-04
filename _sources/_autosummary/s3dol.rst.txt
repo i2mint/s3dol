@@ -13,6 +13,7 @@
       delete_many
       diagnose
       handles
+      in_flight_uploads
       info
       listed_info
       prefixes
@@ -44,6 +45,7 @@
       EndpointReader
       EndpointStore
       Filepath
+      InFlightUpload
       ObjectHandle
       ObjectInfo
       Preset
