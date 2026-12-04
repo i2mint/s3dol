@@ -13,6 +13,7 @@ wrapper would hand a method the unmapped key; ADR-0011)::
     s3dol.urls(s)['k']       # presigned URL
     s3dol.info(s)['k']       # ObjectInfo (one HeadObject)
     s3dol.listed_info(s)['k']  # ObjectInfo from one LIST (a snapshot)
+    s3dol.in_flight_uploads(s)   # (key, upload_id) -> InFlightUpload; `del` aborts
 
 Non-keyed operations are free functions taking the store first::
 
@@ -53,6 +54,8 @@ _LAZY_ATTRIBUTES = {
     "info": "s3dol.capabilities",
     "BucketListedInfo": "s3dol.capabilities",
     "listed_info": "s3dol.capabilities",
+    "in_flight_uploads": "s3dol.capabilities",
+    "InFlightUpload": "s3dol.capabilities",
     # free functions (ADR-0011 D3/D4)
     "sub": "s3dol.capabilities",
     "prefixes": "s3dol.capabilities",

@@ -1,0 +1,161 @@
+"""In-flight multipart uploads as a mapping: list, look up, abort by ``del``."""
+
+import pickle
+
+import pytest
+
+import s3dol
+from s3dol.errors import CredentialsError
+from s3dol.testing import mock_s3, start_upload
+
+pytestmark = pytest.mark.s3_free
+
+
+def test_lists_in_flight_uploads_as_key_id_pairs():
+    s = mock_s3()
+    a = start_upload(s, "big/a.bin")
+    b = start_upload(s, "big/b.bin")
+    uploads = s3dol.in_flight_uploads(s)
+    assert sorted(uploads) == [("big/a.bin", a), ("big/b.bin", b)]
+    assert sum(1 for _ in uploads) == 2  # no __len__: a length is a full listing
+    info = uploads[("big/a.bin", a)]
+    assert isinstance(info, s3dol.InFlightUpload)
+    assert (info.key, info.upload_id) == ("big/a.bin", a) and info.initiated
+
+
+def test_del_aborts_and_the_cleanup_loop_works():
+    s = mock_s3()
+    for name in "abc":
+        start_upload(s, name)
+    uploads = s3dol.in_flight_uploads(s)
+    for k in list(uploads):
+        del uploads[k]
+    assert list(uploads) == []
+
+
+def test_del_of_a_gone_upload_is_a_keyerror():
+    s = mock_s3()
+    uploads = s3dol.in_flight_uploads(s)
+    with pytest.raises(KeyError):
+        del uploads[("nope", "id")]
+    uid = start_upload(s, "k")
+    del uploads[("k", uid)]
+    with pytest.raises(KeyError):
+        del uploads[("k", uid)]
+
+
+def test_lookup_and_membership():
+    s = mock_s3()
+    uid = start_upload(s, "k")
+    uploads = s3dol.in_flight_uploads(s)
+    assert ("k", uid) in uploads and ("k", "other") not in uploads
+    assert ("other", uid) not in uploads
+    with pytest.raises(KeyError):
+        uploads[("k", "other")]
+    with pytest.raises(KeyError):
+        uploads["not-a-pair"]
+    assert "not-a-pair" not in uploads
+
+
+def test_a_prefix_scoped_store_sees_only_its_uploads_with_relative_keys():
+    s = mock_s3()
+    inside = start_upload(s3dol.sub(s, "p/"), "x")
+    start_upload(s, "q/y")
+    uploads = s3dol.in_flight_uploads(s3dol.sub(s, "p/"))
+    assert list(uploads) == [("x", inside)]
+
+
+def test_a_key_that_is_only_a_prefix_of_another_is_not_matched():
+    s = mock_s3()
+    uid = start_upload(s, "ab")
+    uploads = s3dol.in_flight_uploads(s)
+    assert ("a", uid) not in uploads
+
+
+def test_anonymous_stores_cannot_abort():
+    s = mock_s3(anon=True)
+    uploads = s3dol.in_flight_uploads(s)
+    with pytest.raises(CredentialsError):
+        del uploads[("k", "id")]
+
+
+def test_refuses_a_wrapped_store():
+    from dol import wrap_kvs
+
+    with pytest.raises(s3dol.ConfigurationError):
+        s3dol.in_flight_uploads(wrap_kvs(mock_s3(), key_decoder=str))
+
+
+def test_pickles():
+    s = mock_s3()
+    uploads = s3dol.in_flight_uploads(s)
+    assert pickle.loads(pickle.dumps(uploads)) is not None
+
+
+def test_the_wire_calls():
+    class Client:
+        def __init__(self):
+            self.calls = []
+
+        def get_paginator(self, name):
+            outer = self
+
+            class P:
+                def paginate(self, **kw):
+                    outer.calls.append((name, kw))
+                    return [
+                        {"Uploads": [{"Key": "p/k", "UploadId": "u1"}]},
+                        {"Uploads": []},
+                    ]
+
+            return P()
+
+        def abort_multipart_upload(self, **kw):
+            self.calls.append(("abort", kw))
+
+    from s3dol.capabilities import BucketInFlightUploads
+
+    client = Client()
+    uploads = BucketInFlightUploads(bucket="in-flight-bucket", prefix="p/")
+    type(uploads).client = property(lambda self: client)
+    try:
+        assert list(uploads) == [("k", "u1")]
+        del uploads[("k", "u1")]
+    finally:
+        del type(uploads).client
+    assert client.calls[0] == (
+        "list_multipart_uploads",
+        {"Bucket": "in-flight-bucket", "Prefix": "p/"},
+    )
+    assert client.calls[1] == (
+        "abort",
+        {"Bucket": "in-flight-bucket", "Key": "p/k", "UploadId": "u1"},
+    )
+
+
+def test_against_moto(monkeypatch):
+    moto = pytest.importorskip("moto")
+    for var in ("AWS_ENDPOINT_URL", "AWS_ENDPOINT_URL_S3", "AWS_PROFILE"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "testing")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "testing")
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-1")
+    from s3dol.base import BucketStore
+    from s3dol.connection import S3Connection
+
+    with moto.mock_aws():
+        connection = S3Connection(region_name="us-east-1")
+        client = connection.client
+        client.create_bucket(Bucket="in-flight-bucket")
+        store = BucketStore("in-flight-bucket", connection=connection, prefix="p/")
+        uid = client.create_multipart_upload(Bucket="in-flight-bucket", Key="p/big")[
+            "UploadId"
+        ]
+        client.create_multipart_upload(Bucket="in-flight-bucket", Key="other/x")
+        uploads = s3dol.in_flight_uploads(store)
+        assert list(uploads) == [("big", uid)]
+        assert uploads[("big", uid)].initiated is not None
+        del uploads[("big", uid)]
+        assert list(uploads) == []
+        with pytest.raises(KeyError):
+            del uploads[("big", uid)]

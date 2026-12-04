@@ -31,6 +31,7 @@ from urllib.parse import quote
 from s3dol.base import BucketStore, ObjectInfo, clamp_expires_in
 from s3dol.capabilities import (
     BucketHandles,
+    BucketInFlightUploads,
     BucketInfo,
     BucketListedInfo,
     BucketUrls,
@@ -61,8 +62,21 @@ class _FakeBackend:
 
     def __init__(self, data: Optional[dict] = None, *, bucket_exists: bool = True):
         self.data: dict = dict(data or {})
+        self.uploads: dict = {}  # (key, upload_id) -> in-flight multipart upload row
         self.content_types: dict = {}  # key -> what the write sent (else the S3 default)
         self.bucket_exists = bucket_exists
+
+    def start_upload(self, key: str, upload_id: Optional[str] = None) -> str:
+        """Start an in-flight multipart upload (what an interrupted large write
+        leaves behind); returns its id."""
+        upload_id = upload_id or f"upload-{len(self.uploads) + 1}"
+        self.uploads[(key, upload_id)] = {
+            "Key": key,
+            "UploadId": upload_id,
+            "Initiated": datetime.now(timezone.utc),
+            "StorageClass": "STANDARD",
+        }
+        return upload_id
 
     def content_type_of(self, key: str) -> str:
         return self.content_types.get(key, DEFAULT_CONTENT_TYPE)
@@ -192,6 +206,21 @@ class _FakeOps:
     def _op_create_bucket(self):
         self._backing.bucket_exists = True
 
+    def _op_list_uploads_pages(self, *, prefix=None):
+        self._check_bucket("ListMultipartUploads")
+        base = self.prefix if prefix is None else prefix
+        rows = [
+            dict(row)
+            for (key, _), row in sorted(self._backing.uploads.items())
+            if key.startswith(base)
+        ]
+        yield {"Uploads": rows}
+
+    def _op_abort_upload(self, _id, upload_id):
+        self._check_bucket("AbortMultipartUpload")
+        if self._backing.uploads.pop((_id, upload_id), None) is None:
+            raise _client_error("NoSuchUpload", 404, "AbortMultipartUpload")
+
     def _op_presign(self, _id, *, expires_in, client_method, **params):
         if self.connection.anon:
             return None
@@ -211,6 +240,7 @@ class _FakeOps:
             "urls": FakeBucketUrls,
             "info": FakeBucketInfo,
             "listed_info": FakeBucketListedInfo,
+            "in_flight": FakeBucketInFlightUploads,
         }[kind]
         return sibling_class(
             **{**super()._sibling_kwargs(), **options}, backing=self._backing
@@ -339,6 +369,16 @@ class FakeBucketInfo(_FakeOps, BucketInfo):
 
 class FakeBucketListedInfo(_FakeOps, BucketListedInfo):
     pass
+
+
+class FakeBucketInFlightUploads(_FakeOps, BucketInFlightUploads):
+    pass
+
+
+def start_upload(store, key: str, upload_id: Optional[str] = None) -> str:
+    """Leave an in-flight multipart upload for ``key`` on a ``mock_s3`` store, as an
+    interrupted large write would; returns its id."""
+    return store._backing.start_upload(store._id_of_key(key), upload_id)
 
 
 def mock_s3(

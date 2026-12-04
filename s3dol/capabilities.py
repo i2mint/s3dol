@@ -37,6 +37,8 @@ any wrapper depth"; only the sibling stores may claim that.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+from datetime import datetime
 from typing import Iterable, Iterator, Optional
 
 from dol.base import KvReader, Store as DolStore
@@ -117,6 +119,80 @@ class BucketInfo(BucketCollection, KvReader):
             restore_status=head.get("Restore"),
             version_id=head.get("VersionId"),
         )
+
+
+@dataclass(frozen=True)
+class InFlightUpload:
+    """One multipart upload that was started and not completed or aborted."""
+
+    key: str
+    upload_id: str
+    initiated: Optional[datetime] = None
+    storage_class: Optional[str] = None
+
+
+class BucketInFlightUploads(BucketCollection, KvReader):
+    """In-flight multipart uploads as a mapping: ``(key, upload_id) -> InFlightUpload``.
+
+    ``ListMultipartUploads`` is the iteration and ``AbortMultipartUpload`` is
+    ``del``, so cleaning up orphaned uploads (the classic silent S3 bill) is
+    ``for k in list(uploads): del uploads[k]``. Keys are relative to the store's
+    prefix, like the store's own. Read-only except ``del``: an upload is started
+    by writing a large value to the store, not by assignment here.
+
+    Iteration lists the live state each time (nothing is cached). ``del`` of an
+    upload that is gone (completed or already aborted) raises ``KeyError``.
+    """
+
+    def __iter__(self) -> Iterator[tuple]:
+        for upload in self._uploads():
+            yield (upload.key, upload.upload_id)
+
+    def _uploads(self, *, key: Optional[str] = None) -> Iterator[InFlightUpload]:
+        prefix = self.prefix if key is None else self._id_of_key(key)
+        with translating_s3_errors(self, operation="ListMultipartUploads"):
+            for page in self._op_list_uploads_pages(prefix=prefix):
+                self._mark_bucket_reachable()
+                for row in page.get("Uploads", ()):
+                    _id = row["Key"]
+                    if key is not None and _id != prefix:
+                        continue  # a prefix match, not this key
+                    yield InFlightUpload(
+                        key=self._key_of_id(_id),
+                        upload_id=row["UploadId"],
+                        initiated=row.get("Initiated"),
+                        storage_class=row.get("StorageClass"),
+                    )
+
+    @staticmethod
+    def _split(k) -> tuple:
+        if not (
+            isinstance(k, tuple) and len(k) == 2 and all(isinstance(x, str) for x in k)
+        ):
+            raise KeyError(
+                f"in-flight upload keys are (key, upload_id) pairs; got {k!r}"
+            )
+        return k
+
+    def __getitem__(self, k) -> InFlightUpload:
+        key, upload_id = self._split(k)
+        for upload in self._uploads(key=key):
+            if upload.upload_id == upload_id:
+                return upload
+        raise KeyError(k)
+
+    def __contains__(self, k) -> bool:
+        try:
+            self[k]
+        except KeyError:
+            return False
+        return True
+
+    @translate_s3_errors(operation="AbortMultipartUpload", key_arg="k")
+    def __delitem__(self, k) -> None:
+        key, upload_id = self._split(k)
+        self._refuse_anonymous_write("abort upload")
+        self._op_abort_upload(self._id_of_key(key), upload_id)
 
 
 # --------------------------------------------------------------------------- #
@@ -212,6 +288,12 @@ def urls(
 def info(store) -> BucketInfo:
     """The sibling store of :class:`ObjectInfo`: ``info(s)[k]``."""
     return _leaf_of(store, fn="info")._make_sibling("info")
+
+
+def in_flight_uploads(store) -> BucketInFlightUploads:
+    """The sibling mapping of in-flight multipart uploads:
+    ``in_flight_uploads(s)[(key, upload_id)]``, and ``del`` aborts one."""
+    return _leaf_of(store, fn="in_flight_uploads")._make_sibling("in_flight")
 
 
 def listed_info(store) -> BucketListedInfo:
