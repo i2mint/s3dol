@@ -16,6 +16,7 @@
       in_flight_uploads
       info
       listed_info
+      object_versions
       prefixes
       presigned_upload
       put_if_absent
@@ -48,6 +49,7 @@
       InFlightUpload
       ObjectHandle
       ObjectInfo
+      ObjectVersion
       Preset
       ProfileCredentials
       Resolution

@@ -26,10 +26,11 @@ an \`\`endpoint_is_fetchable\`\` capability”* (ADR-0008).
 
 ### Functions
 
-| [`mock_s3`](#s3dol.testing.mock_s3)([bucket, prefix, data, ...])   | An in-process fake `BucketStore`: no network, no docker, no moto.                                                        |
-|-----------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------|
-| [`run_conformance`](#s3dol.testing.run_conformance)(make_store, \*[, ...]) | Assert the s3dol store laws against a fresh store from `make_store`.                                                     |
-| [`start_upload`](#s3dol.testing.start_upload)(store, key[, upload_id])  | Leave an in-flight multipart upload for `key` on a `mock_s3` store, as an interrupted large write would; returns its id. |
+| [`add_version`](#s3dol.testing.add_version)(store, key, version_id, \*\*kwargs)   | Record a version (or, with `is_delete_marker=True`, a delete marker) of `key` on a `mock_s3` store, as a versioned bucket would hold it.   |
+|----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
+| [`mock_s3`](#s3dol.testing.mock_s3)([bucket, prefix, data, ...])              | An in-process fake `BucketStore`: no network, no docker, no moto.                                                                          |
+| [`run_conformance`](#s3dol.testing.run_conformance)(make_store, \*[, ...])            | Assert the s3dol store laws against a fresh store from `make_store`.                                                                       |
+| [`start_upload`](#s3dol.testing.start_upload)(store, key[, upload_id])             | Leave an in-flight multipart upload for `key` on a `mock_s3` store, as an interrupted large write would; returns its id.                   |
 
 ### Classes
 
@@ -38,6 +39,7 @@ an \`\`endpoint_is_fetchable\`\` capability”* (ADR-0008).
 | [`FakeBucketInFlightUploads`](#s3dol.testing.FakeBucketInFlightUploads)(\*args[, backing])      |                                                              |
 | [`FakeBucketInfo`](#s3dol.testing.FakeBucketInfo)(\*args[, backing])                 |                                                              |
 | [`FakeBucketListedInfo`](#s3dol.testing.FakeBucketListedInfo)(\*args[, backing])           |                                                              |
+| [`FakeBucketObjectVersions`](#s3dol.testing.FakeBucketObjectVersions)(\*args[, backing])       |                                                              |
 | [`FakeBucketStore`](#s3dol.testing.FakeBucketStore)(\*args[, backing])                | The real `BucketStore` over a dict backend.                  |
 | [`FakeBucketUrls`](#s3dol.testing.FakeBucketUrls)(\*args[, backing])                 |                                                              |
 | [`FakeObjectHandle`](#s3dol.testing.FakeObjectHandle)(bucket, key, \*, backing[, ...]) | The fake's per-object escape hatch (mirrors `ObjectHandle`). |
@@ -58,6 +60,10 @@ Bases: `_FakeOps`, [`BucketInfo`](s3dol.capabilities.html.md#s3dol.capabilities.
 
 Bases: `_FakeOps`, [`BucketListedInfo`](s3dol.capabilities.html.md#s3dol.capabilities.BucketListedInfo)
 
+### *class* s3dol.testing.FakeBucketObjectVersions(\*args, backing=None, \*\*kwargs)
+
+Bases: `_FakeOps`, [`BucketObjectVersions`](s3dol.capabilities.html.md#s3dol.capabilities.BucketObjectVersions)
+
 ### *class* s3dol.testing.FakeBucketStore(\*args, backing=None, \*\*kwargs)
 
 Bases: `_FakeOps`, [`BucketStore`](s3dol.base.html.md#s3dol.base.BucketStore)
@@ -73,6 +79,14 @@ Bases: `_FakeOps`, [`BucketUrls`](s3dol.capabilities.html.md#s3dol.capabilities.
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 The fake’s per-object escape hatch (mirrors `ObjectHandle`).
+
+### s3dol.testing.add_version(store, key, version_id, \*\*kwargs)
+
+Record a version (or, with `is_delete_marker=True`, a delete marker) of
+`key` on a `mock_s3` store, as a versioned bucket would hold it.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 ### s3dol.testing.mock_s3(bucket='mock-bucket', , prefix='', data=None, bucket_exists=True, anon=False, writes=None)
 

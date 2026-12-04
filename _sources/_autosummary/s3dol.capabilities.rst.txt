@@ -14,6 +14,7 @@ s3dol.capabilities
       in_flight_uploads
       info
       listed_info
+      object_versions
       prefixes
       put_if_absent
       sub
@@ -27,6 +28,8 @@ s3dol.capabilities
       BucketInFlightUploads
       BucketInfo
       BucketListedInfo
+      BucketObjectVersions
       BucketUrls
       InFlightUpload
+      ObjectVersion
    

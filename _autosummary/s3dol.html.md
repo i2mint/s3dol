@@ -19,6 +19,7 @@ s3dol.urls(s)['k']       # presigned URL
 s3dol.info(s)['k']       # ObjectInfo (one HeadObject)
 s3dol.listed_info(s)['k']  # ObjectInfo from one LIST (a snapshot)
 s3dol.in_flight_uploads(s)   # (key, upload_id) -> InFlightUpload; `del` aborts
+s3dol.object_versions(s)     # (key, version_id) -> ObjectVersion; `del` removes one
 ```
 
 Non-keyed operations are free functions taking the store first:
@@ -46,6 +47,7 @@ Everything here loads lazily (PEP 562): `import s3dol` does not import boto3.
 | [`in_flight_uploads`](#s3dol.in_flight_uploads)(store)                             | The sibling mapping of in-flight multipart uploads: `in_flight_uploads(s)[(key, upload_id)]`, and `del` aborts one.                                                                                                           |
 | [`info`](#s3dol.info)(store)                                          | The sibling store of [`ObjectInfo`](#s3dol.ObjectInfo): `info(s)[k]`.                                                                                                                               |
 | [`listed_info`](#s3dol.listed_info)(store)                                   | The sibling store of [`ObjectInfo`](#s3dol.ObjectInfo) built from one paginated LIST: `listed_info(s)[k]` (a lazy snapshot; see [`BucketListedInfo`](#s3dol.BucketListedInfo)). |
+| [`object_versions`](#s3dol.object_versions)(store, \*[, permanent_delete])       | The sibling mapping of object versions and delete markers: `object_versions(s)[(key, version_id)]`.                                                                                                                           |
 | [`prefixes`](#s3dol.prefixes)(store)                                      | The 'directories' one level under the store's scope, \*\*relative to the caller's key space\*\* — one `ListObjectsV2(Delimiter='/')` reading `CommonPrefixes` (which v0 parsed and then called from nowhere; ADR-0009).       |
 | [`presigned_upload`](#s3dol.presigned_upload)(store, \*, key_prefix, ...)         | A presigned POST form for ONE new object under `key_prefix`.                                                                                                                                                                  |
 | [`put_if_absent`](#s3dol.put_if_absent)(store, key, value)                     | Write `value` at `key` only if nothing is there: `True` if written, `False` if the key already existed (S3's `412` to `If-None-Match: *`).                                                                                    |
@@ -77,6 +79,7 @@ Everything here loads lazily (PEP 562): `import s3dol` does not import boto3.
 | [`InFlightUpload`](#s3dol.InFlightUpload)(key, upload_id[, initiated, ...])   | One multipart upload that was started and not completed or aborted.                                                                                                                                                                           |
 | [`ObjectHandle`](#s3dol.ObjectHandle)(bucket, key, \*[, connection, ...])   | One object, key bound **at construction** — which is what makes it immune to the delegation trap (a key codec over the store cannot corrupt a key that was resolved before the handle existed; ADR-0011 D1, following `azuredol.BlobHandle`). |
 | [`ObjectInfo`](#s3dol.ObjectInfo)(key[, size, last_modified, etag, ...])  | Object metadata — from `HeadObject` or from a LIST row (which already carries size/mtime/etag/storage class that v0 threw away; ADR-0009).                                                                                                    |
+| [`ObjectVersion`](#s3dol.ObjectVersion)(key, version_id[, is_latest, ...])   | One version of an object, or a delete marker (`is_delete_marker`).                                                                                                                                                                            |
 | [`Preset`](#s3dol.Preset)(name, addressing_style[, ...])              | One provider's facts.                                                                                                                                                                                                                         |
 | [`ProfileCredentials`](#s3dol.ProfileCredentials)(profile)                        | Credentials from a named profile — *credentials only*; the profile's other config is not selected by this (that is what `profile=` on the connection is for).                                                                                 |
 | [`Resolution`](#s3dol.Resolution)(endpoint_url, region_name, ...)         | The result of [`resolve()`](#s3dol.resolve) — everything `diagnose()` prints and everything client-build consumes.                                                                                               |
@@ -465,6 +468,12 @@ Bases: [`S3Error`](s3dol.errors.html.md#s3dol.errors.S3Error), `_InformativeKeyE
 
 The object is absent. The Mapping contract’s `KeyError`.
 
+### *class* s3dol.ObjectVersion(key, version_id, is_latest=False, is_delete_marker=False, last_modified=None, size=None, etag=None, storage_class=None)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One version of an object, or a delete marker (`is_delete_marker`).
+
 ### *class* s3dol.Preset(name, addressing_style, endpoint_url=None, region_name=None, checksum=None, payload_signing_enabled=None, capabilities=Capabilities(list_objects_v2=True, batch_delete=True, presigned_post=True, multipart=True, max_multipart_parts=10000, min_part_size=5242880, object_tagging=True, versioning=True, conditional_writes=True, consistency='strong'), presign_endpoint_url=None, presign_addressing_style=None, params=(), host_patterns=(), requires_endpoint=False, soft=False, config_kwargs=(), error_overrides=(), verified=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
@@ -840,6 +849,15 @@ The sibling store of [`ObjectInfo`](#s3dol.ObjectInfo) built from one paginated 
 
 * **Return type:**
   [`BucketListedInfo`](s3dol.capabilities.html.md#s3dol.capabilities.BucketListedInfo)
+
+### s3dol.object_versions(store, , permanent_delete=False)
+
+The sibling mapping of object versions and delete markers:
+`object_versions(s)[(key, version_id)]`. `del` removes one version
+permanently and is refused unless `permanent_delete=True`.
+
+* **Return type:**
+  [`BucketObjectVersions`](s3dol.capabilities.html.md#s3dol.capabilities.BucketObjectVersions)
 
 ### s3dol.prefixes(store)
 

@@ -42,17 +42,18 @@ any wrapper depth”; only the sibling stores may claim that.
 
 ### Functions
 
-| [`delete_bucket`](#s3dol.capabilities.delete_bucket)(endpoint, name, \*[, force])   | Delete bucket `name`.                                                                                                                                                                                                   |
-|-----------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`delete_many`](#s3dol.capabilities.delete_many)(store, keys)                     | Bulk delete (ADR-0010 §2; a free function per ADR-0011 D4 — keyed + destructive + delegated is the census's data-destroying shape).                                                                                     |
-| [`handles`](#s3dol.capabilities.handles)(store)                               | The sibling store of `ObjectHandle`s: `handles(s)[k]`.                                                                                                                                                                  |
-| [`in_flight_uploads`](#s3dol.capabilities.in_flight_uploads)(store)                     | The sibling mapping of in-flight multipart uploads: `in_flight_uploads(s)[(key, upload_id)]`, and `del` aborts one.                                                                                                     |
-| [`info`](#s3dol.capabilities.info)(store)                                  | The sibling store of `ObjectInfo`: `info(s)[k]`.                                                                                                                                                                        |
-| [`listed_info`](#s3dol.capabilities.listed_info)(store)                           | The sibling store of `ObjectInfo` built from one paginated LIST: `listed_info(s)[k]` (a lazy snapshot; see [`BucketListedInfo`](#s3dol.capabilities.BucketListedInfo)).                                          |
-| [`prefixes`](#s3dol.capabilities.prefixes)(store)                              | The 'directories' one level under the store's scope, \*\*relative to the caller's key space\*\* — one `ListObjectsV2(Delimiter='/')` reading `CommonPrefixes` (which v0 parsed and then called from nowhere; ADR-0009). |
-| [`put_if_absent`](#s3dol.capabilities.put_if_absent)(store, key, value)             | Write `value` at `key` only if nothing is there: `True` if written, `False` if the key already existed (S3's `412` to `If-None-Match: *`).                                                                              |
-| [`sub`](#s3dol.capabilities.sub)(store, prefix)                           | A store scoped to `prefix`, **in the caller's key space** (D3).                                                                                                                                                         |
-| [`urls`](#s3dol.capabilities.urls)(store, \*[, expires_in, client_method]) | The sibling store of presigned URLs: `urls(s)[k]`.                                                                                                                                                                      |
+| [`delete_bucket`](#s3dol.capabilities.delete_bucket)(endpoint, name, \*[, force])     | Delete bucket `name`.                                                                                                                                                                                                   |
+|-------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`delete_many`](#s3dol.capabilities.delete_many)(store, keys)                       | Bulk delete (ADR-0010 §2; a free function per ADR-0011 D4 — keyed + destructive + delegated is the census's data-destroying shape).                                                                                     |
+| [`handles`](#s3dol.capabilities.handles)(store)                                 | The sibling store of `ObjectHandle`s: `handles(s)[k]`.                                                                                                                                                                  |
+| [`in_flight_uploads`](#s3dol.capabilities.in_flight_uploads)(store)                       | The sibling mapping of in-flight multipart uploads: `in_flight_uploads(s)[(key, upload_id)]`, and `del` aborts one.                                                                                                     |
+| [`info`](#s3dol.capabilities.info)(store)                                    | The sibling store of `ObjectInfo`: `info(s)[k]`.                                                                                                                                                                        |
+| [`listed_info`](#s3dol.capabilities.listed_info)(store)                             | The sibling store of `ObjectInfo` built from one paginated LIST: `listed_info(s)[k]` (a lazy snapshot; see [`BucketListedInfo`](#s3dol.capabilities.BucketListedInfo)).                                          |
+| [`object_versions`](#s3dol.capabilities.object_versions)(store, \*[, permanent_delete]) | The sibling mapping of object versions and delete markers: `object_versions(s)[(key, version_id)]`.                                                                                                                     |
+| [`prefixes`](#s3dol.capabilities.prefixes)(store)                                | The 'directories' one level under the store's scope, \*\*relative to the caller's key space\*\* — one `ListObjectsV2(Delimiter='/')` reading `CommonPrefixes` (which v0 parsed and then called from nowhere; ADR-0009). |
+| [`put_if_absent`](#s3dol.capabilities.put_if_absent)(store, key, value)               | Write `value` at `key` only if nothing is there: `True` if written, `False` if the key already existed (S3's `412` to `If-None-Match: *`).                                                                              |
+| [`sub`](#s3dol.capabilities.sub)(store, prefix)                             | A store scoped to `prefix`, **in the caller's key space** (D3).                                                                                                                                                         |
+| [`urls`](#s3dol.capabilities.urls)(store, \*[, expires_in, client_method])   | The sibling store of presigned URLs: `urls(s)[k]`.                                                                                                                                                                      |
 
 ### Classes
 
@@ -61,8 +62,10 @@ any wrapper depth”; only the sibling stores may claim that.
 | [`BucketInFlightUploads`](#s3dol.capabilities.BucketInFlightUploads)(bucket, \*[, ...])          | In-flight multipart uploads as a mapping: `(key, upload_id) -> InFlightUpload`. |
 | [`BucketInfo`](#s3dol.capabilities.BucketInfo)(bucket, \*[, connection, prefix, ...]) | `k -> ObjectInfo` (one `HeadObject`).                                           |
 | [`BucketListedInfo`](#s3dol.capabilities.BucketListedInfo)(bucket, \*[, connection, ...])   | `k -> ObjectInfo` from the listing rows, not one `HeadObject` per key.          |
+| [`BucketObjectVersions`](#s3dol.capabilities.BucketObjectVersions)(\*args[, permanent_delete])  | Object versions and delete markers: `(key, version_id) -> ObjectVersion`.       |
 | [`BucketUrls`](#s3dol.capabilities.BucketUrls)(\*args[, expires_in, client_method])   | `k -> presigned URL` (zero object requests; `None` when anonymous).             |
 | [`InFlightUpload`](#s3dol.capabilities.InFlightUpload)(key, upload_id[, initiated, ...])  | One multipart upload that was started and not completed or aborted.             |
+| [`ObjectVersion`](#s3dol.capabilities.ObjectVersion)(key, version_id[, is_latest, ...])  | One version of an object, or a delete marker (`is_delete_marker`).              |
 
 ### *class* s3dol.capabilities.BucketHandles(bucket, , connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
 
@@ -72,26 +75,18 @@ Bases: [`BucketCollection`](s3dol.base.html.md#s3dol.base.BucketCollection), `Kv
 
 ### *class* s3dol.capabilities.BucketInFlightUploads(bucket, , connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
 
-Bases: [`BucketCollection`](s3dol.base.html.md#s3dol.base.BucketCollection), `KvReader`
+Bases: `_PairKeyedListing`
 
 In-flight multipart uploads as a mapping: `(key, upload_id) -> InFlightUpload`.
 
 `ListMultipartUploads` is the iteration and `AbortMultipartUpload` is
 `del`, so cleaning up orphaned uploads (the classic silent S3 bill) is
-`for k in list(uploads): del uploads[k]`. Keys are relative to the store’s
-prefix, like the store’s own. A read-only mapping plus `del`: an upload is
-started by writing a large value to the store, not by assignment here.
-
-Iteration lists the live state each time (nothing is cached). A lookup lists
-the uploads under that key (S3 has no get-one call), so keep it for a few
-keys; `items()` and `values()` are one listing. `del` of an upload that
-is gone (completed or already aborted) raises `KeyError`; a refused abort
-(no `s3:AbortMultipartUpload` permission) raises `AccessDenied`, never
-`KeyError`, so a cleanup loop cannot mistake it for done.
-
-#### items() → a set-like object providing a view on D's items
-
-#### values() → an object providing a view on D's values
+`for k in list(uploads): del uploads[k]`. A read-only mapping plus `del`:
+an upload is started by writing a large value to the store, not by assignment
+here. `del` of an upload that is gone (completed or already aborted) raises
+`KeyError`; a refused abort (no `s3:AbortMultipartUpload` permission)
+raises `AccessDenied`, never `KeyError`, so a cleanup loop cannot mistake
+it for done.
 
 ### *class* s3dol.capabilities.BucketInfo(bucket, , connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
 
@@ -112,6 +107,27 @@ once and keeps `{key: ObjectInfo}` (`size`, `last_modified`, `etag`,
 new `listed_info(store)` to refresh. A whole-bucket ETag comparison costs
 one LIST per 1000 keys.
 
+### *class* s3dol.capabilities.BucketObjectVersions(\*args, permanent_delete=False, \*\*kwargs)
+
+Bases: `_PairKeyedListing`
+
+Object versions and delete markers: `(key, version_id) -> ObjectVersion`.
+
+`ListObjectVersions` is the iteration; `del` is `DeleteObject` with that
+`VersionId`, which removes that version **permanently** (on a delete marker,
+it brings the object back). Like the store’s own `del` it is idempotent: S3
+answers 204 for a version that is not there. Iteration is metadata only; read a
+version’s bytes with `s3dol.handles(s)[key].client` and `VersionId`. Needs a
+provider with versioning (a bucket without it lists each key once, with version
+id `"null"`).
+
+**\`\`del\`\` is permanent and off by default**: build the mapping with
+`object_versions(s, permanent_delete=True)` to enable it (the cleanup loop
+that is harmless for in-flight uploads would, here, erase every version of
+every object). An absent version is not an error (S3 answers 204), unlike
+in-flight uploads. Governance or MFA-delete protected versions come back as
+`AccessDenied`; there is no bypass option.
+
 ### *class* s3dol.capabilities.BucketUrls(\*args, expires_in=3600, client_method='get_object', \*\*kwargs)
 
 Bases: [`BucketCollection`](s3dol.base.html.md#s3dol.base.BucketCollection), `KvReader`
@@ -124,6 +140,12 @@ The canonical spelling of what `url_for` shims (ADR-0011 D3b).
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One multipart upload that was started and not completed or aborted.
+
+### *class* s3dol.capabilities.ObjectVersion(key, version_id, is_latest=False, is_delete_marker=False, last_modified=None, size=None, etag=None, storage_class=None)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One version of an object, or a delete marker (`is_delete_marker`).
 
 ### s3dol.capabilities.delete_bucket(endpoint, name, , force=False)
 
@@ -183,6 +205,15 @@ The sibling store of `ObjectInfo` built from one paginated LIST:
 
 * **Return type:**
   [`BucketListedInfo`](#s3dol.capabilities.BucketListedInfo)
+
+### s3dol.capabilities.object_versions(store, , permanent_delete=False)
+
+The sibling mapping of object versions and delete markers:
+`object_versions(s)[(key, version_id)]`. `del` removes one version
+permanently and is refused unless `permanent_delete=True`.
+
+* **Return type:**
+  [`BucketObjectVersions`](#s3dol.capabilities.BucketObjectVersions)
 
 ### s3dol.capabilities.prefixes(store)
 

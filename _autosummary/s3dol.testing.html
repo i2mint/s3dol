@@ -285,13 +285,16 @@ an ``endpoint_is_fetchable`` capability”</em> (ADR-0008).</p>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.testing.mock_s3" title="s3dol.testing.mock_s3"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mock_s3</span></code></a>([bucket, prefix, data, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.testing.add_version" title="s3dol.testing.add_version"><code class="xref py py-obj docutils literal notranslate"><span class="pre">add_version</span></code></a>(store, key, version_id, **kwargs)</p></td>
+<td><p>Record a version (or, with <code class="docutils literal notranslate"><span class="pre">is_delete_marker=True</span></code>, a delete marker) of <code class="docutils literal notranslate"><span class="pre">key</span></code> on a <code class="docutils literal notranslate"><span class="pre">mock_s3</span></code> store, as a versioned bucket would hold it.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.testing.mock_s3" title="s3dol.testing.mock_s3"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mock_s3</span></code></a>([bucket, prefix, data, ...])</p></td>
 <td><p>An in-process fake <code class="docutils literal notranslate"><span class="pre">BucketStore</span></code>: no network, no docker, no moto.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.testing.run_conformance" title="s3dol.testing.run_conformance"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run_conformance</span></code></a>(make_store, *[, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.testing.run_conformance" title="s3dol.testing.run_conformance"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run_conformance</span></code></a>(make_store, *[, ...])</p></td>
 <td><p>Assert the s3dol store laws against a fresh store from <code class="docutils literal notranslate"><span class="pre">make_store</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.testing.start_upload" title="s3dol.testing.start_upload"><code class="xref py py-obj docutils literal notranslate"><span class="pre">start_upload</span></code></a>(store, key[, upload_id])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.testing.start_upload" title="s3dol.testing.start_upload"><code class="xref py py-obj docutils literal notranslate"><span class="pre">start_upload</span></code></a>(store, key[, upload_id])</p></td>
 <td><p>Leave an in-flight multipart upload for <code class="docutils literal notranslate"><span class="pre">key</span></code> on a <code class="docutils literal notranslate"><span class="pre">mock_s3</span></code> store, as an interrupted large write would; returns its id.</p></td>
 </tr>
 </tbody>
@@ -313,13 +316,16 @@ an ``endpoint_is_fetchable`` capability”</em> (ADR-0008).</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#s3dol.testing.FakeBucketListedInfo" title="s3dol.testing.FakeBucketListedInfo"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FakeBucketListedInfo</span></code></a>(*args[, backing])</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.testing.FakeBucketStore" title="s3dol.testing.FakeBucketStore"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FakeBucketStore</span></code></a>(*args[, backing])</p></td>
-<td><p>The real <code class="docutils literal notranslate"><span class="pre">BucketStore</span></code> over a dict backend.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.testing.FakeBucketUrls" title="s3dol.testing.FakeBucketUrls"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FakeBucketUrls</span></code></a>(*args[, backing])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.testing.FakeBucketObjectVersions" title="s3dol.testing.FakeBucketObjectVersions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FakeBucketObjectVersions</span></code></a>(*args[, backing])</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.testing.FakeObjectHandle" title="s3dol.testing.FakeObjectHandle"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FakeObjectHandle</span></code></a>(bucket, key, *, backing[, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.testing.FakeBucketStore" title="s3dol.testing.FakeBucketStore"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FakeBucketStore</span></code></a>(*args[, backing])</p></td>
+<td><p>The real <code class="docutils literal notranslate"><span class="pre">BucketStore</span></code> over a dict backend.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.testing.FakeBucketUrls" title="s3dol.testing.FakeBucketUrls"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FakeBucketUrls</span></code></a>(*args[, backing])</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.testing.FakeObjectHandle" title="s3dol.testing.FakeObjectHandle"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FakeObjectHandle</span></code></a>(bucket, key, *, backing[, ...])</p></td>
 <td><p>The fake's per-object escape hatch (mirrors <code class="docutils literal notranslate"><span class="pre">ObjectHandle</span></code>).</p></td>
 </tr>
 </tbody>
@@ -358,6 +364,14 @@ an ``endpoint_is_fetchable`` capability”</em> (ADR-0008).</p>
 </dd></dl>
 
 <dl class="py class">
+<dt class="sig sig-object py" id="s3dol.testing.FakeBucketObjectVersions">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">s3dol.testing.</span></span><span class="sig-name descname"><span class="pre">FakeBucketObjectVersions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">backing</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/testing.html#FakeBucketObjectVersions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.testing.FakeBucketObjectVersions" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">_FakeOps</span></code>, <a class="reference internal" href="s3dol.capabilities.html#s3dol.capabilities.BucketObjectVersions" title="s3dol.capabilities.BucketObjectVersions"><code class="xref py py-class docutils literal notranslate"><span class="pre">BucketObjectVersions</span></code></a></p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py class">
 <dt class="sig sig-object py" id="s3dol.testing.FakeBucketStore">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">s3dol.testing.</span></span><span class="sig-name descname"><span class="pre">FakeBucketStore</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">backing</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/testing.html#FakeBucketStore"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.testing.FakeBucketStore" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">_FakeOps</span></code>, <a class="reference internal" href="s3dol.base.html#s3dol.base.BucketStore" title="s3dol.base.BucketStore"><code class="xref py py-class docutils literal notranslate"><span class="pre">BucketStore</span></code></a></p>
@@ -380,6 +394,18 @@ an ``endpoint_is_fetchable`` capability”</em> (ADR-0008).</p>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>The fake’s per-object escape hatch (mirrors <code class="docutils literal notranslate"><span class="pre">ObjectHandle</span></code>).</p>
 <dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="s3dol.testing.add_version">
+<span class="sig-prename descclassname"><span class="pre">s3dol.testing.</span></span><span class="sig-name descname"><span class="pre">add_version</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">store</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">version_id</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/testing.html#add_version"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.testing.add_version" title="Link to this definition">¶</a></dt>
+<dd><p>Record a version (or, with <code class="docutils literal notranslate"><span class="pre">is_delete_marker=True</span></code>, a delete marker) of
+<code class="docutils literal notranslate"><span class="pre">key</span></code> on a <code class="docutils literal notranslate"><span class="pre">mock_s3</span></code> store, as a versioned bucket would hold it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
 </dl>
 </dd></dl>
 
@@ -492,9 +518,11 @@ interrupted large write would; returns its id.</p>
 <li><a class="reference internal" href="#s3dol.testing.FakeBucketInFlightUploads"><code class="docutils literal notranslate"><span class="pre">FakeBucketInFlightUploads</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.testing.FakeBucketInfo"><code class="docutils literal notranslate"><span class="pre">FakeBucketInfo</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.testing.FakeBucketListedInfo"><code class="docutils literal notranslate"><span class="pre">FakeBucketListedInfo</span></code></a></li>
+<li><a class="reference internal" href="#s3dol.testing.FakeBucketObjectVersions"><code class="docutils literal notranslate"><span class="pre">FakeBucketObjectVersions</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.testing.FakeBucketStore"><code class="docutils literal notranslate"><span class="pre">FakeBucketStore</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.testing.FakeBucketUrls"><code class="docutils literal notranslate"><span class="pre">FakeBucketUrls</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.testing.FakeObjectHandle"><code class="docutils literal notranslate"><span class="pre">FakeObjectHandle</span></code></a></li>
+<li><a class="reference internal" href="#s3dol.testing.add_version"><code class="docutils literal notranslate"><span class="pre">add_version()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.testing.mock_s3"><code class="docutils literal notranslate"><span class="pre">mock_s3()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.testing.run_conformance"><code class="docutils literal notranslate"><span class="pre">run_conformance()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.testing.start_upload"><code class="docutils literal notranslate"><span class="pre">start_upload()</span></code></a></li>
@@ -509,7 +537,7 @@ interrupted large write would; returns its id.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=b6c80cd2"></script>
+</div><script src="../_static/documentation_options.js?v=1f8878b4"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

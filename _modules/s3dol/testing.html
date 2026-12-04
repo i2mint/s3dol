@@ -287,6 +287,7 @@
     <span class="n">BucketInFlightUploads</span><span class="p">,</span>
     <span class="n">BucketInfo</span><span class="p">,</span>
     <span class="n">BucketListedInfo</span><span class="p">,</span>
+    <span class="n">BucketObjectVersions</span><span class="p">,</span>
     <span class="n">BucketUrls</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">s3dol.errors</span><span class="w"> </span><span class="kn">import</span> <span class="n">KeyNotValid</span><span class="p">,</span> <span class="n">ObjectNotFound</span><span class="p">,</span> <span class="n">S3Error</span>
@@ -316,6 +317,7 @@
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">bucket_exists</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">data</span> <span class="ow">or</span> <span class="p">{})</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">uploads</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># (key, upload_id) -&gt; in-flight multipart upload row</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">versions</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># (key, version_id) -&gt; ListObjectVersions row</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">content_types</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># key -&gt; what the write sent (else the S3 default)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">bucket_exists</span> <span class="o">=</span> <span class="n">bucket_exists</span>
 
@@ -330,6 +332,31 @@
             <span class="s2">"StorageClass"</span><span class="p">:</span> <span class="s2">"STANDARD"</span><span class="p">,</span>
         <span class="p">}</span>
         <span class="k">return</span> <span class="n">upload_id</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">add_version</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">version_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+        <span class="n">is_latest</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+        <span class="n">is_delete_marker</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Record one version (or delete marker) of ``key``, as a versioned bucket would.</span>
+
+<span class="sd">        The fake keeps versions apart from its object data: a write to the store</span>
+<span class="sd">        adds no version, and removing a delete marker does not restore anything.</span>
+<span class="sd">        It is for exercising the mapping, not for simulating versioning."""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">versions</span><span class="p">[(</span><span class="n">key</span><span class="p">,</span> <span class="n">version_id</span><span class="p">)]</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"Key"</span><span class="p">:</span> <span class="n">key</span><span class="p">,</span>
+            <span class="s2">"VersionId"</span><span class="p">:</span> <span class="n">version_id</span><span class="p">,</span>
+            <span class="s2">"IsLatest"</span><span class="p">:</span> <span class="n">is_latest</span><span class="p">,</span>
+            <span class="s2">"LastModified"</span><span class="p">:</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">),</span>
+            <span class="s2">"Size"</span><span class="p">:</span> <span class="n">size</span><span class="p">,</span>
+            <span class="s2">"ETag"</span><span class="p">:</span> <span class="s1">'"fake"'</span><span class="p">,</span>
+            <span class="s2">"StorageClass"</span><span class="p">:</span> <span class="s2">"STANDARD"</span><span class="p">,</span>
+            <span class="s2">"_marker"</span><span class="p">:</span> <span class="n">is_delete_marker</span><span class="p">,</span>
+        <span class="p">}</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">content_type_of</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">content_types</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">DEFAULT_CONTENT_TYPE</span><span class="p">)</span>
@@ -469,6 +496,20 @@
         <span class="p">]</span>
         <span class="k">yield</span> <span class="p">{</span><span class="s2">"Uploads"</span><span class="p">:</span> <span class="n">rows</span><span class="p">}</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_op_list_versions_pages</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">prefix</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_check_bucket</span><span class="p">(</span><span class="s2">"ListObjectVersions"</span><span class="p">)</span>
+        <span class="n">base</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">prefix</span> <span class="k">if</span> <span class="n">prefix</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">prefix</span>
+        <span class="n">versions</span><span class="p">,</span> <span class="n">markers</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">_</span><span class="p">),</span> <span class="n">row</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_backing</span><span class="o">.</span><span class="n">versions</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
+            <span class="k">if</span> <span class="n">key</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">base</span><span class="p">):</span>
+                <span class="n">row</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+                <span class="p">(</span><span class="n">markers</span> <span class="k">if</span> <span class="n">row</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"_marker"</span><span class="p">)</span> <span class="k">else</span> <span class="n">versions</span><span class="p">)</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+        <span class="k">yield</span> <span class="p">{</span><span class="s2">"Versions"</span><span class="p">:</span> <span class="n">versions</span><span class="p">,</span> <span class="s2">"DeleteMarkers"</span><span class="p">:</span> <span class="n">markers</span><span class="p">}</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_op_delete_version</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">_id</span><span class="p">,</span> <span class="n">version_id</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_check_bucket</span><span class="p">(</span><span class="s2">"DeleteObject"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_backing</span><span class="o">.</span><span class="n">versions</span><span class="o">.</span><span class="n">pop</span><span class="p">((</span><span class="n">_id</span><span class="p">,</span> <span class="n">version_id</span><span class="p">),</span> <span class="kc">None</span><span class="p">)</span>  <span class="c1"># idempotent, like S3</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_op_abort_upload</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">_id</span><span class="p">,</span> <span class="n">upload_id</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_check_bucket</span><span class="p">(</span><span class="s2">"AbortMultipartUpload"</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_backing</span><span class="o">.</span><span class="n">uploads</span><span class="o">.</span><span class="n">pop</span><span class="p">((</span><span class="n">_id</span><span class="p">,</span> <span class="n">upload_id</span><span class="p">),</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -494,6 +535,7 @@
             <span class="s2">"info"</span><span class="p">:</span> <span class="n">FakeBucketInfo</span><span class="p">,</span>
             <span class="s2">"listed_info"</span><span class="p">:</span> <span class="n">FakeBucketListedInfo</span><span class="p">,</span>
             <span class="s2">"in_flight_uploads"</span><span class="p">:</span> <span class="n">FakeBucketInFlightUploads</span><span class="p">,</span>
+            <span class="s2">"object_versions"</span><span class="p">:</span> <span class="n">FakeBucketObjectVersions</span><span class="p">,</span>
         <span class="p">}[</span><span class="n">kind</span><span class="p">]</span>
         <span class="k">return</span> <span class="n">sibling_class</span><span class="p">(</span>
             <span class="o">**</span><span class="p">{</span><span class="o">**</span><span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_sibling_kwargs</span><span class="p">(),</span> <span class="o">**</span><span class="n">options</span><span class="p">},</span> <span class="n">backing</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_backing</span>
@@ -649,12 +691,28 @@
 
 
 
+<div class="viewcode-block" id="FakeBucketObjectVersions">
+<a class="viewcode-back" href="../../_autosummary/s3dol.testing.html#s3dol.testing.FakeBucketObjectVersions">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">FakeBucketObjectVersions</span><span class="p">(</span><span class="n">_FakeOps</span><span class="p">,</span> <span class="n">BucketObjectVersions</span><span class="p">):</span>
+    <span class="k">pass</span></div>
+
+
+
 <div class="viewcode-block" id="start_upload">
 <a class="viewcode-back" href="../../_autosummary/s3dol.testing.html#s3dol.testing.start_upload">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">start_upload</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">upload_id</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Leave an in-flight multipart upload for ``key`` on a ``mock_s3`` store, as an</span>
 <span class="sd">    interrupted large write would; returns its id."""</span>
     <span class="k">return</span> <span class="n">store</span><span class="o">.</span><span class="n">_backing</span><span class="o">.</span><span class="n">start_upload</span><span class="p">(</span><span class="n">store</span><span class="o">.</span><span class="n">_id_of_key</span><span class="p">(</span><span class="n">key</span><span class="p">),</span> <span class="n">upload_id</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="add_version">
+<a class="viewcode-back" href="../../_autosummary/s3dol.testing.html#s3dol.testing.add_version">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">add_version</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">version_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Record a version (or, with ``is_delete_marker=True``, a delete marker) of</span>
+<span class="sd">    ``key`` on a ``mock_s3`` store, as a versioned bucket would hold it."""</span>
+    <span class="n">store</span><span class="o">.</span><span class="n">_backing</span><span class="o">.</span><span class="n">add_version</span><span class="p">(</span><span class="n">store</span><span class="o">.</span><span class="n">_id_of_key</span><span class="p">(</span><span class="n">key</span><span class="p">),</span> <span class="n">version_id</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
 
 
 
@@ -825,7 +883,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=b6c80cd2"></script>
+</div><script src="../../_static/documentation_options.js?v=1f8878b4"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
