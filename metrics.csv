@@ -1,30 +1,26 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-04T20:48:48.110299Z
-commit_sha,c4592d34a352f3a8c699e045178e907bea4de9d2
-commit_message,"in_flight_uploads: in-flight multipart uploads as a mapping (#12, item 1) (#40)
-
-* feat: in_flight_uploads(store): in-flight multipart uploads as a mapping, del aborts (#12 item 1)
-
-* in_flight_uploads review fixes: refused abort never a KeyError, no silent False on a missing bucket, one-listing items/values, NotSupported without multipart, skip prefix marker"
+timestamp,2026-12-04T20:49:53.778179Z
+commit_sha,532746522f3b7cb19cc7e9b85b6e3b232007485a
+commit_message,feat: object_versions(store): versions and delete markers as a mapping (#12 item 2); shared pair-keyed listing base
 python_version,3.10
-metrics.umpyre_stats.num_functions,34184
-metrics.umpyre_stats.num_classes,7141
-metrics.umpyre_stats.total_lines,918361
-metrics.umpyre_stats.empty_lines,96285
-metrics.umpyre_stats.comment_lines,30805
-metrics.umpyre_stats.docs_lines,52427
-metrics.umpyre_stats.function_lines,466467
-metrics.umpyre_stats.empty_lines_ratio,0.10484439125790403
-metrics.umpyre_stats.comment_lines_ratio,0.033543454044760175
-metrics.umpyre_stats.function_lines_ratio,0.5079342437233288
-metrics.umpyre_stats.mean_lines_per_function,13.6457699508542
-metrics.umpyre_stats.files_analyzed,2463
+metrics.umpyre_stats.num_functions,34452
+metrics.umpyre_stats.num_classes,7197
+metrics.umpyre_stats.total_lines,923719
+metrics.umpyre_stats.empty_lines,97269
+metrics.umpyre_stats.comment_lines,31094
+metrics.umpyre_stats.docs_lines,53278
+metrics.umpyre_stats.function_lines,470095
+metrics.umpyre_stats.empty_lines_ratio,0.10530150402882262
+metrics.umpyre_stats.comment_lines_ratio,0.033661752112926116
+metrics.umpyre_stats.function_lines_ratio,0.5089155901307649
+metrics.umpyre_stats.mean_lines_per_function,13.644926274236619
+metrics.umpyre_stats.files_analyzed,2474
 metrics.umpyre_stats.pypi_version,1.0.10
 metrics.workflow_status.last_run_status,success
-metrics.workflow_status.last_success_timestamp,2026-12-04T20:47:05Z
+metrics.workflow_status.last_success_timestamp,2026-12-04T20:49:37Z
 metrics.workflow_status.recent_failure_count,0
-metrics.workflow_status.run_url,https://github.com/i2mint/s3dol/actions/runs/47421859534
+metrics.workflow_status.run_url,https://github.com/i2mint/s3dol/actions/runs/47422134473
 metrics.workflow_status.total_runs_analyzed,10
 metrics.wily.cyclomatic_avg,0.0
 metrics.wily.maintainability_index,0.0
@@ -40,4 +36,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,9.376124143600464
+collection_duration_seconds,6.085052490234375
