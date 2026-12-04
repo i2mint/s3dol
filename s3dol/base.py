@@ -287,6 +287,7 @@ class _BucketBase:
             "in_flight_uploads": _capabilities.BucketInFlightUploads,
             "object_versions": _capabilities.BucketObjectVersions,
             "object_tags": _capabilities.BucketObjectTags,
+            "object_metadata": _capabilities.BucketObjectMetadata,
         }[kind]
         return sibling_class(**{**self._sibling_kwargs(), **options})
 
@@ -318,6 +319,32 @@ class _BucketBase:
         paginator = self.client.get_paginator("list_multipart_uploads")
         return paginator.paginate(
             Bucket=self.bucket, Prefix=self.prefix if prefix is None else prefix
+        )
+
+    def _op_replace_metadata(
+        self,
+        _id: str,
+        metadata: dict,
+        carried: dict,
+        *,
+        source_etag: Optional[str] = None,
+        source_version: Optional[str] = None,
+    ) -> None:
+        """Copy the object onto itself with ``metadata`` replacing its user metadata
+        (``carried``: the head fields to keep, in ``HeadObject`` spelling). The copy
+        is conditional on the ETag and version that were read."""
+        source = {"Bucket": self.bucket, "Key": _id}
+        if source_version:
+            source["VersionId"] = source_version
+        extra = {"CopySourceIfMatch": source_etag} if source_etag else {}
+        self.client.copy_object(
+            Bucket=self.bucket,
+            Key=_id,
+            CopySource=source,
+            Metadata=metadata,
+            MetadataDirective="REPLACE",
+            **extra,
+            **carried,
         )
 
     def _op_get_tags(self, _id: str) -> dict:

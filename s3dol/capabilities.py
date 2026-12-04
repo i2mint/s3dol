@@ -287,6 +287,187 @@ class BucketInFlightUploads(_PairKeyedListing):
         self._delete(k, "AbortMultipartUpload", self._op_abort_upload)
 
 
+#: The ``HeadObject`` fields a self-copy must carry over, or REPLACE would reset them.
+_HEAD_TO_COPY_FIELDS = (
+    "StorageClass",
+    "ServerSideEncryption",
+    "SSEKMSKeyId",
+    "BucketKeyEnabled",
+    "ObjectLockMode",
+    "ObjectLockRetainUntilDate",
+    "ObjectLockLegalHoldStatus",
+    "ContentType",
+    "CacheControl",
+    "ContentDisposition",
+    "ContentEncoding",
+    "ContentLanguage",
+    "Expires",
+    "WebsiteRedirectLocation",
+)
+
+
+#: S3's cap on the user metadata of one object, and on a single ``CopyObject`` source.
+MAX_USER_METADATA_BYTES = 2048
+MAX_COPY_SOURCE_BYTES = 5 * 2**30
+
+
+class ObjectMetadata(MutableMapping):
+    """One object's user metadata (``x-amz-meta-*``) as a ``MutableMapping[str, str]``.
+
+    Reads are a ``HeadObject``. **Writes copy the object onto itself**
+    (``CopyObject`` with ``MetadataDirective=REPLACE``), because S3 has no other
+    way to change metadata. So a write: costs a copy (time and, on some
+    providers, a request fee), is limited to objects of at most 5 GiB, is not
+    atomic in the sense that the copy is conditional on the ETag (and version) that
+    was read, so a concurrent change makes the write fail with ``S3Error`` instead
+    of being lost, gives
+    the object a new ``LastModified`` (and, on a versioned bucket, a new version:
+    the old one stays as a noncurrent version, so storage grows with each edit),
+    resets ACLs to the bucket default (tags are kept: a copy copies them), and
+    gives a multipart object a single-part ETag. Carried over explicitly: the
+    storage class, server-side encryption (SSE-S3 and KMS; SSE-C objects are not
+    supported), object-lock settings, and ``Content-Type``, ``Cache-Control``,
+    ``Content-Disposition``, ``Content-Encoding``, ``Content-Language``,
+    ``Expires``, ``WebsiteRedirectLocation``. Over 5 GiB or over 2 KB of metadata
+    raises ``ConfigurationError``. Keys are lower-cased by S3; values
+    are ASCII; the total is capped at about 2 KB by S3.
+
+    An object that does not exist raises ``S3Error`` (not ``KeyError``), so
+    ``.get(k)`` cannot mistake a missing object for a missing key.
+    """
+
+    def __init__(self, owner: "BucketObjectMetadata", key: str):
+        self._owner = owner
+        self._key = key
+        self._id = owner._id_of_key(key)
+
+    def __repr__(self):
+        return f"{type(self).__name__}({self._key!r})"
+
+    def _load(self) -> dict:
+        return self._owner._get_metadata(self._id, self._key)
+
+    @staticmethod
+    def _check(metadata: dict) -> dict:
+        out = {}
+        for k, v in metadata.items():
+            if not (isinstance(k, str) and isinstance(v, str) and k):
+                raise TypeError(f"Metadata is non-empty str -> str; got {k!r}: {v!r}.")
+            if not (k.isascii() and v.isascii()) or not (k + v).isprintable():
+                raise ConfigurationError(
+                    f"S3 user metadata must be printable ASCII; got {k!r}: {v!r}."
+                )
+            if any(c in k for c in ' :()<>@,;\\"/[]?={}\t') or k != k.strip():
+                raise ConfigurationError(
+                    f"{k!r} is not usable as an HTTP header name (x-amz-meta-{k})."
+                )
+            if k.lower() in out:
+                raise ConfigurationError(
+                    f"Metadata keys are case-insensitive; {k!r} collides with another key."
+                )
+            out[k.lower()] = v.strip()
+        if sum(len(k) + len(v) for k, v in out.items()) > MAX_USER_METADATA_BYTES:
+            raise ConfigurationError(
+                f"S3 user metadata is capped at {MAX_USER_METADATA_BYTES} bytes."
+            )
+        return out
+
+    def __getitem__(self, k):
+        return self._load()[k.lower() if isinstance(k, str) else k]
+
+    def __iter__(self):
+        return iter(self._load())
+
+    def __len__(self):
+        return len(self._load())
+
+    def __contains__(self, k):
+        return isinstance(k, str) and k.lower() in self._load()
+
+    def __setitem__(self, k, v):
+        self.update({k: v})
+
+    def __delitem__(self, k):
+        metadata = self._load()
+        del metadata[k.lower() if isinstance(k, str) else k]
+        self.replace(metadata)
+
+    def update(self, *args, **kwargs):
+        head = self._owner._head(self._id, self._key)
+        metadata = dict(head.get("Metadata") or {})
+        before = dict(metadata)
+        metadata.update(self._check(dict(*args, **kwargs)))
+        if metadata != before:
+            self._owner._put_metadata(self._id, self._key, metadata, head)
+
+    def replace(self, metadata) -> None:
+        """Make the object's metadata exactly ``metadata`` (one self-copy)."""
+        self._owner._put_metadata(self._id, self._key, self._check(dict(metadata)))
+
+    def clear(self) -> None:
+        self.replace({})
+
+
+class BucketObjectMetadata(BucketCollection, KvReader):
+    """``key -> ObjectMetadata``: the object's user metadata as a mutable mapping.
+    Zero requests until it is read; see :class:`ObjectMetadata` for what writing costs."""
+
+    def __getitem__(self, k) -> ObjectMetadata:
+        return ObjectMetadata(self, k)
+
+    def _head(self, _id: str, key: str) -> dict:
+        # No ``key=``: deny_means_absent must not hide a real object (see object_tags).
+        try:
+            with translating_s3_errors(self, operation="HeadObject"):
+                head = self._op_head_object(_id)
+        except ObjectNotFound:
+            raise S3Error(f"HeadObject: no object {key!r}") from None
+        self._mark_bucket_reachable()
+        return head
+
+    def _get_metadata(self, _id: str, key: str) -> dict:
+        return dict(self._head(_id, key).get("Metadata") or {})
+
+    def _put_metadata(
+        self, _id: str, key: str, metadata: dict, head: Optional[dict] = None
+    ) -> None:
+        self._refuse_anonymous_write("CopyObject")
+        if head is None:
+            head = self._head(_id, key)
+        if (head.get("ContentLength") or 0) > MAX_COPY_SOURCE_BYTES:
+            raise ConfigurationError(
+                f"{key!r} is over 5 GiB, which S3 cannot copy onto itself, so its "
+                f"metadata cannot be changed in place."
+            )
+        if head.get("SSECustomerAlgorithm"):
+            raise NotSupported(
+                f"{key!r} uses SSE-C: s3dol cannot copy it without the customer key."
+            )
+        carried = {f: head[f] for f in _HEAD_TO_COPY_FIELDS if head.get(f)}
+        from botocore.exceptions import ClientError
+
+        try:
+            with translating_s3_errors(self, operation="CopyObject"):
+                try:
+                    self._op_replace_metadata(
+                        _id,
+                        metadata,
+                        carried,
+                        source_etag=head.get("ETag"),
+                        source_version=head.get("VersionId"),
+                    )
+                except ClientError as error:
+                    if is_precondition_failed(error):
+                        raise S3Error(
+                            f"CopyObject: {key!r} changed since its metadata was read; "
+                            f"nothing was written. Read it again and retry."
+                        ) from error
+                    raise
+        except ObjectNotFound:
+            raise S3Error(f"CopyObject: no object {key!r}") from None
+        self._mark_bucket_reachable()
+
+
 #: S3's cap on tags per object.
 MAX_OBJECT_TAGS = 10
 
@@ -586,6 +767,13 @@ def in_flight_uploads(store) -> BucketInFlightUploads:
     """The sibling mapping of in-flight multipart uploads:
     ``in_flight_uploads(s)[(key, upload_id)]``, and ``del`` aborts one."""
     return _leaf_of(store, fn="in_flight_uploads")._make_sibling("in_flight_uploads")
+
+
+def object_metadata(store) -> BucketObjectMetadata:
+    """The sibling store of user metadata (``x-amz-meta-*``): ``object_metadata(s)[key]``
+    is that object's metadata as a ``MutableMapping[str, str]``. **Writing it
+    copies the object onto itself**; read the class docstring first."""
+    return _leaf_of(store, fn="object_metadata")._make_sibling("object_metadata")
 
 
 def object_tags(store) -> BucketObjectTags:

@@ -34,6 +34,7 @@ from s3dol.capabilities import (
     BucketInFlightUploads,
     BucketInfo,
     BucketListedInfo,
+    BucketObjectMetadata,
     BucketObjectTags,
     BucketObjectVersions,
     BucketUrls,
@@ -65,6 +66,8 @@ class _FakeBackend:
     def __init__(self, data: Optional[dict] = None, *, bucket_exists: bool = True):
         self.data: dict = dict(data or {})
         self.uploads: dict = {}  # (key, upload_id) -> in-flight multipart upload row
+        self.last_copy: Optional[dict] = None  # what the last self-copy carried
+        self.metadata: dict = {}  # wire key -> user metadata
         self.tags: dict = {}  # wire key -> {tag: value}
         self.versions: dict = {}  # (key, version_id) -> ListObjectVersions row
         self.content_types: dict = {}  # key -> what the write sent (else the S3 default)
@@ -114,6 +117,7 @@ class _FakeBackend:
         """Store ``value`` and the Content-Type the real strategy would send."""
         self.data[key] = value
         self.tags.pop(key, None)  # an overwrite drops the tags, as on S3
+        self.metadata.pop(key, None)
         sent = resolve_content_type(getattr(writes, "content_type", None), key)
         if sent:
             self.content_types[key] = sent
@@ -184,6 +188,7 @@ class _FakeOps:
             "LastModified": datetime.now(timezone.utc),
             "ETag": '"fake"',
             "ContentType": self._backing.content_type_of(_id),
+            "Metadata": dict(self._backing.metadata.get(_id, {})),
         }
 
     def _op_head_bucket(self):
@@ -225,6 +230,7 @@ class _FakeOps:
         self._check_bucket("DeleteObject")
         self._backing.data.pop(_id, None)  # idempotent, like the wire
         self._backing.tags.pop(_id, None)
+        self._backing.metadata.pop(_id, None)
 
     def _op_bulk_delete(self, _ids):
         self._check_bucket("DeleteObjects")
@@ -232,6 +238,7 @@ class _FakeOps:
         for _id in _ids:
             self._backing.data.pop(_id, None)
             self._backing.tags.pop(_id, None)
+            self._backing.metadata.pop(_id, None)
             deleted.append(_id)  # absent keys report as Deleted, like S3
         return deleted, []
 
@@ -247,6 +254,15 @@ class _FakeOps:
             if key.startswith(base)
         ]
         yield {"Uploads": rows}
+
+    def _op_replace_metadata(
+        self, _id, metadata, carried, *, source_etag=None, source_version=None
+    ):
+        self._check_bucket("CopyObject")
+        if _id not in self._backing.data:
+            raise _client_error("NoSuchKey", 404, "CopyObject")
+        self._backing.last_copy = dict(carried=carried, etag=source_etag)
+        self._backing.metadata[_id] = dict(metadata)
 
     def _op_get_tags(self, _id):
         self._check_bucket("GetObjectTagging")
@@ -307,6 +323,7 @@ class _FakeOps:
             "in_flight_uploads": FakeBucketInFlightUploads,
             "object_versions": FakeBucketObjectVersions,
             "object_tags": FakeBucketObjectTags,
+            "object_metadata": FakeBucketObjectMetadata,
         }[kind]
         return sibling_class(
             **{**super()._sibling_kwargs(), **options}, backing=self._backing
@@ -446,6 +463,10 @@ class FakeBucketObjectVersions(_FakeOps, BucketObjectVersions):
 
 
 class FakeBucketObjectTags(_FakeOps, BucketObjectTags):
+    pass
+
+
+class FakeBucketObjectMetadata(_FakeOps, BucketObjectMetadata):
     pass
 
 

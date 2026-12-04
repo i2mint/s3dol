@@ -67,6 +67,8 @@ Interrupted large writes leave in-flight multipart uploads that S3 keeps billing
 
 `s3dol.object_tags(s)[key]` is that object's (latest version's) tags as a `MutableMapping[str, str]` (at most 10; a missing object raises `S3Error`, not `KeyError`, so `.get` cannot hide it), live against S3: each read is a `GetObjectTagging`, and since S3 replaces the whole set, each write is a read-modify-write (not atomic; `update` and `.replace(d)` do one for the batch, `.clear()` deletes them all).
 
+`s3dol.object_metadata(s)[key]` is the object's user metadata (`x-amz-meta-*`) as a `MutableMapping[str, str]`. Reading is a `HeadObject`. **Writing copies the object onto itself** (S3's only way to change metadata): a copy's cost, objects of at most 5 GiB, a new `LastModified` (and, on a versioned bucket, a new version: storage grows with each edit), ACLs reset to the bucket default; the storage class, encryption (not SSE-C), object lock and the standard headers are carried over, and the copy is conditional on what was read, so a concurrent change is an `S3Error`, not a lost update. Keys are lower-cased by S3, values ASCII.
+
 **Test without a cloud** — no network, no docker, no moto:
 
 ```python
