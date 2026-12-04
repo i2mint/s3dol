@@ -1,6 +1,6 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-04T20:13:37.705597Z
+timestamp,2026-12-04T20:13:44.682508Z
 commit_sha,1f77842c5444b5d6fc09c32e85fd1f786209404e
 commit_message,"Writes set Content-Type (guessed from the key by default) (#36)
 
@@ -12,18 +12,18 @@ Closes #35
 
 * Fix put_if_absent content-type test"
 python_version,3.10
-metrics.umpyre_stats.num_functions,34411
-metrics.umpyre_stats.num_classes,7188
-metrics.umpyre_stats.total_lines,923331
-metrics.umpyre_stats.empty_lines,97197
-metrics.umpyre_stats.comment_lines,31092
-metrics.umpyre_stats.docs_lines,53228
-metrics.umpyre_stats.function_lines,469861
-metrics.umpyre_stats.empty_lines_ratio,0.10526777504491888
-metrics.umpyre_stats.comment_lines_ratio,0.03367373130545817
-metrics.umpyre_stats.function_lines_ratio,0.5088760152101467
-metrics.umpyre_stats.mean_lines_per_function,13.654383772630844
-metrics.umpyre_stats.files_analyzed,2474
+metrics.umpyre_stats.num_functions,34164
+metrics.umpyre_stats.num_classes,7136
+metrics.umpyre_stats.total_lines,918143
+metrics.umpyre_stats.empty_lines,96249
+metrics.umpyre_stats.comment_lines,30801
+metrics.umpyre_stats.docs_lines,52403
+metrics.umpyre_stats.function_lines,466323
+metrics.umpyre_stats.empty_lines_ratio,0.1048300754893301
+metrics.umpyre_stats.comment_lines_ratio,0.03354706184112932
+metrics.umpyre_stats.function_lines_ratio,0.5078980071731746
+metrics.umpyre_stats.mean_lines_per_function,13.649543378995434
+metrics.umpyre_stats.files_analyzed,2463
 metrics.umpyre_stats.pypi_version,1.0.7
 metrics.workflow_status.last_run_status,success
 metrics.workflow_status.last_success_timestamp,2026-12-04T20:11:12Z
@@ -41,4 +41,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,5.336404800415039
+collection_duration_seconds,6.987377882003784

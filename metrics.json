@@ -1,5 +1,5 @@
 {
-  "collection_duration_seconds": 5.336404800415039,
+  "collection_duration_seconds": 6.987377882003784,
   "commit_message": "Writes set Content-Type (guessed from the key by default) (#36)\n\n* feat: writes set Content-Type, guessed from the key by default (content_type seam on every write strategy)\n\nCloses #35\n\n* Content-Type: no active or compressed-mislabelled guesses, put_if_absent follows the store, validate spec (review fixes)\n\n* Fix put_if_absent content-type test",
   "commit_sha": "1f77842c5444b5d6fc09c32e85fd1f786209404e",
   "metrics": {
@@ -11,19 +11,19 @@
       "statements_total": 0
     },
     "umpyre_stats": {
-      "comment_lines": 31092,
-      "comment_lines_ratio": 0.03367373130545817,
-      "docs_lines": 53228,
-      "empty_lines": 97197,
-      "empty_lines_ratio": 0.10526777504491888,
-      "files_analyzed": 2474,
-      "function_lines": 469861,
-      "function_lines_ratio": 0.5088760152101467,
-      "mean_lines_per_function": 13.654383772630844,
-      "num_classes": 7188,
-      "num_functions": 34411,
+      "comment_lines": 30801,
+      "comment_lines_ratio": 0.03354706184112932,
+      "docs_lines": 52403,
+      "empty_lines": 96249,
+      "empty_lines_ratio": 0.1048300754893301,
+      "files_analyzed": 2463,
+      "function_lines": 466323,
+      "function_lines_ratio": 0.5078980071731746,
+      "mean_lines_per_function": 13.649543378995434,
+      "num_classes": 7136,
+      "num_functions": 34164,
       "pypi_version": "1.0.7",
-      "total_lines": 923331
+      "total_lines": 918143
     },
     "wily": {
       "cyclomatic_avg": 0.0,
@@ -42,6 +42,6 @@
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-04T20:13:37.705597Z",
+  "timestamp": "2026-12-04T20:13:44.682508Z",
   "workflow_status": {}
 }
