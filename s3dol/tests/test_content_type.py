@@ -106,15 +106,13 @@ def test_a_typo_spec_is_refused():
         SimpleWrites(content_type="mp3")(_Client(), "b", "a.mp3", b"v")
 
 
-def test_a_stores_put_if_absent_follows_its_content_type(monkeypatch):
-    import s3dol.base as base
-    from s3dol.testing import mock_s3
+def test_a_stores_put_if_absent_follows_its_content_type():
+    from types import SimpleNamespace
 
-    seen = []
-    real = base.IfAbsentWrites
-    monkeypatch.setattr(
-        base, "IfAbsentWrites", lambda **kw: (seen.append(kw), real(**kw))[1]
-    )
-    store = mock_s3(writes=SimpleWrites(content_type="x/y"))
-    assert s3dol.put_if_absent(store, "a.mp3", b"v") is True
-    assert seen == [{"content_type": "x/y"}]
+    from s3dol.base import BucketStore
+
+    for spec, expect in [(None, None), ("x/y", "x/y"), ("guess", "audio/mpeg")]:
+        c = _Client()
+        me = SimpleNamespace(writes=SimpleWrites(content_type=spec), client=c, bucket="b")
+        BucketStore._op_write_if_absent(me, "a.mp3", b"v")
+        assert c.calls[0][1].get("ContentType") == expect
