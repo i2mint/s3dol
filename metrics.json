@@ -1,5 +1,5 @@
 {
-  "collection_duration_seconds": 8.945117950439453,
+  "collection_duration_seconds": 9.181063652038574,
   "commit_message": "ObjectHandle.write uses the store's write strategy (#39)\n\nCloses #38",
   "commit_sha": "7cc8f25f51531b0f9fe2a27a05e4e95348740543",
   "metrics": {
@@ -11,19 +11,19 @@
       "statements_total": 0
     },
     "umpyre_stats": {
-      "comment_lines": 31094,
-      "comment_lines_ratio": 0.033674620897888814,
-      "docs_lines": 53229,
-      "empty_lines": 97201,
-      "empty_lines_ratio": 0.10526811686806749,
-      "files_analyzed": 2474,
-      "function_lines": 469890,
-      "function_lines_ratio": 0.5088881331996197,
-      "mean_lines_per_function": 13.654432917792695,
-      "num_classes": 7188,
-      "num_functions": 34413,
+      "comment_lines": 30803,
+      "comment_lines_ratio": 0.03354796128855189,
+      "docs_lines": 52404,
+      "empty_lines": 96253,
+      "empty_lines_ratio": 0.10483043592854545,
+      "files_analyzed": 2463,
+      "function_lines": 466352,
+      "function_lines_ratio": 0.5079102309138315,
+      "mean_lines_per_function": 13.64959316279342,
+      "num_classes": 7136,
+      "num_functions": 34166,
       "pypi_version": "1.0.9",
-      "total_lines": 923366
+      "total_lines": 918178
     },
     "wily": {
       "cyclomatic_avg": 0.0,
@@ -42,6 +42,6 @@
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-04T20:42:15.864404Z",
+  "timestamp": "2026-12-04T20:42:17.826955Z",
   "workflow_status": {}
 }
