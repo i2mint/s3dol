@@ -1,10 +1,8 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-04T21:11:44.505768Z
-commit_sha,f90656feaadd17698f08f9b9d5092657e68ea065
-commit_message,"feat: bucket_config(store): bucket sub-resources as one table-driven mapping (#12 item 4)
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+timestamp,2026-12-04T21:11:54.640821Z
+commit_sha,ab254e5b56cc9319fce4bbc3b53e377394dd3e62
+commit_message,Merge f90656feaadd17698f08f9b9d5092657e68ea065 into 9eed08686b3d77c811b38944d24fb11d50fda3c0
 python_version,3.10
 metrics.umpyre_stats.num_functions,34521
 metrics.umpyre_stats.num_classes,7208
@@ -18,7 +16,7 @@ metrics.umpyre_stats.comment_lines_ratio,0.03364490226786997
 metrics.umpyre_stats.function_lines_ratio,0.5089284941724135
 metrics.umpyre_stats.mean_lines_per_function,13.630514759132122
 metrics.umpyre_stats.files_analyzed,2475
-metrics.umpyre_stats.pypi_version,1.0.13
+metrics.umpyre_stats.pypi_version,1.0.14
 metrics.workflow_status.last_run_status,success
 metrics.workflow_status.last_success_timestamp,2026-12-04T21:10:24Z
 metrics.workflow_status.recent_failure_count,0
@@ -38,4 +36,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,8.912128210067749
+collection_duration_seconds,9.220733404159546
