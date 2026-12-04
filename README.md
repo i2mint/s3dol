@@ -73,7 +73,7 @@ Interrupted large writes leave in-flight multipart uploads that S3 keeps billing
 
 `s3dol.object_annotations(s)[key]` is the object's annotations as a `MutableMapping[str, bytes]`: named payloads (1 byte to 1 MiB of **UTF-8 text** (encode binary, e.g. Base64), up to 1,000 per object) hanging off the object, so `ann = s3dol.object_annotations(s)['song.mp3']; ann['embedding'] = base64.b64encode(vec)`. The first S3 feature that is a nested store. **AWS only**, and it needs a botocore that has `PutObjectAnnotation` (1.44 does); anywhere else it raises `NotSupported` saying why. A missing annotation is a `KeyError`; a missing object is an `S3Error`.
 
-`s3dol.fs.to_fsspec(store)` is an `fsspec` filesystem over a store, which is how pandas, dask, pyarrow and zarr-v3 reach storage: `pd.read_csv(to_fsspec(s).open('reports/2026.csv'))`. Paths are the store's keys; `ls`, `info`, `cat_file` (ranged), `open('rb'/'wb')`, `pipe_file` and `rm` work, `mkdir` is a no-op (S3 has no directories), and there is no append. `s3dol.fs.from_fsspec(fs, root)` goes the other way (an `FSMap`). Needs the `fsspec` extra; `import s3dol` never imports it.
+`s3dol.fs.to_fsspec(store)` is an `fsspec` filesystem over a store, which is how pandas, dask, pyarrow and zarr-v3 reach storage: `pd.read_csv(to_fsspec(s).open('reports/2026.csv'))`. Paths are the store's keys; `ls`, `info`, `cat_file` (ranged), `open('rb'/'wb')`, `pipe_file` and `rm` work, `mkdir` is a no-op (S3 has no directories), there is no append, and `copy`/`mv` read then write (no server-side copy). `'xb'` is not supported. `s3dol.fs.from_fsspec(fs, root)` goes the other way (an `FSMap`). Needs the `fsspec` extra; `import s3dol` never imports it.
 
 **Test without a cloud** — no network, no docker, no moto:
 

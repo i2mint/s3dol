@@ -174,7 +174,7 @@ class _FakeOps:
         seen, prefixes, contents = set(), [], []
         for key in keys:
             rest = key[len(base) :]
-            if delimiter in rest.rstrip(delimiter):
+            if delimiter in rest:  # a folder marker ('d/') is a prefix too, as on S3
                 head = rest.split(delimiter, 1)[0] + delimiter
                 if head not in seen:
                     seen.add(head)
@@ -433,6 +433,8 @@ class FakeObjectHandle:
         if offset is None and length is None:
             return data
         start = offset or 0
+        if start < 0 or start >= len(data):  # S3: 416 for a range starting past the end
+            raise _client_error("InvalidRange", 416, "GetObject")
         return data[start : None if length is None else start + length]
 
     def stream(self, *, chunk_size=8 * 2**20):

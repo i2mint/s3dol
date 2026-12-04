@@ -143,3 +143,78 @@ def test_against_moto(monkeypatch):
         assert not fs.exists("out/y.bin")
         with pytest.raises(FileNotFoundError):
             fs.cat_file("missing")
+        assert fs.cat_file("a.txt", start=50) == b""  # InvalidRange (416) -> empty
+        fs.pipe_file("zero", b"")
+        assert fs.cat_file("zero", start=0, end=4) == b""
+        fs.copy("a.txt", "c2.txt")
+        assert store["c2.txt"] == b"hello world"
+        store["mk/"] = b""
+        store["mk/k"] = b"1"
+        assert sorted(fs.find("mk")) == ["mk/k"]
+        with pytest.raises(RuntimeError):
+            with fs.open("part", "wb") as f:
+                f.write(b"x")
+                raise RuntimeError
+        assert not fs.exists("part")
+
+
+def test_a_failed_write_uploads_nothing_and_a_transaction_commits_at_the_end():
+    store, fs = _fs()
+    with pytest.raises(RuntimeError):
+        with fs.open("partial.bin", "wb") as f:
+            f.write(b"half")
+            raise RuntimeError("boom")
+    assert "partial.bin" not in store
+    with fs.transaction:
+        with fs.open("t.bin", "wb") as f:
+            f.write(b"tx")
+        assert "t.bin" not in store
+    assert store["t.bin"] == b"tx"
+    with pytest.raises(RuntimeError):
+        with fs.transaction:
+            with fs.open("t2.bin", "wb") as f:
+                f.write(b"no")
+            raise RuntimeError("abort")
+    assert "t2.bin" not in store
+
+
+def test_ranges_past_the_end_are_empty_not_errors():
+    store, fs = _fs()
+    store["empty"] = b"x"  # replaced below by a real empty object
+    fs.pipe_file("empty", b"")
+    assert fs.cat_file("a.txt", start=50) == b""
+    assert fs.cat_file("a.txt", start=-100) == b"hello world"
+    assert fs.cat_file("empty", start=0, end=10) == b""
+
+
+def test_copy_move_rm_and_create_mode():
+    store, fs = _fs()
+    fs.copy("a.txt", "copy.txt")
+    assert store["copy.txt"] == b"hello world" and store["a.txt"] == b"hello world"
+    fs.mv("copy.txt", "moved.txt")
+    assert "copy.txt" not in store and store["moved.txt"] == b"hello world"
+    fs.rm("d", recursive=True)
+    assert not fs.exists("d")
+    with pytest.raises(FileNotFoundError):
+        fs.rm("nope")
+    with pytest.raises(FileExistsError):
+        fs.pipe_file("a.txt", b"x", mode="create")
+    fs.pipe_file("fresh.txt", b"x", mode="create")
+    with pytest.raises(TypeError):
+        fs.pipe_file("s.txt", "text")
+
+
+def test_folder_markers_are_directories_not_files_and_lists_are_stripped():
+    store = mock_s3(data={"d/": b"", "d/x": b"1", "k": b"2"})
+    fs = to_fsspec(store)
+    assert sorted(fs.ls("", detail=False)) == ["d", "k"]
+    assert sorted(fs.find("")) == ["d/x", "k"]
+    assert fs._strip_protocol(["/a/", "s3dol://b"]) == ["a", "b"]
+
+
+def test_the_filesystem_pickles():
+    import pickle
+
+    _, fs = _fs()
+    again = pickle.loads(pickle.dumps(fs))
+    assert again.cat_file("a.txt") == b"hello world"

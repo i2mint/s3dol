@@ -11,7 +11,9 @@ gives s3dol stores to all of them::
 Paths are keys of the store (its prefix is already applied; a leading ``/`` and an
 ``s3dol://`` protocol are ignored). The filesystem is as honest as S3 is: a
 "directory" exists while some key has its prefix, ``mkdir`` is a no-op, and there is
-no rename (``mv`` is copy + delete via fsspec's defaults).
+no server-side rename (``copy`` and ``mv`` read then write, so they move the bytes
+through this process). ``info``, ``exists`` and ``isdir`` cost a request each (a HEAD,
+plus a LIST for a directory): there is no directory cache.
 
 ``from_fsspec(fs, root)`` goes the other way: a ``MutableMapping[str, bytes]`` over
 any fsspec filesystem path (a thin wrapper of ``fsspec.FSMap``).
@@ -33,14 +35,16 @@ except ImportError as error:  # pragma: no cover - exercised only without fsspec
         "s3dol.fs needs fsspec: install the 'fsspec' extra of s3dol, or fsspec itself."
     ) from error
 
-from s3dol.capabilities import _leaf_of, handles
+from s3dol.capabilities import _leaf_of, handles, put_if_absent
 from s3dol.capabilities import info as _info_store
-from s3dol.errors import KeyNotValid, ObjectNotFound, translating_s3_errors
+from s3dol.errors import KeyNotValid, code_of, ObjectNotFound, translating_s3_errors
 
 PROTOCOL = "s3dol"
 
 
-def _strip(path: str) -> str:
+def _strip(path):
+    if isinstance(path, (list, tuple)):
+        return [_strip(p) for p in path]
     path = str(path)
     if path.startswith(f"{PROTOCOL}://"):
         path = path[len(f"{PROTOCOL}://") :]
@@ -55,16 +59,37 @@ class _ReadFile(AbstractBufferedFile):
 
 
 class _WriteFile(io.BytesIO):
-    """A write-only file: buffered in memory, one PutObject on ``close``."""
+    """A write-only file: buffered in memory, one PutObject on a clean ``close``.
 
-    def __init__(self, fs, path):
+    An exception inside ``with fs.open(...)`` discards the data instead of
+    uploading it; inside an fsspec transaction the upload waits for ``commit``.
+    """
+
+    def __init__(self, fs, path, *, autocommit=True):
         super().__init__()
-        self._fs, self._path = fs, path
+        self._fs, self._path, self._autocommit = fs, path, autocommit
+        self._discarded = False
+
+    def __exit__(self, exc_type, exc, tb):
+        if exc_type is not None:
+            self.discard()
+        return super().__exit__(exc_type, exc, tb)
 
     def close(self):
         if not self.closed:
-            self._fs.pipe_file(self._path, self.getvalue())
+            if self._autocommit and not self._discarded:
+                self._fs.pipe_file(self._path, self.getvalue())
+            self._kept = None if self._autocommit else self.getvalue()
         super().close()
+
+    def commit(self):
+        if self._kept is not None and not self._discarded:
+            self._fs.pipe_file(self._path, self._kept)
+        self._kept = None
+
+    def discard(self):
+        self._discarded = True
+        self._kept = None
 
 
 class S3dolFileSystem(AbstractFileSystem):
@@ -155,8 +180,10 @@ class S3dolFileSystem(AbstractFileSystem):
         handle = self._handles[path]
         if (start is not None and start < 0) or (end is not None and end < 0):
             size = self.info(path)["size"]
-            start = size + start if start is not None and start < 0 else start
-            end = size + end if end is not None and end < 0 else end
+            start = max(0, size + start) if start is not None and start < 0 else start
+            end = max(0, size + end) if end is not None and end < 0 else end
+        from botocore.exceptions import ClientError
+
         try:
             if start is None and end is None:
                 return handle.read()
@@ -168,14 +195,35 @@ class S3dolFileSystem(AbstractFileSystem):
             return handle.read(offset=offset, length=end - offset)
         except ObjectNotFound:
             raise FileNotFoundError(path) from None
+        except ClientError as error:
+            if code_of(error) == "InvalidRange":  # a range past the end: nothing left
+                return b""
+            raise
 
-    def _open(self, path, mode="rb", block_size=None, autocommit=True, **kwargs):
+    def _open(
+        self,
+        path,
+        mode="rb",
+        block_size=None,
+        autocommit=True,
+        cache_type="readahead",
+        cache_options=None,
+        **kwargs,
+    ):
         path = self._strip_protocol(path)
         if mode == "rb":
             size = self.info(path)["size"]  # FileNotFoundError if absent
-            return _ReadFile(self, path, mode="rb", block_size=block_size, size=size)
+            return _ReadFile(
+                self,
+                path,
+                mode="rb",
+                block_size=block_size,
+                size=size,
+                cache_type=cache_type,
+                cache_options=cache_options,
+            )
         if mode == "wb":
-            return _WriteFile(self, path)
+            return _WriteFile(self, path, autocommit=autocommit)
         raise NotImplementedError(
             f"s3dol.fs opens 'rb' and 'wb' only (S3 has no append or in-place edit); "
             f"got {mode!r}."
@@ -183,18 +231,32 @@ class S3dolFileSystem(AbstractFileSystem):
 
     # -- writing ----------------------------------------------------------- #
 
-    def pipe_file(self, path, value, **kwargs):
-        self._handles[self._strip_protocol(path)].write(bytes(value))
+    def pipe_file(self, path, value, mode="overwrite", **kwargs):
+        path = self._strip_protocol(path)
+        if isinstance(value, str):
+            raise TypeError("pipe_file takes bytes; encode the str first.")
+        if mode == "create":
+            if not put_if_absent(self.store, path, bytes(value)):
+                raise FileExistsError(path)
+            return
+        self._handles[path].write(bytes(value))
 
     def rm_file(self, path):
         path = self._strip_protocol(path)
-        try:
+        # fsspec's rm() calls this on directories too, after expand_path has already
+        # raised FileNotFoundError for a path that does not exist: a non-file is a no-op.
+        if self._file_info(path) is not None:
             self._handles[path].delete()
-        except ObjectNotFound:
-            raise FileNotFoundError(path) from None
 
-    def _rm(self, path):
-        self.rm_file(path)
+    def rm(self, path, recursive=False, maxdepth=None):
+        for p in [path] if isinstance(path, str) else path:
+            if not any(c in str(p) for c in "*?["):
+                self.info(p)  # FileNotFoundError for a path that does not exist
+        super().rm(path, recursive=recursive, maxdepth=maxdepth)
+
+    def cp_file(self, path1, path2, **kwargs):
+        """Copy by reading and writing (the bytes pass through this process)."""
+        self.pipe_file(path2, self.cat_file(path1))
 
     def mkdir(self, path, create_parents=True, **kwargs):
         """No-op: S3 has no directories, a prefix exists once a key has it."""
