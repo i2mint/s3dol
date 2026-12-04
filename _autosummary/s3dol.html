@@ -390,7 +390,7 @@ working via <code class="docutils literal notranslate"><span class="pre">s3dol.s
 <tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.Filepath" title="s3dol.Filepath"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Filepath</span></code></a>(path)</p></td>
 <td><p>The value <em>is the content of this file</em>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.ObjectHandle" title="s3dol.ObjectHandle"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ObjectHandle</span></code></a>(bucket, key, *[, connection])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.ObjectHandle" title="s3dol.ObjectHandle"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ObjectHandle</span></code></a>(bucket, key, *[, connection, ...])</p></td>
 <td><p>One object, key bound <strong>at construction</strong> — which is what makes it immune to the delegation trap (a key codec over the store cannot corrupt a key that was resolved before the handle existed; ADR-0011 D1, following <code class="docutils literal notranslate"><span class="pre">azuredol.BlobHandle</span></code>).</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.ObjectInfo" title="s3dol.ObjectInfo"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ObjectInfo</span></code></a>(key[, size, last_modified, etag, ...])</p></td>
@@ -832,7 +832,7 @@ store to re-raise this instead of silently overwriting the archived object.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="s3dol.ObjectHandle">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">s3dol.</span></span><span class="sig-name descname"><span class="pre">ObjectHandle</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bucket</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">connection</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/base.html#ObjectHandle"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.ObjectHandle" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">s3dol.</span></span><span class="sig-name descname"><span class="pre">ObjectHandle</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bucket</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">connection</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">writes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/base.html#ObjectHandle"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.ObjectHandle" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>One object, key bound <strong>at construction</strong> — which is what makes it
 immune to the delegation trap (a key codec over the store cannot corrupt a
@@ -917,6 +917,18 @@ SigV4’s 604800 s; warns when the signing credential expires sooner
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="s3dol.ObjectHandle.writes">
+<span class="sig-name descname"><span class="pre">writes</span></span><a class="headerlink" href="#s3dol.ObjectHandle.writes" title="Link to this definition">¶</a></dt>
+<dd><p>the store’s strategy when the handle
+comes from <code class="docutils literal notranslate"><span class="pre">handles(store)</span></code>, else the default.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>how <code class="docutils literal notranslate"><span class="pre">write</span></code> reaches the wire</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1720,6 +1732,7 @@ cheap path is the unwrapped branch) and returns a different type.</p></li>
 <li><a class="reference internal" href="#s3dol.ObjectHandle.stream"><code class="docutils literal notranslate"><span class="pre">ObjectHandle.stream()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.ObjectHandle.url"><code class="docutils literal notranslate"><span class="pre">ObjectHandle.url()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.ObjectHandle.write"><code class="docutils literal notranslate"><span class="pre">ObjectHandle.write()</span></code></a></li>
+<li><a class="reference internal" href="#s3dol.ObjectHandle.writes"><code class="docutils literal notranslate"><span class="pre">ObjectHandle.writes</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#s3dol.ObjectInfo"><code class="docutils literal notranslate"><span class="pre">ObjectInfo</span></code></a></li>
@@ -1803,7 +1816,7 @@ cheap path is the unwrapped branch) and returns a different type.</p></li>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=04eb31d1"></script>
+</div><script src="../_static/documentation_options.js?v=adab45b7"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

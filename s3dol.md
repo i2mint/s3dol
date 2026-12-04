@@ -1,4 +1,4 @@
-> built 2026-12-04 20:39 UTC from 48d4024 (master) · s3dol 1.0.8. Details: build_info.json
+> built 2026-12-04 20:42 UTC from 7cc8f25 (master) · s3dol 1.0.9. Details: build_info.json
 
 # index.html.md
 
@@ -201,7 +201,7 @@ correct-or-loud (D3b). A reflective conformance test enforces the rule (D5).
 | [`EndpointCollection`](_autosummary/s3dol.base.html.md#s3dol.base.EndpointCollection)([connection])                   | Bucket names at one endpoint.                                                                                                                                                                                                                 |
 | [`EndpointReader`](_autosummary/s3dol.base.html.md#s3dol.base.EndpointReader)([connection])                       |                                                                                                                                                                                                                                               |
 | [`EndpointStore`](_autosummary/s3dol.base.html.md#s3dol.base.EndpointStore)([connection])                        |                                                                                                                                                                                                                                               |
-| [`ObjectHandle`](_autosummary/s3dol.base.html.md#s3dol.base.ObjectHandle)(bucket, key, \*[, connection])        | One object, key bound **at construction** — which is what makes it immune to the delegation trap (a key codec over the store cannot corrupt a key that was resolved before the handle existed; ADR-0011 D1, following `azuredol.BlobHandle`). |
+| [`ObjectHandle`](_autosummary/s3dol.base.html.md#s3dol.base.ObjectHandle)(bucket, key, \*[, connection, ...])   | One object, key bound **at construction** — which is what makes it immune to the delegation trap (a key codec over the store cannot corrupt a key that was resolved before the handle existed; ADR-0011 D1, following `azuredol.BlobHandle`). |
 | [`ObjectInfo`](_autosummary/s3dol.base.html.md#s3dol.base.ObjectInfo)(key[, size, last_modified, etag, ...])  | Object metadata — from `HeadObject` or from a LIST row (which already carries size/mtime/etag/storage class that v0 threw away; ADR-0009).                                                                                                    |
 | [`S3Profiles`](_autosummary/s3dol.base.html.md#s3dol.base.S3Profiles)(\*[, bucket_kwargs, readonly])          | AWS **profile** names -> endpoint stores (the v0 `S3Dol`, renamed — its keys are verifiably profile names, never endpoints; ADR-0007 §1).                                                                                                     |
 
@@ -317,7 +317,7 @@ AWS agree — moto accepts longer keys; ADR-0006 §4).
 
 SigV4’s presigned-URL lifetime cap (botocore does not enforce it).
 
-### *class* s3dol.base.ObjectHandle(bucket, key, , connection=None)
+### *class* s3dol.base.ObjectHandle(bucket, key, , connection=None, writes=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -378,6 +378,14 @@ Write the object (same value domain as `store[k] = v`).
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### writes
+
+the store’s strategy when the handle
+comes from `handles(store)`, else the default.
+
+* **Type:**
+  how `write` reaches the wire
 
 ### *class* s3dol.base.ObjectInfo(key, size=None, last_modified=None, etag=None, content_type=None, storage_class=None, restore_status=None, version_id=None)
 
@@ -1352,7 +1360,7 @@ Everything here loads lazily (PEP 562): `import s3dol` does not import boto3.
 | [`EndpointReader`](_autosummary/s3dol.html.md#s3dol.EndpointReader)([connection])                       |                                                                                                                                                                                                                                               |
 | [`EndpointStore`](_autosummary/s3dol.html.md#s3dol.EndpointStore)([connection])                        |                                                                                                                                                                                                                                               |
 | [`Filepath`](_autosummary/s3dol.html.md#s3dol.Filepath)(path)                                     | The value *is the content of this file*.                                                                                                                                                                                                      |
-| [`ObjectHandle`](_autosummary/s3dol.html.md#s3dol.ObjectHandle)(bucket, key, \*[, connection])        | One object, key bound **at construction** — which is what makes it immune to the delegation trap (a key codec over the store cannot corrupt a key that was resolved before the handle existed; ADR-0011 D1, following `azuredol.BlobHandle`). |
+| [`ObjectHandle`](_autosummary/s3dol.html.md#s3dol.ObjectHandle)(bucket, key, \*[, connection, ...])   | One object, key bound **at construction** — which is what makes it immune to the delegation trap (a key codec over the store cannot corrupt a key that was resolved before the handle existed; ADR-0011 D1, following `azuredol.BlobHandle`). |
 | [`ObjectInfo`](_autosummary/s3dol.html.md#s3dol.ObjectInfo)(key[, size, last_modified, etag, ...])  | Object metadata — from `HeadObject` or from a LIST row (which already carries size/mtime/etag/storage class that v0 threw away; ADR-0009).                                                                                                    |
 | [`Preset`](_autosummary/s3dol.html.md#s3dol.Preset)(name, addressing_style[, ...])              | One provider's facts.                                                                                                                                                                                                                         |
 | [`ProfileCredentials`](_autosummary/s3dol.html.md#s3dol.ProfileCredentials)(profile)                        | Credentials from a named profile — *credentials only*; the profile's other config is not selected by this (that is what `profile=` on the connection is for).                                                                                 |
@@ -1653,7 +1661,7 @@ store to re-raise this instead of silently overwriting the archived object.
 
 Request restoration of the archived object (if a handle was bound).
 
-### *class* s3dol.ObjectHandle(bucket, key, , connection=None)
+### *class* s3dol.ObjectHandle(bucket, key, , connection=None, writes=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -1714,6 +1722,14 @@ Write the object (same value domain as `store[k] = v`).
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### writes
+
+the store’s strategy when the handle
+comes from `handles(store)`, else the default.
+
+* **Type:**
+  how `write` reaches the wire
 
 ### *class* s3dol.ObjectInfo(key, size=None, last_modified=None, etag=None, content_type=None, storage_class=None, restore_status=None, version_id=None)
 
@@ -2710,13 +2726,13 @@ an \`\`endpoint_is_fetchable\`\` capability”* (ADR-0008).
 
 ### Classes
 
-| [`FakeBucketHandles`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeBucketHandles)(\*args[, backing])               |                                                              |
-|-----------------------------------------------------------------------------------------------------|--------------------------------------------------------------|
-| [`FakeBucketInfo`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeBucketInfo)(\*args[, backing])                  |                                                              |
-| [`FakeBucketListedInfo`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeBucketListedInfo)(\*args[, backing])            |                                                              |
-| [`FakeBucketStore`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeBucketStore)(\*args[, backing])                 | The real `BucketStore` over a dict backend.                  |
-| [`FakeBucketUrls`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeBucketUrls)(\*args[, backing])                  |                                                              |
-| [`FakeObjectHandle`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeObjectHandle)(bucket, key, \*, backing[, anon]) | The fake's per-object escape hatch (mirrors `ObjectHandle`). |
+| [`FakeBucketHandles`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeBucketHandles)(\*args[, backing])              |                                                              |
+|----------------------------------------------------------------------------------------------------|--------------------------------------------------------------|
+| [`FakeBucketInfo`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeBucketInfo)(\*args[, backing])                 |                                                              |
+| [`FakeBucketListedInfo`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeBucketListedInfo)(\*args[, backing])           |                                                              |
+| [`FakeBucketStore`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeBucketStore)(\*args[, backing])                | The real `BucketStore` over a dict backend.                  |
+| [`FakeBucketUrls`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeBucketUrls)(\*args[, backing])                 |                                                              |
+| [`FakeObjectHandle`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeObjectHandle)(bucket, key, \*, backing[, ...]) | The fake's per-object escape hatch (mirrors `ObjectHandle`). |
 
 ### *class* s3dol.testing.FakeBucketHandles(\*args, backing=None, \*\*kwargs)
 
@@ -2740,7 +2756,7 @@ The real `BucketStore` over a dict backend.
 
 Bases: `_FakeOps`, [`BucketUrls`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketUrls)
 
-### *class* s3dol.testing.FakeObjectHandle(bucket, key, , backing, anon=False)
+### *class* s3dol.testing.FakeObjectHandle(bucket, key, , backing, anon=False, writes=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -3216,16 +3232,18 @@ idiom of ADR-0005 §5: `BucketStore(..., writes=transfer_writes(...))`).
 
 # About this build
 
-This documentation was built on **2026-12-04 20:39 UTC** from commit <a href="https://github.com/i2mint/s3dol/commit/48d40249c302468993059c5a4b723e798c62d97a"><code>48d4024</code></a> on branch <code>master</code>, for **s3dol 1.0.8** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-04 20:42 UTC** from commit <a href="https://github.com/i2mint/s3dol/commit/7cc8f25f51531b0f9fe2a27a05e4e95348740543"><code>7cc8f25</code></a> on branch <code>master</code>, for **s3dol 1.0.9** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (1.0.9) is behind the latest release on PyPI (1.0.10): `pip install s3dol` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                     |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/s3dol/commit/48d40249c302468993059c5a4b723e798c62d97a"><code>48d40249c302468993059c5a4b723e798c62d97a</code></a> |
+| Commit              | <a href="https://github.com/i2mint/s3dol/commit/7cc8f25f51531b0f9fe2a27a05e4e95348740543"><code>7cc8f25f51531b0f9fe2a27a05e4e95348740543</code></a> |
 | Branch              | <code>master</code>                                                                                                                                 |
 | Tags at this commit | none                                                                                                                                                |
 | Working tree        | clean                                                                                                                                               |
@@ -3236,9 +3254,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/s3dol</code>                                                                  |
-| Run          | <a href="https://github.com/i2mint/s3dol/actions/runs/47420629679">47420629679</a>         |
+| Run          | <a href="https://github.com/i2mint/s3dol/actions/runs/47421054645">47421054645</a>         |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>48d40249c302468993059c5a4b723e798c62d97a</code> (in the history of the built commit) |
+| Event commit | <code>7cc8f25f51531b0f9fe2a27a05e4e95348740543</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -3263,13 +3281,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/s3dol/1.0.8/">1.0.8</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/s3dol/1.0.10/">1.0.10</a>, newer than the documented version (1.0.9).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/s3dol && cd s3dol
-git checkout 48d40249c302468993059c5a4b723e798c62d97a
+git checkout 7cc8f25f51531b0f9fe2a27a05e4e95348740543
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

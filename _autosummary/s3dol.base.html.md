@@ -51,7 +51,7 @@ correct-or-loud (D3b). A reflective conformance test enforces the rule (D5).
 | [`EndpointCollection`](#s3dol.base.EndpointCollection)([connection])                   | Bucket names at one endpoint.                                                                                                                                                                                                                 |
 | [`EndpointReader`](#s3dol.base.EndpointReader)([connection])                       |                                                                                                                                                                                                                                               |
 | [`EndpointStore`](#s3dol.base.EndpointStore)([connection])                        |                                                                                                                                                                                                                                               |
-| [`ObjectHandle`](#s3dol.base.ObjectHandle)(bucket, key, \*[, connection])        | One object, key bound **at construction** — which is what makes it immune to the delegation trap (a key codec over the store cannot corrupt a key that was resolved before the handle existed; ADR-0011 D1, following `azuredol.BlobHandle`). |
+| [`ObjectHandle`](#s3dol.base.ObjectHandle)(bucket, key, \*[, connection, ...])   | One object, key bound **at construction** — which is what makes it immune to the delegation trap (a key codec over the store cannot corrupt a key that was resolved before the handle existed; ADR-0011 D1, following `azuredol.BlobHandle`). |
 | [`ObjectInfo`](#s3dol.base.ObjectInfo)(key[, size, last_modified, etag, ...])  | Object metadata — from `HeadObject` or from a LIST row (which already carries size/mtime/etag/storage class that v0 threw away; ADR-0009).                                                                                                    |
 | [`S3Profiles`](#s3dol.base.S3Profiles)(\*[, bucket_kwargs, readonly])          | AWS **profile** names -> endpoint stores (the v0 `S3Dol`, renamed — its keys are verifiably profile names, never endpoints; ADR-0007 §1).                                                                                                     |
 
@@ -167,7 +167,7 @@ AWS agree — moto accepts longer keys; ADR-0006 §4).
 
 SigV4’s presigned-URL lifetime cap (botocore does not enforce it).
 
-### *class* s3dol.base.ObjectHandle(bucket, key, , connection=None)
+### *class* s3dol.base.ObjectHandle(bucket, key, , connection=None, writes=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -228,6 +228,14 @@ Write the object (same value domain as `store[k] = v`).
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### writes
+
+the store’s strategy when the handle
+comes from `handles(store)`, else the default.
+
+* **Type:**
+  how `write` reaches the wire
 
 ### *class* s3dol.base.ObjectInfo(key, size=None, last_modified=None, etag=None, content_type=None, storage_class=None, restore_status=None, version_id=None)
 
