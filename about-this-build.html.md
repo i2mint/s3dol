@@ -2,7 +2,7 @@
 
 # About this build
 
-This documentation was built on **2026-12-04 21:24 UTC** from commit <a href="https://github.com/i2mint/s3dol/commit/e7150aa5af8c1a18ae9d44573363381c577a077c"><code>e7150aa</code></a> on branch <code>master</code>, for **s3dol 1.0.15** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-04 21:34 UTC** from commit <a href="https://github.com/i2mint/s3dol/commit/5b73bf72ba887749aa98d06d098dcf6c9970e2b1"><code>5b73bf7</code></a> on branch <code>master</code>, for **s3dol 1.0.16** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -11,7 +11,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                     |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/s3dol/commit/e7150aa5af8c1a18ae9d44573363381c577a077c"><code>e7150aa5af8c1a18ae9d44573363381c577a077c</code></a> |
+| Commit              | <a href="https://github.com/i2mint/s3dol/commit/5b73bf72ba887749aa98d06d098dcf6c9970e2b1"><code>5b73bf72ba887749aa98d06d098dcf6c9970e2b1</code></a> |
 | Branch              | <code>master</code>                                                                                                                                 |
 | Tags at this commit | none                                                                                                                                                |
 | Working tree        | clean                                                                                                                                               |
@@ -22,9 +22,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/s3dol</code>                                                                  |
-| Run          | <a href="https://github.com/i2mint/s3dol/actions/runs/47428052212">47428052212</a>         |
+| Run          | <a href="https://github.com/i2mint/s3dol/actions/runs/47429609346">47429609346</a>         |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>e7150aa5af8c1a18ae9d44573363381c577a077c</code> (in the history of the built commit) |
+| Event commit | <code>5b73bf72ba887749aa98d06d098dcf6c9970e2b1</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -49,13 +49,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/s3dol/1.0.15/">1.0.15</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/s3dol/1.0.16/">1.0.16</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/s3dol && cd s3dol
-git checkout e7150aa5af8c1a18ae9d44573363381c577a077c
+git checkout 5b73bf72ba887749aa98d06d098dcf6c9970e2b1
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

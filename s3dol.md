@@ -1,4 +1,4 @@
-> built 2026-12-04 21:24 UTC from e7150aa (master) · s3dol 1.0.15. Details: build_info.json
+> built 2026-12-04 21:34 UTC from 5b73bf7 (master) · s3dol 1.0.16. Details: build_info.json
 
 # index.html.md
 
@@ -77,6 +77,8 @@ Interrupted large writes leave in-flight multipart uploads that S3 keeps billing
 `s3dol.bucket_config(s)` is the bucket’s configuration as one `MutableMapping`: `cfg["lifecycle"]`, `["cors"]`, `["policy"]` (a dict here, JSON on the wire), `["encryption"]`, `["tagging"]`, `["versioning"]`, … fifteen sub-resources, from a table (`s3dol.subresources.S3_BUCKET_CONFIG`), values in boto’s own shapes. `cfg[name] = value` is the `Put`, `del` the `Delete` (`NotSupported` for ones S3 cannot remove, like versioning; on AWS, `del` of encryption or public-access-block means “back to the default”), a name that is not set is a `KeyError` and absent from `in` and iteration. These writes change the bucket, not an object: a bad policy can lock you out and a public one exposes data; nothing second-guesses them. Iterating makes one request per table row. The mapping layer (`SubresourceMapping`) takes any boto3 service’s Get/Put/Delete triples.
 
 `s3dol.object_annotations(s)[key]` is the object’s annotations as a `MutableMapping[str, bytes]`: named payloads (1 byte to 1 MiB of **UTF-8 text** (encode binary, e.g. Base64), up to 1,000 per object) hanging off the object, so `ann = s3dol.object_annotations(s)['song.mp3']; ann['embedding'] = base64.b64encode(vec)`. The first S3 feature that is a nested store. **AWS only**, and it needs a botocore that has `PutObjectAnnotation` (1.44 does); anywhere else it raises `NotSupported` saying why. A missing annotation is a `KeyError`; a missing object is an `S3Error`.
+
+`s3dol.fs.to_fsspec(store)` is an `fsspec` filesystem over a store, which is how pandas, dask, pyarrow and zarr-v3 reach storage: `pd.read_csv(to_fsspec(s).open('reports/2026.csv'))`. Paths are the store’s keys; `ls`, `info`, `cat_file` (ranged), `open('rb'/'wb')`, `pipe_file` and `rm` work, `mkdir` is a no-op (S3 has no directories), there is no append, and `copy`/`mv` read then write (no server-side copy). `'xb'` is not supported. `s3dol.fs.from_fsspec(fs, root)` goes the other way (an `FSMap`). Needs the `fsspec` extra; `import s3dol` never imports it.
 
 **Test without a cloud** — no network, no docker, no moto:
 
@@ -3925,7 +3927,7 @@ idiom of ADR-0005 §5: `BucketStore(..., writes=transfer_writes(...))`).
 
 # About this build
 
-This documentation was built on **2026-12-04 21:24 UTC** from commit <a href="https://github.com/i2mint/s3dol/commit/e7150aa5af8c1a18ae9d44573363381c577a077c"><code>e7150aa</code></a> on branch <code>master</code>, for **s3dol 1.0.15** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-04 21:34 UTC** from commit <a href="https://github.com/i2mint/s3dol/commit/5b73bf72ba887749aa98d06d098dcf6c9970e2b1"><code>5b73bf7</code></a> on branch <code>master</code>, for **s3dol 1.0.16** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -3934,7 +3936,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                     |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/s3dol/commit/e7150aa5af8c1a18ae9d44573363381c577a077c"><code>e7150aa5af8c1a18ae9d44573363381c577a077c</code></a> |
+| Commit              | <a href="https://github.com/i2mint/s3dol/commit/5b73bf72ba887749aa98d06d098dcf6c9970e2b1"><code>5b73bf72ba887749aa98d06d098dcf6c9970e2b1</code></a> |
 | Branch              | <code>master</code>                                                                                                                                 |
 | Tags at this commit | none                                                                                                                                                |
 | Working tree        | clean                                                                                                                                               |
@@ -3945,9 +3947,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/s3dol</code>                                                                  |
-| Run          | <a href="https://github.com/i2mint/s3dol/actions/runs/47428052212">47428052212</a>         |
+| Run          | <a href="https://github.com/i2mint/s3dol/actions/runs/47429609346">47429609346</a>         |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>e7150aa5af8c1a18ae9d44573363381c577a077c</code> (in the history of the built commit) |
+| Event commit | <code>5b73bf72ba887749aa98d06d098dcf6c9970e2b1</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -3972,13 +3974,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/s3dol/1.0.15/">1.0.15</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/s3dol/1.0.16/">1.0.16</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/s3dol && cd s3dol
-git checkout e7150aa5af8c1a18ae9d44573363381c577a077c
+git checkout 5b73bf72ba887749aa98d06d098dcf6c9970e2b1
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
