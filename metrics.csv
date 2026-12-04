@@ -1,28 +1,28 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-04T21:18:11.897149Z
+timestamp,2026-12-04T21:18:25.824971Z
 commit_sha,c9e4a8fdc5e1bf4597c327355f5a0675324f33ce
 commit_message,"feat: object_annotations(store)[key]: per-object annotations as a MutableMapping[str, bytes] (#12 item 5)
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 python_version,3.10
-metrics.umpyre_stats.num_functions,34304
-metrics.umpyre_stats.num_classes,7160
-metrics.umpyre_stats.total_lines,919646
-metrics.umpyre_stats.empty_lines,96496
-metrics.umpyre_stats.comment_lines,30820
-metrics.umpyre_stats.docs_lines,52582
-metrics.umpyre_stats.function_lines,467190
-metrics.umpyre_stats.empty_lines_ratio,0.10492733073378235
-metrics.umpyre_stats.comment_lines_ratio,0.03351289517923201
-metrics.umpyre_stats.function_lines_ratio,0.5080106910702596
-metrics.umpyre_stats.mean_lines_per_function,13.619111473880597
-metrics.umpyre_stats.files_analyzed,2464
+metrics.umpyre_stats.num_functions,34551
+metrics.umpyre_stats.num_classes,7212
+metrics.umpyre_stats.total_lines,924834
+metrics.umpyre_stats.empty_lines,97444
+metrics.umpyre_stats.comment_lines,31111
+metrics.umpyre_stats.docs_lines,53407
+metrics.umpyre_stats.function_lines,470728
+metrics.umpyre_stats.empty_lines_ratio,0.10536377339068416
+metrics.umpyre_stats.comment_lines_ratio,0.03363955044905356
+metrics.umpyre_stats.function_lines_ratio,0.5089864775732726
+metrics.umpyre_stats.mean_lines_per_function,13.624149807530896
+metrics.umpyre_stats.files_analyzed,2475
 metrics.umpyre_stats.pypi_version,1.0.14
 metrics.workflow_status.last_run_status,success
-metrics.workflow_status.last_success_timestamp,2026-12-04T21:17:32Z
+metrics.workflow_status.last_success_timestamp,2026-12-04T21:18:12Z
 metrics.workflow_status.recent_failure_count,0
-metrics.workflow_status.run_url,https://github.com/i2mint/s3dol/actions/runs/47427080702
+metrics.workflow_status.run_url,https://github.com/i2mint/s3dol/actions/runs/47427150428
 metrics.workflow_status.total_runs_analyzed,10
 metrics.wily.cyclomatic_avg,0.0
 metrics.wily.maintainability_index,0.0
@@ -38,4 +38,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,6.242385387420654
+collection_duration_seconds,7.639031410217285
