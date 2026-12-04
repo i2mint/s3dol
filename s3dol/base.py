@@ -713,11 +713,19 @@ class ObjectHandle:
     download-to-disk, metadata and presigned URLs live."""
 
     def __init__(
-        self, bucket: str, key: str, *, connection: Optional[S3Connection] = None
+        self,
+        bucket: str,
+        key: str,
+        *,
+        connection: Optional[S3Connection] = None,
+        writes: Optional[WriteStrategy] = None,
     ):
         self.bucket = bucket
         self.key = key  # the ABSOLUTE (wire) key
         self.connection = connection if connection is not None else S3Connection()
+        #: how ``write`` reaches the wire: the store's strategy when the handle
+        #: comes from ``handles(store)``, else the default.
+        self.writes = writes if writes is not None else DEFAULT_WRITES
 
     @property
     def client(self):
@@ -774,7 +782,7 @@ class ObjectHandle:
         """Write the object (same value domain as ``store[k] = v``)."""
         if self.connection.anon:
             raise CredentialsError("Anonymous credentials cannot sign writes.")
-        DEFAULT_WRITES(self.client, self.bucket, self.key, value)
+        self.writes(self.client, self.bucket, self.key, value)
 
     @translate_s3_errors(operation="DeleteObject")
     def delete(self) -> None:

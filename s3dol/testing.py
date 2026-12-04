@@ -226,11 +226,14 @@ class _FakeOps:
 class FakeObjectHandle:
     """The fake's per-object escape hatch (mirrors ``ObjectHandle``)."""
 
-    def __init__(self, bucket: str, key: str, *, backing: _FakeBackend, anon=False):
+    def __init__(
+        self, bucket: str, key: str, *, backing: _FakeBackend, anon=False, writes=None
+    ):
         self.bucket = bucket
         self.key = key
         self._backing = backing
         self._anon = anon
+        self.writes = writes if writes is not None else DEFAULT_WRITES
 
     def __repr__(self):
         return f"{type(self).__name__}({self.bucket!r}, {self.key!r})"
@@ -264,10 +267,10 @@ class FakeObjectHandle:
         if isinstance(value, str):
             reject_str_value(value)
         if is_bytes_like(value):
-            self._backing.record_write(self.key, bytes(value), DEFAULT_WRITES)
+            self._backing.record_write(self.key, bytes(value), self.writes)
         else:
             with as_fileobj(value) as fileobj:
-                self._backing.record_write(self.key, fileobj.read(), DEFAULT_WRITES)
+                self._backing.record_write(self.key, fileobj.read(), self.writes)
 
     def delete(self) -> None:
         self._backing.data.pop(self.key, None)
@@ -306,6 +309,7 @@ class FakeBucketHandles(_FakeOps, BucketHandles):
             self._id_of_key(k),
             backing=self._backing,
             anon=self.connection.anon,
+            writes=self.writes,
         )
 
 
