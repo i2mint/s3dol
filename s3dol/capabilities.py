@@ -37,7 +37,7 @@ any wrapper depth"; only the sibling stores may claim that.
 
 from __future__ import annotations
 
-from collections.abc import ItemsView, ValuesView
+from collections.abc import ItemsView, MutableMapping, ValuesView
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Iterable, Iterator, Optional
@@ -59,6 +59,7 @@ from s3dol.errors import (
     CredentialsError,
     NotSupported,
     ObjectNotFound,
+    S3Error,
     S3PartialFailure,
     code_of,
     is_precondition_failed,
@@ -286,6 +287,131 @@ class BucketInFlightUploads(_PairKeyedListing):
         self._delete(k, "AbortMultipartUpload", self._op_abort_upload)
 
 
+#: S3's cap on tags per object.
+MAX_OBJECT_TAGS = 10
+
+
+class ObjectTags(MutableMapping):
+    """One object's tags as a ``MutableMapping[str, str]``, live against S3.
+
+    Every read is a ``GetObjectTagging``. S3 only replaces the whole tag set, so
+    each write is a read-modify-write (``GetObjectTagging`` then
+    ``PutObjectTagging``): **not atomic**, a concurrent writer's tag can be lost.
+    ``update`` and ``replace`` do one read-modify-write for the whole batch, and
+    ``clear`` one ``DeleteObjectTagging``. At most ``MAX_OBJECT_TAGS`` (10) tags,
+    keys up to 128 and values up to 256 characters, none starting with ``aws:``.
+    Tags are those of the object's **latest version**.
+
+    An object that does not exist raises ``S3Error`` (not ``KeyError``), so
+    ``t.get(k)`` and ``t.pop(k, None)`` cannot mistake a missing object for a
+    missing tag.
+    """
+
+    def __init__(self, owner: "BucketObjectTags", key: str):
+        self._owner = owner
+        self._key = key
+        self._id = owner._id_of_key(key)
+
+    def __repr__(self):
+        return f"{type(self).__name__}({self._key!r})"
+
+    def _load(self) -> dict:
+        return self._owner._get_tags(self._id, self._key)
+
+    def _check(self, tags: dict) -> dict:
+        if len(tags) > MAX_OBJECT_TAGS:
+            raise ConfigurationError(
+                f"An S3 object takes at most {MAX_OBJECT_TAGS} tags; got {len(tags)}."
+            )
+        for k, v in tags.items():
+            if not (isinstance(k, str) and isinstance(v, str)):
+                raise TypeError(f"Tags are str -> str; got {k!r}: {v!r}.")
+            if not (1 <= len(k) <= 128 and len(v) <= 256) or k.lower().startswith(
+                "aws:"
+            ):
+                raise ConfigurationError(
+                    f"Invalid tag {k!r}: keys are 1-128 characters and may not start "
+                    f"with 'aws:'; values are at most 256 characters."
+                )
+        return tags
+
+    def __getitem__(self, k):
+        return self._load()[k]
+
+    def __iter__(self):
+        return iter(self._load())
+
+    def __len__(self):
+        return len(self._load())
+
+    def __contains__(self, k):
+        return k in self._load()
+
+    def __setitem__(self, k, v):
+        self.update({k: v})
+
+    def __delitem__(self, k):
+        tags = self._load()
+        del tags[k]
+        self.replace(tags)
+
+    def update(self, *args, **kwargs):
+        tags = self._load()
+        before = dict(tags)
+        tags.update(*args, **kwargs)
+        if tags != before:
+            self.replace(tags)
+
+    def replace(self, tags) -> None:
+        """Make the object's tags exactly ``tags`` (one ``PutObjectTagging``)."""
+        self._owner._put_tags(self._id, self._check(dict(tags)))
+
+    def clear(self) -> None:
+        self._owner._put_tags(self._id, {})
+
+
+class BucketObjectTags(BucketCollection, KvReader):
+    """``key -> ObjectTags``: the object's tags as a mutable mapping.
+
+    Zero requests until the tags are read (the key is bound when you index).
+    Needs a provider with object tagging (``Capabilities.object_tagging``).
+    """
+
+    def __getitem__(self, k) -> ObjectTags:
+        return ObjectTags(self, k)
+
+    def _require_tagging(self, operation: str) -> None:
+        row = self._resolution().preset
+        if row is not None and not row.capabilities.object_tagging:
+            raise NotSupported(
+                f"{operation}: this provider has no object tagging (preset {row.name!r})."
+            )
+
+    def _get_tags(self, _id: str, key: str) -> dict:
+        self._require_tagging("GetObjectTagging")
+        # No ``key=``: ``s3:GetObjectTagging`` is its own permission, and
+        # deny_means_absent must not make an existing object look missing.
+        try:
+            with translating_s3_errors(self, operation="GetObjectTagging"):
+                tags = self._op_get_tags(_id)
+        except ObjectNotFound:
+            # not a KeyError: the Mapping defaults (get, pop) would swallow it
+            raise S3Error(f"GetObjectTagging: no object {key!r}") from None
+        self._mark_bucket_reachable()
+        return tags
+
+    def _put_tags(self, _id: str, tags: dict) -> None:
+        self._refuse_anonymous_write("PutObjectTagging")
+        self._require_tagging("PutObjectTagging")
+        # no ``key=``: a refused write must not read as an absent key (deny_means_absent)
+        with translating_s3_errors(self, operation="PutObjectTagging"):
+            if tags:
+                self._op_put_tags(_id, tags)
+            else:
+                self._op_delete_tags(_id)
+        self._mark_bucket_reachable()
+
+
 @dataclass(frozen=True)
 class ObjectVersion:
     """One version of an object, or a delete marker (``is_delete_marker``)."""
@@ -460,6 +586,12 @@ def in_flight_uploads(store) -> BucketInFlightUploads:
     """The sibling mapping of in-flight multipart uploads:
     ``in_flight_uploads(s)[(key, upload_id)]``, and ``del`` aborts one."""
     return _leaf_of(store, fn="in_flight_uploads")._make_sibling("in_flight_uploads")
+
+
+def object_tags(store) -> BucketObjectTags:
+    """The sibling store of object tags: ``object_tags(s)[key]`` is that object's
+    tags as a ``MutableMapping[str, str]``."""
+    return _leaf_of(store, fn="object_tags")._make_sibling("object_tags")
 
 
 def object_versions(store, *, permanent_delete: bool = False) -> BucketObjectVersions:
