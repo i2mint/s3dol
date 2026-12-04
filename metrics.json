@@ -1,7 +1,7 @@
 {
-  "collection_duration_seconds": 8.300918817520142,
-  "commit_message": "Fix put_if_absent content-type test",
-  "commit_sha": "0f139c4a5194ab4db14926ce5612352f49b98fff",
+  "collection_duration_seconds": 7.047039985656738,
+  "commit_message": "Merge 0f139c4a5194ab4db14926ce5612352f49b98fff into 332d4851e654f4fd569af8afcb56ab5b10c70798",
+  "commit_sha": "c00801bb72f93312e35a09acc326795decce6189",
   "metrics": {
     "coverage": {
       "branch_coverage": 0.0,
@@ -42,6 +42,6 @@
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-04T20:10:57.233136Z",
+  "timestamp": "2026-12-04T20:11:02.267612Z",
   "workflow_status": {}
 }
