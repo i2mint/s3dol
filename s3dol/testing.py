@@ -171,15 +171,24 @@ class _FakeOps:
             ]
             yield {"Contents": contents}
             return
-        seen, prefixes = set(), []
+        seen, prefixes, contents = set(), [], []
         for key in keys:
             rest = key[len(base) :]
-            if delimiter in rest.rstrip(delimiter):
+            if delimiter in rest:  # a folder marker ('d/') is a prefix too, as on S3
                 head = rest.split(delimiter, 1)[0] + delimiter
                 if head not in seen:
                     seen.add(head)
                     prefixes.append({"Prefix": f"{base}{head}"})
-        yield {"CommonPrefixes": prefixes}
+            else:  # a key at this level: S3 lists it in Contents beside the prefixes
+                contents.append(
+                    {
+                        "Key": key,
+                        "Size": len(self._backing.data[key]),
+                        "LastModified": datetime.now(timezone.utc),
+                        "ETag": '"fake"',
+                    }
+                )
+        yield {"CommonPrefixes": prefixes, "Contents": contents}
 
     def _op_head_object(self, _id):
         self._check_bucket("HeadObject")
@@ -424,6 +433,8 @@ class FakeObjectHandle:
         if offset is None and length is None:
             return data
         start = offset or 0
+        if start < 0 or start >= len(data):  # S3: 416 for a range starting past the end
+            raise _client_error("InvalidRange", 416, "GetObject")
         return data[start : None if length is None else start + length]
 
     def stream(self, *, chunk_size=8 * 2**20):

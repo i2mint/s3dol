@@ -58,6 +58,7 @@ test = [
     # `requests` but NOT urllib (which would leave the machine). Declared
     # explicitly rather than relied on transitively via moto[s3].
     "requests",
+    "fsspec>=2023.1",
 ]
 dev = [
     "pytest>=7.0",
@@ -65,6 +66,10 @@ dev = [
     "ruff>=0.1.0",
     "moto[s3]>=5.0",
     "requests",
+    "fsspec>=2023.1",
+]
+fsspec = [
+    "fsspec>=2023.1",
 ]
 docs = [
     "sphinx>=6.0",
