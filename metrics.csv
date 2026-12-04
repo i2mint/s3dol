@@ -1,26 +1,28 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-04T21:35:04.736028Z
-commit_sha,4aade1e2032a278577a482ff228f3fe0731d9b58
-commit_message,Merge ef421ce8718ae4004a81473ef4111a1690fcfac8 into 5b73bf72ba887749aa98d06d098dcf6c9970e2b1
+timestamp,2026-12-04T21:35:17.470088Z
+commit_sha,ef421ce8718ae4004a81473ef4111a1690fcfac8
+commit_message,"feat: s3dol.aio: an awaitable view of any store, with bounded concurrent bulk calls (#12 item 8)
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 python_version,3.10
-metrics.umpyre_stats.num_functions,35610
-metrics.umpyre_stats.num_classes,7327
-metrics.umpyre_stats.total_lines,946478
-metrics.umpyre_stats.empty_lines,100573
-metrics.umpyre_stats.comment_lines,31976
-metrics.umpyre_stats.docs_lines,56964
-metrics.umpyre_stats.function_lines,486241
-metrics.umpyre_stats.empty_lines_ratio,0.10626026172821766
-metrics.umpyre_stats.comment_lines_ratio,0.0337841978366111
-metrics.umpyre_stats.function_lines_ratio,0.5137372448171009
-metrics.umpyre_stats.mean_lines_per_function,13.65461948890761
-metrics.umpyre_stats.files_analyzed,2527
+metrics.umpyre_stats.num_functions,35363
+metrics.umpyre_stats.num_classes,7275
+metrics.umpyre_stats.total_lines,941290
+metrics.umpyre_stats.empty_lines,99625
+metrics.umpyre_stats.comment_lines,31685
+metrics.umpyre_stats.docs_lines,56139
+metrics.umpyre_stats.function_lines,482703
+metrics.umpyre_stats.empty_lines_ratio,0.10583879569526926
+metrics.umpyre_stats.comment_lines_ratio,0.033661252111464056
+metrics.umpyre_stats.function_lines_ratio,0.5128100797841261
+metrics.umpyre_stats.mean_lines_per_function,13.649944857619547
+metrics.umpyre_stats.files_analyzed,2516
 metrics.umpyre_stats.pypi_version,1.0.16
 metrics.workflow_status.last_run_status,success
-metrics.workflow_status.last_success_timestamp,2026-12-04T21:33:20Z
+metrics.workflow_status.last_success_timestamp,2026-12-04T21:35:12Z
 metrics.workflow_status.recent_failure_count,4
-metrics.workflow_status.run_url,https://github.com/i2mint/s3dol/actions/runs/47429623728
+metrics.workflow_status.run_url,https://github.com/i2mint/s3dol/actions/runs/47429960023
 metrics.workflow_status.total_runs_analyzed,10
 metrics.wily.cyclomatic_avg,0.0
 metrics.wily.maintainability_index,0.0
@@ -36,4 +38,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,6.410359621047974
+collection_duration_seconds,7.874572992324829
