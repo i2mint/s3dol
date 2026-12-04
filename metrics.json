@@ -1,7 +1,7 @@
 {
-  "collection_duration_seconds": 10.27402138710022,
-  "commit_message": "Merge b54d473a140926cd40103e953e3d255657520a2e into d481088183ab79f33cd34363aa5441ef54f7870f",
-  "commit_sha": "9d71cc4f8638f0aa6e1df32207abe70d029b1ba1",
+  "collection_duration_seconds": 5.987024545669556,
+  "commit_message": "s3dol.aio: an awaitable view of any store (#12, item 8) (#47)\n\n* feat: s3dol.aio: an awaitable view of any store, with bounded concurrent bulk calls (#12 item 8)\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\n\n* s3dol.aio review fixes: a dedicated pool caps calls across loops, bounded bulk workers, validated bulk writes, listing closed on break, honest run seam\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+  "commit_sha": "67c0520f9be186d83fd85fbdcc46fd12d7f79334",
   "metrics": {
     "coverage": {
       "branch_coverage": 0.0,
@@ -34,14 +34,14 @@
     },
     "workflow_status": {
       "last_run_status": "success",
-      "last_success_timestamp": "2026-12-04T21:35:12Z",
-      "recent_failure_count": 2,
-      "run_url": "https://github.com/i2mint/s3dol/actions/runs/47429960023",
+      "last_success_timestamp": "2026-12-04T21:37:41Z",
+      "recent_failure_count": 0,
+      "run_url": "https://github.com/i2mint/s3dol/actions/runs/47430194637",
       "total_runs_analyzed": 10
     }
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-04T21:37:34.241519Z",
+  "timestamp": "2026-12-04T21:39:10.156469Z",
   "workflow_status": {}
 }
