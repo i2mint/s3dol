@@ -8,6 +8,7 @@ s3dol.writes
 
    .. autosummary::
    
+      ContentTypeSpec
       DEFAULT_MULTIPART_THRESHOLD
    
    .. rubric:: Functions
@@ -15,6 +16,7 @@ s3dol.writes
    .. autosummary::
    
       put_if_absent_writes
+      resolve_content_type
       simple_writes
       transfer_writes
    

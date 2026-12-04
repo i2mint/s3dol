@@ -269,6 +269,11 @@
 <span class="sd">caller directly (they are not ``ClientError``s and the error seam does not —</span>
 <span class="sd">and must not — convert them to ``KeyError``).</span>
 
+<span class="sd">Every strategy takes ``content_type``: ``"guess"`` (the default: from the key's</span>
+<span class="sd">extension, so ``k.mp3`` lands as ``audio/mpeg``; browser-active types such as</span>
+<span class="sd">html/svg are never guessed), ``None`` (send none, as before</span>
+<span class="sd">1.1), a fixed MIME string, or a ``callable(key)``.</span>
+
 <span class="sd">&gt;&gt;&gt; strategy = transfer_writes(multipart_threshold=16 * 2**20)</span>
 <span class="sd">&gt;&gt;&gt; import pickle; pickle.loads(pickle.dumps(strategy)) == strategy</span>
 <span class="sd">True</span>
@@ -276,8 +281,9 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">mimetypes</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Protocol</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Protocol</span><span class="p">,</span> <span class="n">Union</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">s3dol.values</span><span class="w"> </span><span class="kn">import</span> <span class="n">as_fileobj</span><span class="p">,</span> <span class="n">is_bytes_like</span><span class="p">,</span> <span class="n">reject_str_value</span>
 
@@ -287,6 +293,78 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">WriteStrategy</span><span class="p">(</span><span class="n">Protocol</span><span class="p">):</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">client</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">bucket</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span></div>
 
+
+
+<span class="c1">#: ``content_type`` spec: ``"guess"`` (from the key's extension), ``None`` (send</span>
+<span class="c1">#: nothing: S3 stores ``binary/octet-stream``), a fixed MIME string, or a</span>
+<span class="c1">#: ``callable(key) -&gt; str | None`` (module-level, so the store still pickles).</span>
+<span class="n">ContentTypeSpec</span> <span class="o">=</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="kc">None</span><span class="p">]]]</span>
+
+<span class="n">GUESS</span> <span class="o">=</span> <span class="s2">"guess"</span>
+
+
+<div class="viewcode-block" id="resolve_content_type">
+<a class="viewcode-back" href="../../_autosummary/s3dol.writes.html#s3dol.resolve_content_type">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">resolve_content_type</span><span class="p">(</span><span class="n">spec</span><span class="p">:</span> <span class="n">ContentTypeSpec</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="kc">None</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""The ``Content-Type`` to send for ``key``, or ``None`` to send none.</span>
+
+<span class="sd">    &gt;&gt;&gt; resolve_content_type("guess", "a/b.mp3")</span>
+<span class="sd">    'audio/mpeg'</span>
+<span class="sd">    &gt;&gt;&gt; resolve_content_type("guess", "no_extension") is None</span>
+<span class="sd">    True</span>
+<span class="sd">    &gt;&gt;&gt; resolve_content_type("guess", "a.json.gz")</span>
+<span class="sd">    'application/gzip'</span>
+<span class="sd">    &gt;&gt;&gt; resolve_content_type("guess", "page.html") is None</span>
+<span class="sd">    True</span>
+<span class="sd">    &gt;&gt;&gt; resolve_content_type(None, "a.mp3") is None</span>
+<span class="sd">    True</span>
+<span class="sd">    &gt;&gt;&gt; resolve_content_type("text/csv", "a.mp3")</span>
+<span class="sd">    'text/csv'</span>
+<span class="sd">    &gt;&gt;&gt; resolve_content_type(lambda k: "x/" + k, "a")</span>
+<span class="sd">    'x/a'</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">spec</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="nb">callable</span><span class="p">(</span><span class="n">spec</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">spec</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">spec</span> <span class="o">==</span> <span class="n">GUESS</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">_guess</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+    <span class="k">if</span> <span class="s2">"/"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">spec</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"content_type must be 'guess', None, a MIME type like 'audio/mpeg', "</span>
+            <span class="sa">f</span><span class="s2">"or a callable(key); got </span><span class="si">{</span><span class="n">spec</span><span class="si">!r}</span><span class="s2">."</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">spec</span></div>
+
+
+
+<span class="c1">#: Types a browser renders *actively* (script can run). Never guessed: an</span>
+<span class="c1">#: uploaded ``x.html`` or ``x.svg`` must still download, not render inline, from</span>
+<span class="c1">#: a public bucket or presigned URL. Set them explicitly with a fixed or callable</span>
+<span class="c1">#: ``content_type`` if you mean it.</span>
+<span class="n">_ACTIVE_TYPES</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
+    <span class="p">{</span>
+        <span class="s2">"text/html"</span><span class="p">,</span>
+        <span class="s2">"application/xhtml+xml"</span><span class="p">,</span>
+        <span class="s2">"image/svg+xml"</span><span class="p">,</span>
+        <span class="s2">"text/javascript"</span><span class="p">,</span>
+        <span class="s2">"application/javascript"</span><span class="p">,</span>
+        <span class="s2">"text/xml"</span><span class="p">,</span>
+        <span class="s2">"application/xml"</span><span class="p">,</span>
+    <span class="p">}</span>
+<span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_guess</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="kc">None</span><span class="p">]:</span>
+    <span class="n">mime</span><span class="p">,</span> <span class="n">encoding</span> <span class="o">=</span> <span class="n">mimetypes</span><span class="o">.</span><span class="n">guess_type</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">encoding</span><span class="p">:</span>  <span class="c1"># ``a.json.gz``: the type describes the inside, not these bytes</span>
+        <span class="k">return</span> <span class="s2">"application/gzip"</span> <span class="k">if</span> <span class="n">encoding</span> <span class="o">==</span> <span class="s2">"gzip"</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">mime</span> <span class="ow">in</span> <span class="n">_ACTIVE_TYPES</span> <span class="k">else</span> <span class="n">mime</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_put_args</span><span class="p">(</span><span class="n">spec</span><span class="p">:</span> <span class="n">ContentTypeSpec</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="n">content_type</span> <span class="o">=</span> <span class="n">resolve_content_type</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"ContentType"</span><span class="p">:</span> <span class="n">content_type</span><span class="p">}</span> <span class="k">if</span> <span class="n">content_type</span> <span class="k">else</span> <span class="p">{}</span>
 
 
 <span class="c1">#: boto3's own default multipart threshold (8 MiB).</span>
@@ -310,12 +388,18 @@
     <span class="n">multipart_chunksize</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DEFAULT_MULTIPART_THRESHOLD</span>
     <span class="n">max_concurrency</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10</span>
     <span class="n">use_threads</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">content_type</span><span class="p">:</span> <span class="n">ContentTypeSpec</span> <span class="o">=</span> <span class="n">GUESS</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">client</span><span class="p">,</span> <span class="n">bucket</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
             <span class="n">reject_str_value</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">is_bytes_like</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">multipart_threshold</span><span class="p">:</span>
-            <span class="n">client</span><span class="o">.</span><span class="n">put_object</span><span class="p">(</span><span class="n">Bucket</span><span class="o">=</span><span class="n">bucket</span><span class="p">,</span> <span class="n">Key</span><span class="o">=</span><span class="n">key</span><span class="p">,</span> <span class="n">Body</span><span class="o">=</span><span class="nb">bytes</span><span class="p">(</span><span class="n">value</span><span class="p">))</span>
+            <span class="n">client</span><span class="o">.</span><span class="n">put_object</span><span class="p">(</span>
+                <span class="n">Bucket</span><span class="o">=</span><span class="n">bucket</span><span class="p">,</span>
+                <span class="n">Key</span><span class="o">=</span><span class="n">key</span><span class="p">,</span>
+                <span class="n">Body</span><span class="o">=</span><span class="nb">bytes</span><span class="p">(</span><span class="n">value</span><span class="p">),</span>
+                <span class="o">**</span><span class="n">_put_args</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">content_type</span><span class="p">,</span> <span class="n">key</span><span class="p">),</span>
+            <span class="p">)</span>
             <span class="k">return</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">boto3.s3.transfer</span><span class="w"> </span><span class="kn">import</span> <span class="n">TransferConfig</span>
 
@@ -326,7 +410,14 @@
             <span class="n">use_threads</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">use_threads</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="k">with</span> <span class="n">as_fileobj</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">as</span> <span class="n">fileobj</span><span class="p">:</span>
-            <span class="n">client</span><span class="o">.</span><span class="n">upload_fileobj</span><span class="p">(</span><span class="n">fileobj</span><span class="p">,</span> <span class="n">bucket</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">Config</span><span class="o">=</span><span class="n">config</span><span class="p">)</span></div>
+            <span class="n">extra</span> <span class="o">=</span> <span class="n">_put_args</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">content_type</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span>
+            <span class="n">client</span><span class="o">.</span><span class="n">upload_fileobj</span><span class="p">(</span>
+                <span class="n">fileobj</span><span class="p">,</span>
+                <span class="n">bucket</span><span class="p">,</span>
+                <span class="n">key</span><span class="p">,</span>
+                <span class="n">Config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>
+                <span class="o">**</span><span class="p">({</span><span class="s2">"ExtraArgs"</span><span class="p">:</span> <span class="n">extra</span><span class="p">}</span> <span class="k">if</span> <span class="n">extra</span> <span class="k">else</span> <span class="p">{}),</span>
+            <span class="p">)</span></div>
 
 
 
@@ -338,13 +429,17 @@
 <span class="sd">    memory first. For small-object workloads and providers with no multipart</span>
 <span class="sd">    at all (``Capabilities.multipart=False``)."""</span>
 
+    <span class="n">content_type</span><span class="p">:</span> <span class="n">ContentTypeSpec</span> <span class="o">=</span> <span class="n">GUESS</span>
+
     <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">client</span><span class="p">,</span> <span class="n">bucket</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
             <span class="n">reject_str_value</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">is_bytes_like</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
             <span class="k">with</span> <span class="n">as_fileobj</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">as</span> <span class="n">fileobj</span><span class="p">:</span>
                 <span class="n">value</span> <span class="o">=</span> <span class="n">fileobj</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
-        <span class="n">client</span><span class="o">.</span><span class="n">put_object</span><span class="p">(</span><span class="n">Bucket</span><span class="o">=</span><span class="n">bucket</span><span class="p">,</span> <span class="n">Key</span><span class="o">=</span><span class="n">key</span><span class="p">,</span> <span class="n">Body</span><span class="o">=</span><span class="nb">bytes</span><span class="p">(</span><span class="n">value</span><span class="p">))</span></div>
+        <span class="n">client</span><span class="o">.</span><span class="n">put_object</span><span class="p">(</span>
+            <span class="n">Bucket</span><span class="o">=</span><span class="n">bucket</span><span class="p">,</span> <span class="n">Key</span><span class="o">=</span><span class="n">key</span><span class="p">,</span> <span class="n">Body</span><span class="o">=</span><span class="nb">bytes</span><span class="p">(</span><span class="n">value</span><span class="p">),</span> <span class="o">**</span><span class="n">_put_args</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">content_type</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span>
+        <span class="p">)</span></div>
 
 
 
@@ -367,13 +462,21 @@
     <span class="c1">#: read by the in-memory fake (``s3dol.testing``) to honour the condition.</span>
     <span class="n">if_absent</span> <span class="o">=</span> <span class="kc">True</span>
 
+    <span class="n">content_type</span><span class="p">:</span> <span class="n">ContentTypeSpec</span> <span class="o">=</span> <span class="n">GUESS</span>
+
     <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">client</span><span class="p">,</span> <span class="n">bucket</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
             <span class="n">reject_str_value</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">is_bytes_like</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
             <span class="k">with</span> <span class="n">as_fileobj</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">as</span> <span class="n">fileobj</span><span class="p">:</span>
                 <span class="n">value</span> <span class="o">=</span> <span class="n">fileobj</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
-        <span class="n">client</span><span class="o">.</span><span class="n">put_object</span><span class="p">(</span><span class="n">Bucket</span><span class="o">=</span><span class="n">bucket</span><span class="p">,</span> <span class="n">Key</span><span class="o">=</span><span class="n">key</span><span class="p">,</span> <span class="n">Body</span><span class="o">=</span><span class="nb">bytes</span><span class="p">(</span><span class="n">value</span><span class="p">),</span> <span class="n">IfNoneMatch</span><span class="o">=</span><span class="s2">"*"</span><span class="p">)</span></div>
+        <span class="n">client</span><span class="o">.</span><span class="n">put_object</span><span class="p">(</span>
+            <span class="n">Bucket</span><span class="o">=</span><span class="n">bucket</span><span class="p">,</span>
+            <span class="n">Key</span><span class="o">=</span><span class="n">key</span><span class="p">,</span>
+            <span class="n">Body</span><span class="o">=</span><span class="nb">bytes</span><span class="p">(</span><span class="n">value</span><span class="p">),</span>
+            <span class="n">IfNoneMatch</span><span class="o">=</span><span class="s2">"*"</span><span class="p">,</span>
+            <span class="o">**</span><span class="n">_put_args</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">content_type</span><span class="p">,</span> <span class="n">key</span><span class="p">),</span>
+        <span class="p">)</span></div>
 
 
 
@@ -388,15 +491,15 @@
 
 <div class="viewcode-block" id="put_if_absent_writes">
 <a class="viewcode-back" href="../../_autosummary/s3dol.writes.html#s3dol.put_if_absent_writes">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">put_if_absent_writes</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">IfAbsentWrites</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">put_if_absent_writes</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">IfAbsentWrites</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""``BucketStore(..., writes=put_if_absent_writes())``: ``s[k] = v`` raises</span>
 <span class="sd">    :class:`s3dol.KeyExists` instead of overwriting."""</span>
-    <span class="k">return</span> <span class="n">IfAbsentWrites</span><span class="p">()</span></div>
+    <span class="k">return</span> <span class="n">IfAbsentWrites</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">simple_writes</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">SimpleWrites</span><span class="p">:</span>
-    <span class="k">return</span> <span class="n">SimpleWrites</span><span class="p">()</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">simple_writes</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SimpleWrites</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">SimpleWrites</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 
 
 <span class="n">DEFAULT_WRITES</span> <span class="o">=</span> <span class="n">TransferWrites</span><span class="p">()</span>
@@ -428,7 +531,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=0fdcb4f0"></script>
+</div><script src="../../_static/documentation_options.js?v=a69cc096"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -1,4 +1,4 @@
-> built 2026-11-30 22:21 UTC from 5a5b727 (master) · s3dol 1.0.6. Details: build_info.json
+> built 2026-12-04 20:14 UTC from 1f77842 (master) · s3dol 1.0.7. Details: build_info.json
 
 # index.html.md
 
@@ -59,10 +59,12 @@ s3dol.sub(s, "folder/")
 s3dol.prefixes(s)
 s3dol.delete_many(s, ["a", "b"])
 s3dol.delete_bucket(endpoint, "name", force=True)
-s3dol.put_if_absent(s, "k", b"v")   # True if written, False if "k" already existed
+s3dol.put_if_absent(s, "k", b"v")  # True if written, False if "k" already existed
 ```
 
 `put_if_absent` is one atomic conditional request (`If-None-Match: *`), so racing writers get exactly one `True`, unlike `key in s` then `s[key] = v`. For write-once on every `s[k] = v`, build the store with `writes=s3dol.put_if_absent_writes()`: an existing key raises `s3dol.KeyExists`. Both need a provider that supports conditional writes (AWS S3 since 2024-08), and `mock_s3(writes=...)` honours it so the race path is testable.
+
+Writes send a `Content-Type` guessed from the key (`song.mp3` lands as `audio/mpeg`, so browsers and Safari play it from a presigned URL). Choose otherwise per store with `writes=s3dol.transfer_writes(content_type=...)` (also `simple_writes`, `put_if_absent_writes`): `"guess"` (default; never guesses browser-active types such as html or svg, which stay downloads, and labels `.gz` as `application/gzip`), `None` (send none, S3 stores `binary/octet-stream`), a fixed MIME string, or a module-level `callable(key)`.
 
 **Test without a cloud** — no network, no docker, no moto:
 
@@ -1325,7 +1327,7 @@ Everything here loads lazily (PEP 562): `import s3dol` does not import boto3.
 | [`prefixes`](_autosummary/s3dol.html.md#s3dol.prefixes)(store)                                      | The 'directories' one level under the store's scope, \*\*relative to the caller's key space\*\* — one `ListObjectsV2(Delimiter='/')` reading `CommonPrefixes` (which v0 parsed and then called from nowhere; ADR-0009).       |
 | [`presigned_upload`](_autosummary/s3dol.html.md#s3dol.presigned_upload)(store, \*, key_prefix, ...)         | A presigned POST form for ONE new object under `key_prefix`.                                                                                                                                                                  |
 | [`put_if_absent`](_autosummary/s3dol.html.md#s3dol.put_if_absent)(store, key, value)                     | Write `value` at `key` only if nothing is there: `True` if written, `False` if the key already existed (S3's `412` to `If-None-Match: *`).                                                                                    |
-| [`put_if_absent_writes`](_autosummary/s3dol.html.md#s3dol.put_if_absent_writes)()                               | `BucketStore(..., writes=put_if_absent_writes())`: `s[k] = v` raises [`s3dol.KeyExists`](_autosummary/s3dol.html.md#s3dol.KeyExists) instead of overwriting.                                                                 |
+| [`put_if_absent_writes`](_autosummary/s3dol.html.md#s3dol.put_if_absent_writes)(\*\*kwargs)                     | `BucketStore(..., writes=put_if_absent_writes())`: `s[k] = v` raises [`s3dol.KeyExists`](_autosummary/s3dol.html.md#s3dol.KeyExists) instead of overwriting.                                                                 |
 | [`register_preset`](_autosummary/s3dol.html.md#s3dol.register_preset)(preset, \*[, overwrite])             | Add a row.                                                                                                                                                                                                                    |
 | [`resolve`](_autosummary/s3dol.html.md#s3dol.resolve)(spec, environ[, aws_config])                 | Pure resolution: no `os.environ`, no disk, no network (ADR-0012 D2).                                                                                                                                                          |
 | [`s3_store`](_autosummary/s3dol.html.md#s3dol.s3_store)(bucket, \*[, prefix, preset, ...])          | One bucket as a `MutableMapping[str, bytes]` (a `Mapping` when `readonly=True`).                                                                                                                                              |
@@ -2155,7 +2157,7 @@ For write-once semantics on every `store[k] = v`, build the store with
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### s3dol.put_if_absent_writes()
+### s3dol.put_if_absent_writes(\*\*kwargs)
 
 `BucketStore(..., writes=put_if_absent_writes())`: `s[k] = v` raises
 [`s3dol.KeyExists`](_autosummary/s3dol.html.md#s3dol.KeyExists) instead of overwriting.
@@ -3076,6 +3078,11 @@ anyway). Note `io.UnsupportedOperation` and botocore’s
 caller directly (they are not `ClientError``s and the error seam does not —
 and must not — convert them to ``KeyError`).
 
+Every strategy takes `content_type`: `"guess"` (the default: from the key’s
+extension, so `k.mp3` lands as `audio/mpeg`; browser-active types such as
+html/svg are never guessed), `None` (send none, as before
+1.1), a fixed MIME string, or a `callable(key)`.
+
 ```pycon
 >>> strategy = transfer_writes(multipart_threshold=16 * 2**20)
 >>> import pickle; pickle.loads(pickle.dumps(strategy)) == strategy
@@ -3084,29 +3091,42 @@ True
 
 ### Module Attributes
 
-| [`DEFAULT_MULTIPART_THRESHOLD`](_autosummary/s3dol.writes.html.md#s3dol.writes.DEFAULT_MULTIPART_THRESHOLD)   | boto3's own default multipart threshold (8 MiB).   |
-|--------------------------------------------------------------------------------|----------------------------------------------------|
+| [`ContentTypeSpec`](_autosummary/s3dol.writes.html.md#s3dol.writes.ContentTypeSpec)             | `"guess"` (from the key's extension), `None` (send nothing: S3 stores `binary/octet-stream`), a fixed MIME string, or a `callable(key) -> str | None` (module-level, so the store still pickles).   |
+|------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`DEFAULT_MULTIPART_THRESHOLD`](_autosummary/s3dol.writes.html.md#s3dol.writes.DEFAULT_MULTIPART_THRESHOLD) | boto3's own default multipart threshold (8 MiB).                                                                                                                                                    |
 
 ### Functions
 
-| [`put_if_absent_writes`](_autosummary/s3dol.writes.html.md#s3dol.writes.put_if_absent_writes)()      | `BucketStore(..., writes=put_if_absent_writes())`: `s[k] = v` raises [`s3dol.KeyExists`](_autosummary/s3dol.html.md#s3dol.KeyExists) instead of overwriting.          |
-|------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `simple_writes`()                                                            |                                                                                                                                                                                        |
-| [`transfer_writes`](_autosummary/s3dol.writes.html.md#s3dol.writes.transfer_writes)(\*\*kwargs) | Factory spelling of [`TransferWrites`](_autosummary/s3dol.writes.html.md#s3dol.writes.TransferWrites) (the constructor-injection idiom of ADR-0005 §5: `BucketStore(..., writes=transfer_writes(...))`). |
+| [`put_if_absent_writes`](_autosummary/s3dol.writes.html.md#s3dol.writes.put_if_absent_writes)(\*\*kwargs)   | `BucketStore(..., writes=put_if_absent_writes())`: `s[k] = v` raises [`s3dol.KeyExists`](_autosummary/s3dol.html.md#s3dol.KeyExists) instead of overwriting.          |
+|-------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`resolve_content_type`](_autosummary/s3dol.writes.html.md#s3dol.writes.resolve_content_type)(spec, key)    | The `Content-Type` to send for `key`, or `None` to send none.                                                                                                                          |
+| `simple_writes`(\*\*kwargs)                                                         |                                                                                                                                                                                        |
+| [`transfer_writes`](_autosummary/s3dol.writes.html.md#s3dol.writes.transfer_writes)(\*\*kwargs)        | Factory spelling of [`TransferWrites`](_autosummary/s3dol.writes.html.md#s3dol.writes.TransferWrites) (the constructor-injection idiom of ADR-0005 §5: `BucketStore(..., writes=transfer_writes(...))`). |
 
 ### Classes
 
-| [`IfAbsentWrites`](_autosummary/s3dol.writes.html.md#s3dol.writes.IfAbsentWrites)()                           | Write-once: every put sends `If-None-Match: *`, so S3 refuses (`412`, surfaced as [`s3dol.KeyExists`](_autosummary/s3dol.html.md#s3dol.KeyExists)) to overwrite a key that exists.   |
+| [`IfAbsentWrites`](_autosummary/s3dol.writes.html.md#s3dol.writes.IfAbsentWrites)([content_type])             | Write-once: every put sends `If-None-Match: *`, so S3 refuses (`412`, surfaced as [`s3dol.KeyExists`](_autosummary/s3dol.html.md#s3dol.KeyExists)) to overwrite a key that exists.   |
 |---------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`SimpleWrites`](_autosummary/s3dol.writes.html.md#s3dol.writes.SimpleWrites)()                             | Everything through a single `PutObject` — refs are materialised in memory first.                                                                                                                      |
+| [`SimpleWrites`](_autosummary/s3dol.writes.html.md#s3dol.writes.SimpleWrites)([content_type])               | Everything through a single `PutObject` — refs are materialised in memory first.                                                                                                                      |
 | [`TransferWrites`](_autosummary/s3dol.writes.html.md#s3dol.writes.TransferWrites)([multipart_threshold, ...]) | The default: small in-memory values take a single `PutObject`; file objects and refs go through `upload_fileobj` (which goes multipart above the threshold, transparently).                           |
 | [`WriteStrategy`](_autosummary/s3dol.writes.html.md#s3dol.writes.WriteStrategy)(\*args, \*\*kwargs)          |                                                                                                                                                                                                       |
+
+### s3dol.writes.ContentTypeSpec
+
+`"guess"` (from the key’s extension), `None` (send
+nothing: S3 stores `binary/octet-stream`), a fixed MIME string, or a
+`callable(key) -> str | None` (module-level, so the store still pickles).
+
+* **Type:**
+  `content_type` spec
+
+alias of [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None) | `Callable`[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)]
 
 ### s3dol.writes.DEFAULT_MULTIPART_THRESHOLD *= 8388608*
 
 boto3’s own default multipart threshold (8 MiB).
 
-### *class* s3dol.writes.IfAbsentWrites
+### *class* s3dol.writes.IfAbsentWrites(content_type='guess')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -3125,7 +3145,7 @@ applies. Requires a provider that implements conditional writes
 
 read by the in-memory fake (`s3dol.testing`) to honour the condition.
 
-### *class* s3dol.writes.SimpleWrites
+### *class* s3dol.writes.SimpleWrites(content_type='guess')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -3133,7 +3153,7 @@ Everything through a single `PutObject` — refs are materialised in
 memory first. For small-object workloads and providers with no multipart
 at all (`Capabilities.multipart=False`).
 
-### *class* s3dol.writes.TransferWrites(multipart_threshold=8388608, multipart_chunksize=8388608, max_concurrency=10, use_threads=True)
+### *class* s3dol.writes.TransferWrites(multipart_threshold=8388608, multipart_chunksize=8388608, max_concurrency=10, use_threads=True, content_type='guess')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -3149,13 +3169,37 @@ Providers that cap multipart parts (Scaleway: 1000 — see the preset’s
 
 Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protocol)
 
-### s3dol.writes.put_if_absent_writes()
+### s3dol.writes.put_if_absent_writes(\*\*kwargs)
 
 `BucketStore(..., writes=put_if_absent_writes())`: `s[k] = v` raises
 [`s3dol.KeyExists`](_autosummary/s3dol.html.md#s3dol.KeyExists) instead of overwriting.
 
 * **Return type:**
   [`IfAbsentWrites`](_autosummary/s3dol.writes.html.md#s3dol.writes.IfAbsentWrites)
+
+### s3dol.writes.resolve_content_type(spec, key)
+
+The `Content-Type` to send for `key`, or `None` to send none.
+
+```pycon
+>>> resolve_content_type("guess", "a/b.mp3")
+'audio/mpeg'
+>>> resolve_content_type("guess", "no_extension") is None
+True
+>>> resolve_content_type("guess", "a.json.gz")
+'application/gzip'
+>>> resolve_content_type("guess", "page.html") is None
+True
+>>> resolve_content_type(None, "a.mp3") is None
+True
+>>> resolve_content_type("text/csv", "a.mp3")
+'text/csv'
+>>> resolve_content_type(lambda k: "x/" + k, "a")
+'x/a'
+```
+
+* **Return type:**
+  [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 ### s3dol.writes.transfer_writes(\*\*kwargs)
 
@@ -3172,18 +3216,18 @@ idiom of ADR-0005 §5: `BucketStore(..., writes=transfer_writes(...))`).
 
 # About this build
 
-This documentation was built on **2026-11-30 22:21 UTC** from commit <a href="https://github.com/i2mint/s3dol/commit/5a5b727cc6a58d70bfbd9676f9533b3499d1607e"><code>5a5b727</code></a> on branch <code>master</code>, for **s3dol 1.0.6** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-04 20:14 UTC** from commit <a href="https://github.com/i2mint/s3dol/commit/1f77842c5444b5d6fc09c32e85fd1f786209404e"><code>1f77842</code></a> on branch <code>master</code>, for **s3dol 1.0.7** (from <code>pyproject.toml</code>).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (1.0.6) is behind the latest release on PyPI (1.0.7): `pip install s3dol` gives newer code than these docs describe.
+- The documented version (1.0.7) is behind the latest release on PyPI (1.0.8): `pip install s3dol` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                     |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/s3dol/commit/5a5b727cc6a58d70bfbd9676f9533b3499d1607e"><code>5a5b727cc6a58d70bfbd9676f9533b3499d1607e</code></a> |
+| Commit              | <a href="https://github.com/i2mint/s3dol/commit/1f77842c5444b5d6fc09c32e85fd1f786209404e"><code>1f77842c5444b5d6fc09c32e85fd1f786209404e</code></a> |
 | Branch              | <code>master</code>                                                                                                                                 |
 | Tags at this commit | none                                                                                                                                                |
 | Working tree        | clean                                                                                                                                               |
@@ -3194,15 +3238,15 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/s3dol</code>                                                                  |
-| Run          | <a href="https://github.com/i2mint/s3dol/actions/runs/46525904244">46525904244</a>         |
+| Run          | <a href="https://github.com/i2mint/s3dol/actions/runs/47416193374">47416193374</a>         |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>5a5b727cc6a58d70bfbd9676f9533b3499d1607e</code> (in the history of the built commit) |
+| Event commit | <code>1f77842c5444b5d6fc09c32e85fd1f786209404e</code> (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.25  |
+| epythet  | 0.2.26  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -3221,14 +3265,14 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/s3dol/1.0.7/">1.0.7</a>, newer than the documented version (1.0.6).
+Latest release: <a href="https://pypi.org/project/s3dol/1.0.8/">1.0.8</a>, newer than the documented version (1.0.7).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/s3dol && cd s3dol
-git checkout 5a5b727cc6a58d70bfbd9676f9533b3499d1607e
-pip install "epythet==0.2.25"
+git checkout 1f77842c5444b5d6fc09c32e85fd1f786209404e
+pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

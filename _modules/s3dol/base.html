@@ -306,7 +306,7 @@
     <span class="n">translating_s3_errors</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">s3dol.reads</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_READS</span><span class="p">,</span> <span class="n">ReadStrategy</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">s3dol.writes</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_WRITES</span><span class="p">,</span> <span class="n">IfAbsentWrites</span><span class="p">,</span> <span class="n">WriteStrategy</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">s3dol.writes</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_WRITES</span><span class="p">,</span> <span class="n">GUESS</span><span class="p">,</span> <span class="n">IfAbsentWrites</span><span class="p">,</span> <span class="n">WriteStrategy</span>
 
 <span class="c1">#: S3's real limit is 1024 **UTF-8 bytes** (enforced client-side so moto and</span>
 <span class="c1">#: AWS agree — moto accepts longer keys; ADR-0006 §4).</span>
@@ -580,7 +580,9 @@
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_op_write_if_absent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""One conditional PutObject (``If-None-Match: *``), whatever ``writes`` is."""</span>
-        <span class="n">IfAbsentWrites</span><span class="p">()(</span><span class="bp">self</span><span class="o">.</span><span class="n">client</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">bucket</span><span class="p">,</span> <span class="n">_id</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+        <span class="n">IfAbsentWrites</span><span class="p">(</span><span class="n">content_type</span><span class="o">=</span><span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">writes</span><span class="p">,</span> <span class="s2">"content_type"</span><span class="p">,</span> <span class="n">GUESS</span><span class="p">))(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">client</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">bucket</span><span class="p">,</span> <span class="n">_id</span><span class="p">,</span> <span class="n">value</span>
+        <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_op_delete</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">client</span><span class="o">.</span><span class="n">delete_object</span><span class="p">(</span><span class="n">Bucket</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">bucket</span><span class="p">,</span> <span class="n">Key</span><span class="o">=</span><span class="n">_id</span><span class="p">)</span>
@@ -1334,7 +1336,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=0fdcb4f0"></script>
+</div><script src="../../_static/documentation_options.js?v=a69cc096"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

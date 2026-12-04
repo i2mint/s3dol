@@ -47,7 +47,7 @@ Everything here loads lazily (PEP 562): `import s3dol` does not import boto3.
 | [`prefixes`](#s3dol.prefixes)(store)                                      | The 'directories' one level under the store's scope, \*\*relative to the caller's key space\*\* — one `ListObjectsV2(Delimiter='/')` reading `CommonPrefixes` (which v0 parsed and then called from nowhere; ADR-0009).       |
 | [`presigned_upload`](#s3dol.presigned_upload)(store, \*, key_prefix, ...)         | A presigned POST form for ONE new object under `key_prefix`.                                                                                                                                                                  |
 | [`put_if_absent`](#s3dol.put_if_absent)(store, key, value)                     | Write `value` at `key` only if nothing is there: `True` if written, `False` if the key already existed (S3's `412` to `If-None-Match: *`).                                                                                    |
-| [`put_if_absent_writes`](#s3dol.put_if_absent_writes)()                               | `BucketStore(..., writes=put_if_absent_writes())`: `s[k] = v` raises [`s3dol.KeyExists`](#s3dol.KeyExists) instead of overwriting.                                                                 |
+| [`put_if_absent_writes`](#s3dol.put_if_absent_writes)(\*\*kwargs)                     | `BucketStore(..., writes=put_if_absent_writes())`: `s[k] = v` raises [`s3dol.KeyExists`](#s3dol.KeyExists) instead of overwriting.                                                                 |
 | [`register_preset`](#s3dol.register_preset)(preset, \*[, overwrite])             | Add a row.                                                                                                                                                                                                                    |
 | [`resolve`](#s3dol.resolve)(spec, environ[, aws_config])                 | Pure resolution: no `os.environ`, no disk, no network (ADR-0012 D2).                                                                                                                                                          |
 | [`s3_store`](#s3dol.s3_store)(bucket, \*[, prefix, preset, ...])          | One bucket as a `MutableMapping[str, bytes]` (a `Mapping` when `readonly=True`).                                                                                                                                              |
@@ -877,7 +877,7 @@ For write-once semantics on every `store[k] = v`, build the store with
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### s3dol.put_if_absent_writes()
+### s3dol.put_if_absent_writes(\*\*kwargs)
 
 `BucketStore(..., writes=put_if_absent_writes())`: `s[k] = v` raises
 [`s3dol.KeyExists`](#s3dol.KeyExists) instead of overwriting.

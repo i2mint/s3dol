@@ -320,7 +320,7 @@ working via <code class="docutils literal notranslate"><span class="pre">s3dol.s
 <tr class="row-even"><td><p><a class="reference internal" href="#s3dol.put_if_absent" title="s3dol.put_if_absent"><code class="xref py py-obj docutils literal notranslate"><span class="pre">put_if_absent</span></code></a>(store, key, value)</p></td>
 <td><p>Write <code class="docutils literal notranslate"><span class="pre">value</span></code> at <code class="docutils literal notranslate"><span class="pre">key</span></code> only if nothing is there: <code class="docutils literal notranslate"><span class="pre">True</span></code> if written, <code class="docutils literal notranslate"><span class="pre">False</span></code> if the key already existed (S3's <code class="docutils literal notranslate"><span class="pre">412</span></code> to <code class="docutils literal notranslate"><span class="pre">If-None-Match:</span> <span class="pre">*</span></code>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.put_if_absent_writes" title="s3dol.put_if_absent_writes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">put_if_absent_writes</span></code></a>()</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.put_if_absent_writes" title="s3dol.put_if_absent_writes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">put_if_absent_writes</span></code></a>(**kwargs)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">BucketStore(...,</span> <span class="pre">writes=put_if_absent_writes())</span></code>: <code class="docutils literal notranslate"><span class="pre">s[k]</span> <span class="pre">=</span> <span class="pre">v</span></code> raises <a class="reference internal" href="#s3dol.KeyExists" title="s3dol.KeyExists"><code class="xref py py-class docutils literal notranslate"><span class="pre">s3dol.KeyExists</span></code></a> instead of overwriting.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#s3dol.register_preset" title="s3dol.register_preset"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_preset</span></code></a>(preset, *[, overwrite])</p></td>
@@ -1494,7 +1494,7 @@ another write to the key is in flight) propagate; retry them.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="s3dol.put_if_absent_writes">
-<span class="sig-prename descclassname"><span class="pre">s3dol.</span></span><span class="sig-name descname"><span class="pre">put_if_absent_writes</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/writes.html#put_if_absent_writes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.put_if_absent_writes" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">s3dol.</span></span><span class="sig-name descname"><span class="pre">put_if_absent_writes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/writes.html#put_if_absent_writes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.put_if_absent_writes" title="Link to this definition">¶</a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">BucketStore(...,</span> <span class="pre">writes=put_if_absent_writes())</span></code>: <code class="docutils literal notranslate"><span class="pre">s[k]</span> <span class="pre">=</span> <span class="pre">v</span></code> raises
 <a class="reference internal" href="#s3dol.KeyExists" title="s3dol.KeyExists"><code class="xref py py-class docutils literal notranslate"><span class="pre">s3dol.KeyExists</span></code></a> instead of overwriting.</p>
 <dl class="field-list simple">
@@ -1803,7 +1803,7 @@ cheap path is the unwrapped branch) and returns a different type.</p></li>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=0fdcb4f0"></script>
+</div><script src="../_static/documentation_options.js?v=a69cc096"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
