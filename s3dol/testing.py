@@ -171,7 +171,7 @@ class _FakeOps:
             ]
             yield {"Contents": contents}
             return
-        seen, prefixes = set(), []
+        seen, prefixes, contents = set(), [], []
         for key in keys:
             rest = key[len(base) :]
             if delimiter in rest.rstrip(delimiter):
@@ -179,7 +179,16 @@ class _FakeOps:
                 if head not in seen:
                     seen.add(head)
                     prefixes.append({"Prefix": f"{base}{head}"})
-        yield {"CommonPrefixes": prefixes}
+            else:  # a key at this level: S3 lists it in Contents beside the prefixes
+                contents.append(
+                    {
+                        "Key": key,
+                        "Size": len(self._backing.data[key]),
+                        "LastModified": datetime.now(timezone.utc),
+                        "ETag": '"fake"',
+                    }
+                )
+        yield {"CommonPrefixes": prefixes, "Contents": contents}
 
     def _op_head_object(self, _id):
         self._check_bucket("HeadObject")
