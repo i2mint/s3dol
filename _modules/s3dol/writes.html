@@ -438,7 +438,10 @@
             <span class="k">with</span> <span class="n">as_fileobj</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">as</span> <span class="n">fileobj</span><span class="p">:</span>
                 <span class="n">value</span> <span class="o">=</span> <span class="n">fileobj</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
         <span class="n">client</span><span class="o">.</span><span class="n">put_object</span><span class="p">(</span>
-            <span class="n">Bucket</span><span class="o">=</span><span class="n">bucket</span><span class="p">,</span> <span class="n">Key</span><span class="o">=</span><span class="n">key</span><span class="p">,</span> <span class="n">Body</span><span class="o">=</span><span class="nb">bytes</span><span class="p">(</span><span class="n">value</span><span class="p">),</span> <span class="o">**</span><span class="n">_put_args</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">content_type</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span>
+            <span class="n">Bucket</span><span class="o">=</span><span class="n">bucket</span><span class="p">,</span>
+            <span class="n">Key</span><span class="o">=</span><span class="n">key</span><span class="p">,</span>
+            <span class="n">Body</span><span class="o">=</span><span class="nb">bytes</span><span class="p">(</span><span class="n">value</span><span class="p">),</span>
+            <span class="o">**</span><span class="n">_put_args</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">content_type</span><span class="p">,</span> <span class="n">key</span><span class="p">),</span>
         <span class="p">)</span></div>
 
 
@@ -531,7 +534,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=a69cc096"></script>
+</div><script src="../../_static/documentation_options.js?v=04eb31d1"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
