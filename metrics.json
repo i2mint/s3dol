@@ -1,5 +1,5 @@
 {
-  "collection_duration_seconds": 10.12022614479065,
+  "collection_duration_seconds": 9.61279845237732,
   "commit_message": "object_annotations: fix the page-following test (list() also calls len); document it\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>",
   "commit_sha": "4293f856dd96a63002e7fab43b0524c632b9a50c",
   "metrics": {
@@ -11,19 +11,19 @@
       "statements_total": 0
     },
     "umpyre_stats": {
-      "comment_lines": 30820,
-      "comment_lines_ratio": 0.03351158335163676,
-      "docs_lines": 52587,
-      "empty_lines": 96498,
-      "empty_lines_ratio": 0.10492539812674381,
-      "files_analyzed": 2464,
-      "function_lines": 467217,
-      "function_lines_ratio": 0.5080201634912938,
-      "mean_lines_per_function": 13.619501530389156,
-      "num_classes": 7160,
-      "num_functions": 34305,
+      "comment_lines": 31111,
+      "comment_lines_ratio": 0.033638241050093526,
+      "docs_lines": 53412,
+      "empty_lines": 97446,
+      "empty_lines_ratio": 0.10536183463621915,
+      "files_analyzed": 2475,
+      "function_lines": 470755,
+      "function_lines_ratio": 0.5089958588774639,
+      "mean_lines_per_function": 13.624536929844872,
+      "num_classes": 7212,
+      "num_functions": 34552,
       "pypi_version": "1.0.14",
-      "total_lines": 919682
+      "total_lines": 924870
     },
     "wily": {
       "cyclomatic_avg": 0.0,
@@ -42,6 +42,6 @@
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-04T21:22:24.982071Z",
+  "timestamp": "2026-12-04T21:22:27.134928Z",
   "workflow_status": {}
 }
