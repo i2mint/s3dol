@@ -23,7 +23,9 @@ with the response metadata removed, so nothing is translated that boto's own
 documentation does not describe. ``policy`` is the one exception: it is a JSON
 string on the wire and a ``dict`` here (a ``str`` is accepted on write).
 
-Iterating tries every row of the table (one request each) and yields the ones that
+A refused read (``AccessDenied``) on any row aborts iteration. On AWS, encryption,
+public-access-block and ownership controls always have a default, so ``del`` on them
+means "back to the default". Iterating tries every row of the table (one request each) and yields the ones that
 are set; ``len`` does the same. Prefer ``"name" in cfg`` and ``cfg["name"]``.
 """
 
@@ -62,6 +64,8 @@ class Subresource:
     delete: Optional[str] = None
     wrap: Optional[str] = None
     absent: frozenset = field(default_factory=frozenset)
+    put_extra: tuple = ()  # Get keys that the Put takes as separate top-level keywords
+    put_drop: tuple = ()  # Get keys the Put refuses (e.g. versioning's MFADelete)
     to_wire: Optional[Callable[[Any], Any]] = None
     from_wire: Optional[Callable[[Any], Any]] = None
 
@@ -88,6 +92,7 @@ S3_BUCKET_CONFIG: tuple = (
         "put_bucket_lifecycle_configuration",
         "LifecycleConfiguration",
         "delete_bucket_lifecycle",
+        put_extra=("TransitionDefaultMinimumObjectSize",),
         absent=("NoSuchLifecycleConfiguration",),
     ),
     _row(
@@ -175,6 +180,7 @@ S3_BUCKET_CONFIG: tuple = (
         "get_bucket_versioning",
         "put_bucket_versioning",
         "VersioningConfiguration",
+        put_drop=("MFADelete",),  # needs an MFA header we cannot supply
     ),
     _row("logging", "get_bucket_logging", "put_bucket_logging", "BucketLoggingStatus"),
     _row(
@@ -257,7 +263,10 @@ class SubresourceMapping(MutableMapping):
         """The value, or ``KeyError`` when the sub-resource is not set."""
         response = _strip_metadata(self._call(spec.get, spec))
         value = response.get(spec.wrap) if spec.wrap else response
-        if spec.from_wire is not None and value is not None:
+        if not value and (spec.wrap or not spec.absent):
+            # a wrapped row with no value, or an always-set row that is empty
+            raise NotSet(spec.name)
+        if spec.from_wire is not None:
             value = spec.from_wire(value)
         return value
 
@@ -269,12 +278,20 @@ class SubresourceMapping(MutableMapping):
             return False
         try:
             return self._is_set(self._specs[k])
-        except NotSet:
+        except (NotSet, NotSupported):
             return False
 
     def _is_set(self, spec: Subresource) -> bool:
-        value = self._read(spec)  # KeyError when absent
-        return bool(value) if not spec.absent else True
+        self._read(spec)  # NotSet when absent or empty
+        return True
+
+    def clear(self) -> None:
+        """Delete every removable sub-resource that is set, once each. (The
+        ``MutableMapping`` default loops until empty, which never ends for a
+        row that resets to a default, like encryption on AWS.)"""
+        for name in list(self):
+            if self._specs[name].delete is not None:
+                del self[name]
 
     def __iter__(self) -> Iterator[str]:
         for spec in self._specs.values():
@@ -292,8 +309,14 @@ class SubresourceMapping(MutableMapping):
     def __setitem__(self, k, value) -> None:
         spec = self._spec(k)
         self._guard_write(spec.put)
+        extras = {}
+        if spec.put_extra or spec.put_drop:
+            value = dict(value)
+            for name in spec.put_drop:
+                value.pop(name, None)
+            extras = {n: value.pop(n) for n in spec.put_extra if n in value}
         wire = spec.to_wire(value) if spec.to_wire else value
-        self._call(spec.put, **{spec.put_param: wire})
+        self._call(spec.put, **{spec.put_param: wire}, **extras)
 
     def __delitem__(self, k) -> None:
         spec = self._spec(k)

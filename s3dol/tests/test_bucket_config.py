@@ -40,7 +40,10 @@ def test_policy_is_a_dict_here_and_a_string_on_the_wire():
 
 def test_always_set_rows_appear_only_when_non_empty_and_cannot_be_removed():
     cfg = s3dol.bucket_config(mock_s3())
-    assert cfg["versioning"] == {} and "versioning" not in cfg
+    assert "versioning" not in cfg
+    with pytest.raises(KeyError):
+        cfg["versioning"]
+    assert cfg.get("versioning", "d") == "d"
     cfg["versioning"] = {"Status": "Enabled"}
     assert "versioning" in cfg and list(cfg) == ["versioning"]
     with pytest.raises(s3dol.NotSupported, match="cannot be removed"):
@@ -70,7 +73,7 @@ def test_anonymous_cannot_write_and_a_missing_bucket_is_not_a_silent_false():
         "cors" in s3dol.bucket_config(mock_s3(bucket_exists=False))
 
 
-def test_a_provider_without_a_sub_resource_is_skipped_in_iteration(monkeypatch):
+def test_a_provider_without_a_sub_resource_is_skipped_in_iteration():
     from botocore.exceptions import ClientError
 
     s = mock_s3()
@@ -90,7 +93,7 @@ def test_a_provider_without_a_sub_resource_is_skipped_in_iteration(monkeypatch):
     assert list(cfg) == ["cors"]
 
 
-def test_a_refused_read_is_access_denied_not_absent(monkeypatch):
+def test_a_refused_read_is_access_denied_not_absent():
     from botocore.exceptions import ClientError
 
     cfg = s3dol.bucket_config(mock_s3())
@@ -105,6 +108,27 @@ def test_a_refused_read_is_access_denied_not_absent(monkeypatch):
     cfg.connection = dataclasses.replace(cfg.connection, deny_means_absent=True)
     with pytest.raises(s3dol.AccessDenied):
         cfg["cors"]
+
+
+def test_put_extra_and_drop_are_applied():
+    s = mock_s3()
+    cfg = s3dol.bucket_config(s)
+    seen = []
+    real = cfg._call_raw
+    cfg._call_raw = lambda m, **kw: (seen.append((m, kw)), real(m, **kw))[1]
+    cfg["lifecycle"] = {"Rules": [], "TransitionDefaultMinimumObjectSize": "all_storage_classes_128K"}
+    cfg["versioning"] = {"Status": "Enabled", "MFADelete": "Disabled"}
+    assert seen[0][1]["TransitionDefaultMinimumObjectSize"] == "all_storage_classes_128K"
+    assert seen[0][1]["LifecycleConfiguration"] == {"Rules": []}
+    assert seen[1][1]["VersioningConfiguration"] == {"Status": "Enabled"}
+
+
+def test_clear_deletes_each_removable_row_once_and_terminates():
+    cfg = s3dol.bucket_config(mock_s3())
+    cfg["cors"] = CORS
+    cfg["versioning"] = {"Status": "Enabled"}
+    cfg.clear()
+    assert list(cfg) == ["versioning"]
 
 
 def test_pickles():
@@ -173,6 +197,7 @@ def test_against_moto(monkeypatch):
             "Rules": [{"ID": "r", "Status": "Enabled", "Filter": {"Prefix": "tmp/"}, "Expiration": {"Days": 1}}]
         }
         assert cfg["lifecycle"]["Rules"][0]["ID"] == "r"
+        cfg["lifecycle"] = cfg["lifecycle"]  # a Get value is a valid Put value
         cfg["tagging"] = {"TagSet": [{"Key": "env", "Value": "t"}]}
         cfg["policy"] = {"Version": "2012-10-17", "Statement": []}
         assert cfg["policy"]["Version"] == "2012-10-17"
