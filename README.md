@@ -63,7 +63,7 @@ Writes send a `Content-Type` guessed from the key (`song.mp3` lands as `audio/mp
 
 Interrupted large writes leave in-flight multipart uploads that S3 keeps billing for. `s3dol.in_flight_uploads(s)` is a mapping of them, `(key, upload_id) -> InFlightUpload`, and `del` aborts one (a gone upload is a `KeyError`). Clearing them all is `for k in list(uploads): del uploads[k]`. Iteration lists the live state; there is no `len`, since a length is a full listing.
 
-`s3dol.object_versions(s)` is the same shape for versioned buckets: `(key, version_id) -> ObjectVersion` (delete markers included, `is_delete_marker`), listing from `ListObjectVersions`, and `del` removes that one version **permanently** (on a delete marker, it brings the object back). Metadata only: read a version's bytes through the handle's `client` with `VersionId`.
+`s3dol.object_versions(s)` is the same shape for versioned buckets: `(key, version_id) -> ObjectVersion` (delete markers included, `is_delete_marker`), listing from `ListObjectVersions`, and `del` removes that one version **permanently** (on a delete marker, it brings the object back), so it is refused unless you ask: `s3dol.object_versions(s, permanent_delete=True)`. Metadata only: read a version's bytes through the handle's `client` with `VersionId`.
 
 **Test without a cloud** — no network, no docker, no moto:
 

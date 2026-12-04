@@ -155,14 +155,15 @@ class _PairKeyedListing(BucketCollection, KvReader):
     (``_operation``), the capability it needs (``_capability``), where its pages
     come from (``_op_pages``) and how a page row becomes a record
     (``_rows``/``_pair_of``). Keys are relative to the store's prefix. Iteration
-    lists the live state each time. A lookup lists the rows under that key (S3
-    has no get-one call), so keep it for a few keys; ``items()`` and ``values()``
+    lists the live state each time. A lookup lists the rows under that key (the
+    listing is the one call that returns every record kind), so keep it for a few keys; ``items()`` and ``values()``
     are one listing. No ``__len__``: a length is a full listing.
     """
 
     _operation: str
     _capability: str
     _noun: str
+    _id_name = "id"
 
     def _op_pages(self, prefix: str):
         raise NotImplementedError
@@ -202,12 +203,12 @@ class _PairKeyedListing(BucketCollection, KvReader):
         for record in self._records():
             yield self._pair_of(record)
 
-    @staticmethod
-    def _split(k) -> tuple:
+    @classmethod
+    def _split(cls, k) -> tuple:
         if not (
             isinstance(k, tuple) and len(k) == 2 and all(isinstance(x, str) for x in k)
         ):
-            raise KeyError(f"keys are (key, id) pairs; got {k!r}")
+            raise KeyError(f"keys are (key, {cls._id_name}) pairs; got {k!r}")
         return k
 
     def __getitem__(self, k):
@@ -262,6 +263,7 @@ class BucketInFlightUploads(_PairKeyedListing):
     _operation = "ListMultipartUploads"
     _capability = "multipart"
     _noun = "multipart uploads"
+    _id_name = "upload_id"
 
     def _op_pages(self, prefix):
         return self._op_list_uploads_pages(prefix=prefix)
@@ -308,11 +310,23 @@ class BucketObjectVersions(_PairKeyedListing):
     version's bytes with ``s3dol.handles(s)[key].client`` and ``VersionId``. Needs a
     provider with versioning (a bucket without it lists each key once, with version
     id ``"null"``).
+
+    **``del`` is permanent and off by default**: build the mapping with
+    ``object_versions(s, permanent_delete=True)`` to enable it (the cleanup loop
+    that is harmless for in-flight uploads would, here, erase every version of
+    every object). An absent version is not an error (S3 answers 204), unlike
+    in-flight uploads. Governance or MFA-delete protected versions come back as
+    ``AccessDenied``; there is no bypass option.
     """
+
+    def __init__(self, *args, permanent_delete: bool = False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.permanent_delete = permanent_delete
 
     _operation = "ListObjectVersions"
     _capability = "versioning"
     _noun = "object versions"
+    _id_name = "version_id"
 
     def _op_pages(self, prefix):
         return self._op_list_versions_pages(prefix=prefix)
@@ -339,7 +353,12 @@ class BucketObjectVersions(_PairKeyedListing):
         return (record.key, record.version_id)
 
     def __delitem__(self, k) -> None:
-        self._delete(k, "DeleteObjectVersion", self._op_delete_version)
+        if not self.permanent_delete:
+            raise NotSupported(
+                "Removing an object version is permanent: build the mapping with "
+                "s3dol.object_versions(store, permanent_delete=True) to allow it."
+            )
+        self._delete(k, "DeleteObject (VersionId)", self._op_delete_version)
 
 
 # --------------------------------------------------------------------------- #
@@ -443,10 +462,13 @@ def in_flight_uploads(store) -> BucketInFlightUploads:
     return _leaf_of(store, fn="in_flight_uploads")._make_sibling("in_flight_uploads")
 
 
-def object_versions(store) -> BucketObjectVersions:
+def object_versions(store, *, permanent_delete: bool = False) -> BucketObjectVersions:
     """The sibling mapping of object versions and delete markers:
-    ``object_versions(s)[(key, version_id)]``, and ``del`` removes one version."""
-    return _leaf_of(store, fn="object_versions")._make_sibling("object_versions")
+    ``object_versions(s)[(key, version_id)]``. ``del`` removes one version
+    permanently and is refused unless ``permanent_delete=True``."""
+    return _leaf_of(store, fn="object_versions")._make_sibling(
+        "object_versions", permanent_delete=permanent_delete
+    )
 
 
 def listed_info(store) -> BucketListedInfo:

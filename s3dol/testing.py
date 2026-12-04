@@ -89,7 +89,11 @@ class _FakeBackend:
         is_latest: bool = False,
         is_delete_marker: bool = False,
     ) -> None:
-        """Record one version (or delete marker) of ``key``, as a versioned bucket would."""
+        """Record one version (or delete marker) of ``key``, as a versioned bucket would.
+
+        The fake keeps versions apart from its object data: a write to the store
+        adds no version, and removing a delete marker does not restore anything.
+        It is for exercising the mapping, not for simulating versioning."""
         self.versions[(key, version_id)] = {
             "Key": key,
             "VersionId": version_id,
