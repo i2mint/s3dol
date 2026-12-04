@@ -1,8 +1,10 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-04T21:37:20.634851Z
-commit_sha,9d71cc4f8638f0aa6e1df32207abe70d029b1ba1
-commit_message,Merge b54d473a140926cd40103e953e3d255657520a2e into d481088183ab79f33cd34363aa5441ef54f7870f
+timestamp,2026-12-04T21:37:29.150311Z
+commit_sha,b54d473a140926cd40103e953e3d255657520a2e
+commit_message,"s3dol.aio review fixes: a dedicated pool caps calls across loops, bounded bulk workers, validated bulk writes, listing closed on break, honest run seam
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 python_version,3.10
 metrics.umpyre_stats.num_functions,35363
 metrics.umpyre_stats.num_classes,7275
@@ -16,7 +18,7 @@ metrics.umpyre_stats.comment_lines_ratio,0.03366382071457937
 metrics.umpyre_stats.function_lines_ratio,0.5127919119295216
 metrics.umpyre_stats.mean_lines_per_function,13.650142804626304
 metrics.umpyre_stats.files_analyzed,2516
-metrics.umpyre_stats.pypi_version,1.0.17
+metrics.umpyre_stats.pypi_version,1.0.16
 metrics.workflow_status.last_run_status,success
 metrics.workflow_status.last_success_timestamp,2026-12-04T21:35:12Z
 metrics.workflow_status.recent_failure_count,2
@@ -36,4 +38,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,7.798596382141113
+collection_duration_seconds,9.44294023513794
