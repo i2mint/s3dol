@@ -1,7 +1,7 @@
 {
-  "collection_duration_seconds": 6.375284910202026,
-  "commit_message": "Merge f90656feaadd17698f08f9b9d5092657e68ea065 into 9eed08686b3d77c811b38944d24fb11d50fda3c0",
-  "commit_sha": "ab254e5b56cc9319fce4bbc3b53e377394dd3e62",
+  "collection_duration_seconds": 8.868820190429688,
+  "commit_message": "feat: bucket_config(store): bucket sub-resources as one table-driven mapping (#12 item 4)\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>",
+  "commit_sha": "f90656feaadd17698f08f9b9d5092657e68ea065",
   "metrics": {
     "coverage": {
       "branch_coverage": 0.0,
@@ -22,7 +22,7 @@
       "mean_lines_per_function": 13.62551788527747,
       "num_classes": 7156,
       "num_functions": 34274,
-      "pypi_version": "1.0.14",
+      "pypi_version": "1.0.13",
       "total_lines": 919380
     },
     "wily": {
@@ -42,6 +42,6 @@
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-04T21:11:39.289790Z",
+  "timestamp": "2026-12-04T21:11:42.738664Z",
   "workflow_status": {}
 }
