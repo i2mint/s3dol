@@ -37,6 +37,7 @@ from s3dol.capabilities import (
 )
 from s3dol.errors import KeyNotValid, ObjectNotFound, S3Error
 from s3dol.values import as_fileobj, is_bytes_like, reject_str_value
+from s3dol.writes import DEFAULT_WRITES, resolve_content_type
 
 
 def _client_error(code: str, status: int, operation: str):
@@ -52,12 +53,28 @@ def _client_error(code: str, status: int, operation: str):
     )
 
 
+DEFAULT_CONTENT_TYPE = "binary/octet-stream"  # what S3 stores when none is sent
+
+
 class _FakeBackend:
     """The shared in-memory 'bucket': absolute (wire) keys -> bytes."""
 
     def __init__(self, data: Optional[dict] = None, *, bucket_exists: bool = True):
         self.data: dict = dict(data or {})
+        self.content_types: dict = {}  # key -> what the write sent (else the S3 default)
         self.bucket_exists = bucket_exists
+
+    def content_type_of(self, key: str) -> str:
+        return self.content_types.get(key, DEFAULT_CONTENT_TYPE)
+
+    def record_write(self, key: str, value: bytes, writes) -> None:
+        """Store ``value`` and the Content-Type the real strategy would send."""
+        self.data[key] = value
+        sent = resolve_content_type(getattr(writes, "content_type", None), key)
+        if sent:
+            self.content_types[key] = sent
+        else:
+            self.content_types.pop(key, None)
 
 
 class _FakeOps:
@@ -122,7 +139,7 @@ class _FakeOps:
             "ContentLength": len(value),
             "LastModified": datetime.now(timezone.utc),
             "ETag": '"fake"',
-            "ContentType": "binary/octet-stream",
+            "ContentType": self._backing.content_type_of(_id),
         }
 
     def _op_head_bucket(self):
@@ -145,10 +162,10 @@ class _FakeOps:
         if isinstance(value, str):
             reject_str_value(value)
         if is_bytes_like(value):
-            self._backing.data[_id] = bytes(value)
+            self._backing.record_write(_id, bytes(value), self.writes)
         else:
             with as_fileobj(value) as fileobj:
-                self._backing.data[_id] = fileobj.read()
+                self._backing.record_write(_id, fileobj.read(), self.writes)
 
     def _refuse_if_present(self, _id):
         """The conditional write's 412, as the wire answers it."""
@@ -247,10 +264,10 @@ class FakeObjectHandle:
         if isinstance(value, str):
             reject_str_value(value)
         if is_bytes_like(value):
-            self._backing.data[self.key] = bytes(value)
+            self._backing.record_write(self.key, bytes(value), DEFAULT_WRITES)
         else:
             with as_fileobj(value) as fileobj:
-                self._backing.data[self.key] = fileobj.read()
+                self._backing.record_write(self.key, fileobj.read(), DEFAULT_WRITES)
 
     def delete(self) -> None:
         self._backing.data.pop(self.key, None)
@@ -264,7 +281,7 @@ class FakeObjectHandle:
             size=len(self._bytes()),
             last_modified=datetime.now(timezone.utc),
             etag='"fake"',
-            content_type="binary/octet-stream",
+            content_type=self._backing.content_type_of(self.key),
             storage_class="STANDARD",
         )
 
@@ -311,7 +328,7 @@ class FakeBucketInfo(_FakeOps, BucketInfo):
             size=len(self._backing.data[_id]),
             last_modified=datetime.now(timezone.utc),
             etag='"fake"',
-            content_type="binary/octet-stream",
+            content_type=self._backing.content_type_of(_id),
             storage_class="STANDARD",
         )
 

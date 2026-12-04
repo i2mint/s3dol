@@ -116,3 +116,24 @@ def test_a_stores_put_if_absent_follows_its_content_type():
         me = SimpleNamespace(writes=SimpleWrites(content_type=spec), client=c, bucket="b")
         BucketStore._op_write_if_absent(me, "a.mp3", b"v")
         assert c.calls[0][1].get("ContentType") == expect
+
+
+def test_the_fake_records_what_the_strategy_sends():
+    from s3dol.testing import mock_s3
+
+    s = mock_s3()
+    s["song.mp3"] = b"x"
+    s["noext"] = b"x"
+    s["page.html"] = b"x"
+    info = s3dol.info(s)
+    assert info["song.mp3"].content_type == "audio/mpeg"
+    assert info["noext"].content_type == "binary/octet-stream"
+    assert info["page.html"].content_type == "binary/octet-stream"
+    s2 = mock_s3(writes=simple_writes(content_type="x/y"))
+    s2["a.mp3"] = b"x"
+    assert s3dol.info(s2)["a.mp3"].content_type == "x/y"
+    s3 = mock_s3(writes=simple_writes(content_type=None))
+    s3["a.mp3"] = b"x"
+    assert s3dol.info(s3)["a.mp3"].content_type == "binary/octet-stream"
+    s3dol.handles(s)["clip.mp4"].write(b"x")
+    assert s3dol.info(s)["clip.mp4"].content_type == "video/mp4"
