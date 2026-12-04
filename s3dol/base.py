@@ -285,6 +285,7 @@ class _BucketBase:
             "info": _capabilities.BucketInfo,
             "listed_info": _capabilities.BucketListedInfo,
             "in_flight_uploads": _capabilities.BucketInFlightUploads,
+            "object_versions": _capabilities.BucketObjectVersions,
         }[kind]
         return sibling_class(**{**self._sibling_kwargs(), **options})
 
@@ -317,6 +318,16 @@ class _BucketBase:
         return paginator.paginate(
             Bucket=self.bucket, Prefix=self.prefix if prefix is None else prefix
         )
+
+    def _op_list_versions_pages(self, *, prefix: Optional[str] = None):
+        """Pages of ``ListObjectVersions`` (``Versions`` and ``DeleteMarkers`` rows)."""
+        paginator = self.client.get_paginator("list_object_versions")
+        return paginator.paginate(
+            Bucket=self.bucket, Prefix=self.prefix if prefix is None else prefix
+        )
+
+    def _op_delete_version(self, _id: str, version_id: str) -> None:
+        self.client.delete_object(Bucket=self.bucket, Key=_id, VersionId=version_id)
 
     def _op_abort_upload(self, _id: str, upload_id: str) -> None:
         self.client.abort_multipart_upload(
