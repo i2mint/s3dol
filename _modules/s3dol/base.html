@@ -543,6 +543,7 @@
             <span class="s2">"in_flight_uploads"</span><span class="p">:</span> <span class="n">_capabilities</span><span class="o">.</span><span class="n">BucketInFlightUploads</span><span class="p">,</span>
             <span class="s2">"object_versions"</span><span class="p">:</span> <span class="n">_capabilities</span><span class="o">.</span><span class="n">BucketObjectVersions</span><span class="p">,</span>
             <span class="s2">"object_tags"</span><span class="p">:</span> <span class="n">_capabilities</span><span class="o">.</span><span class="n">BucketObjectTags</span><span class="p">,</span>
+            <span class="s2">"object_metadata"</span><span class="p">:</span> <span class="n">_capabilities</span><span class="o">.</span><span class="n">BucketObjectMetadata</span><span class="p">,</span>
         <span class="p">}[</span><span class="n">kind</span><span class="p">]</span>
         <span class="k">return</span> <span class="n">sibling_class</span><span class="p">(</span><span class="o">**</span><span class="p">{</span><span class="o">**</span><span class="bp">self</span><span class="o">.</span><span class="n">_sibling_kwargs</span><span class="p">(),</span> <span class="o">**</span><span class="n">options</span><span class="p">})</span>
 
@@ -574,6 +575,32 @@
         <span class="n">paginator</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">client</span><span class="o">.</span><span class="n">get_paginator</span><span class="p">(</span><span class="s2">"list_multipart_uploads"</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">paginator</span><span class="o">.</span><span class="n">paginate</span><span class="p">(</span>
             <span class="n">Bucket</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">bucket</span><span class="p">,</span> <span class="n">Prefix</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">prefix</span> <span class="k">if</span> <span class="n">prefix</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">prefix</span>
+        <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_op_replace_metadata</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">metadata</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
+        <span class="n">carried</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">source_etag</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">source_version</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Copy the object onto itself with ``metadata`` replacing its user metadata</span>
+<span class="sd">        (``carried``: the head fields to keep, in ``HeadObject`` spelling). The copy</span>
+<span class="sd">        is conditional on the ETag and version that were read."""</span>
+        <span class="n">source</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"Bucket"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">bucket</span><span class="p">,</span> <span class="s2">"Key"</span><span class="p">:</span> <span class="n">_id</span><span class="p">}</span>
+        <span class="k">if</span> <span class="n">source_version</span><span class="p">:</span>
+            <span class="n">source</span><span class="p">[</span><span class="s2">"VersionId"</span><span class="p">]</span> <span class="o">=</span> <span class="n">source_version</span>
+        <span class="n">extra</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"CopySourceIfMatch"</span><span class="p">:</span> <span class="n">source_etag</span><span class="p">}</span> <span class="k">if</span> <span class="n">source_etag</span> <span class="k">else</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">client</span><span class="o">.</span><span class="n">copy_object</span><span class="p">(</span>
+            <span class="n">Bucket</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">bucket</span><span class="p">,</span>
+            <span class="n">Key</span><span class="o">=</span><span class="n">_id</span><span class="p">,</span>
+            <span class="n">CopySource</span><span class="o">=</span><span class="n">source</span><span class="p">,</span>
+            <span class="n">Metadata</span><span class="o">=</span><span class="n">metadata</span><span class="p">,</span>
+            <span class="n">MetadataDirective</span><span class="o">=</span><span class="s2">"REPLACE"</span><span class="p">,</span>
+            <span class="o">**</span><span class="n">extra</span><span class="p">,</span>
+            <span class="o">**</span><span class="n">carried</span><span class="p">,</span>
         <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_op_get_tags</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
@@ -1383,7 +1410,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=3f39e25f"></script>
+</div><script src="../../_static/documentation_options.js?v=96799639"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -2,18 +2,16 @@
 
 # About this build
 
-This documentation was built on **2026-12-04 21:03 UTC** from commit <a href="https://github.com/i2mint/s3dol/commit/626cf7d5b033b0886766a8600d52865233c0bb3b"><code>626cf7d</code></a> on branch <code>master</code>, for **s3dol 1.0.12** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-04 21:09 UTC** from commit <a href="https://github.com/i2mint/s3dol/commit/30619e48d88aaa05c02f06728018d75f89082946"><code>30619e4</code></a> on branch <code>master</code>, for **s3dol 1.0.13** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (1.0.12) is behind the latest release on PyPI (1.0.13): `pip install s3dol` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                     |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/s3dol/commit/626cf7d5b033b0886766a8600d52865233c0bb3b"><code>626cf7d5b033b0886766a8600d52865233c0bb3b</code></a> |
+| Commit              | <a href="https://github.com/i2mint/s3dol/commit/30619e48d88aaa05c02f06728018d75f89082946"><code>30619e48d88aaa05c02f06728018d75f89082946</code></a> |
 | Branch              | <code>master</code>                                                                                                                                 |
 | Tags at this commit | none                                                                                                                                                |
 | Working tree        | clean                                                                                                                                               |
@@ -24,9 +22,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/s3dol</code>                                                                  |
-| Run          | <a href="https://github.com/i2mint/s3dol/actions/runs/47424542195">47424542195</a>         |
+| Run          | <a href="https://github.com/i2mint/s3dol/actions/runs/47425495837">47425495837</a>         |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>626cf7d5b033b0886766a8600d52865233c0bb3b</code> (in the history of the built commit) |
+| Event commit | <code>30619e48d88aaa05c02f06728018d75f89082946</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -51,13 +49,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/s3dol/1.0.13/">1.0.13</a>, newer than the documented version (1.0.12).
+Latest release: <a href="https://pypi.org/project/s3dol/1.0.13/">1.0.13</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/s3dol && cd s3dol
-git checkout 626cf7d5b033b0886766a8600d52865233c0bb3b
+git checkout 30619e48d88aaa05c02f06728018d75f89082946
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

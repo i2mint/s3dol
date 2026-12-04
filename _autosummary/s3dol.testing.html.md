@@ -39,6 +39,7 @@ an \`\`endpoint_is_fetchable\`\` capability”* (ADR-0008).
 | [`FakeBucketInFlightUploads`](#s3dol.testing.FakeBucketInFlightUploads)(\*args[, backing])      |                                                              |
 | [`FakeBucketInfo`](#s3dol.testing.FakeBucketInfo)(\*args[, backing])                 |                                                              |
 | [`FakeBucketListedInfo`](#s3dol.testing.FakeBucketListedInfo)(\*args[, backing])           |                                                              |
+| [`FakeBucketObjectMetadata`](#s3dol.testing.FakeBucketObjectMetadata)(\*args[, backing])       |                                                              |
 | [`FakeBucketObjectTags`](#s3dol.testing.FakeBucketObjectTags)(\*args[, backing])           |                                                              |
 | [`FakeBucketObjectVersions`](#s3dol.testing.FakeBucketObjectVersions)(\*args[, backing])       |                                                              |
 | [`FakeBucketStore`](#s3dol.testing.FakeBucketStore)(\*args[, backing])                | The real `BucketStore` over a dict backend.                  |
@@ -60,6 +61,10 @@ Bases: `_FakeOps`, [`BucketInfo`](s3dol.capabilities.html.md#s3dol.capabilities.
 ### *class* s3dol.testing.FakeBucketListedInfo(\*args, backing=None, \*\*kwargs)
 
 Bases: `_FakeOps`, [`BucketListedInfo`](s3dol.capabilities.html.md#s3dol.capabilities.BucketListedInfo)
+
+### *class* s3dol.testing.FakeBucketObjectMetadata(\*args, backing=None, \*\*kwargs)
+
+Bases: `_FakeOps`, [`BucketObjectMetadata`](s3dol.capabilities.html.md#s3dol.capabilities.BucketObjectMetadata)
 
 ### *class* s3dol.testing.FakeBucketObjectTags(\*args, backing=None, \*\*kwargs)
 

@@ -555,6 +555,202 @@
 
 
 
+<span class="c1">#: The ``HeadObject`` fields a self-copy must carry over, or REPLACE would reset them.</span>
+<span class="n">_HEAD_TO_COPY_FIELDS</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="s2">"StorageClass"</span><span class="p">,</span>
+    <span class="s2">"ServerSideEncryption"</span><span class="p">,</span>
+    <span class="s2">"SSEKMSKeyId"</span><span class="p">,</span>
+    <span class="s2">"BucketKeyEnabled"</span><span class="p">,</span>
+    <span class="s2">"ObjectLockMode"</span><span class="p">,</span>
+    <span class="s2">"ObjectLockRetainUntilDate"</span><span class="p">,</span>
+    <span class="s2">"ObjectLockLegalHoldStatus"</span><span class="p">,</span>
+    <span class="s2">"ContentType"</span><span class="p">,</span>
+    <span class="s2">"CacheControl"</span><span class="p">,</span>
+    <span class="s2">"ContentDisposition"</span><span class="p">,</span>
+    <span class="s2">"ContentEncoding"</span><span class="p">,</span>
+    <span class="s2">"ContentLanguage"</span><span class="p">,</span>
+    <span class="s2">"Expires"</span><span class="p">,</span>
+    <span class="s2">"WebsiteRedirectLocation"</span><span class="p">,</span>
+<span class="p">)</span>
+
+
+<span class="c1">#: S3's cap on the user metadata of one object, and on a single ``CopyObject`` source.</span>
+<span class="n">MAX_USER_METADATA_BYTES</span> <span class="o">=</span> <span class="mi">2048</span>
+<span class="n">MAX_COPY_SOURCE_BYTES</span> <span class="o">=</span> <span class="mi">5</span> <span class="o">*</span> <span class="mi">2</span><span class="o">**</span><span class="mi">30</span>
+
+
+<div class="viewcode-block" id="ObjectMetadata">
+<a class="viewcode-back" href="../../_autosummary/s3dol.capabilities.html#s3dol.ObjectMetadata">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">ObjectMetadata</span><span class="p">(</span><span class="n">MutableMapping</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""One object's user metadata (``x-amz-meta-*``) as a ``MutableMapping[str, str]``.</span>
+
+<span class="sd">    Reads are a ``HeadObject``. **Writes copy the object onto itself**</span>
+<span class="sd">    (``CopyObject`` with ``MetadataDirective=REPLACE``), because S3 has no other</span>
+<span class="sd">    way to change metadata. So a write: costs a copy (time and, on some</span>
+<span class="sd">    providers, a request fee), is limited to objects of at most 5 GiB, is not</span>
+<span class="sd">    atomic in the sense that the copy is conditional on the ETag (and version) that</span>
+<span class="sd">    was read, so a concurrent change makes the write fail with ``S3Error`` instead</span>
+<span class="sd">    of being lost, gives</span>
+<span class="sd">    the object a new ``LastModified`` (and, on a versioned bucket, a new version:</span>
+<span class="sd">    the old one stays as a noncurrent version, so storage grows with each edit),</span>
+<span class="sd">    resets ACLs to the bucket default (tags are kept: a copy copies them), and</span>
+<span class="sd">    gives a multipart object a single-part ETag. Carried over explicitly: the</span>
+<span class="sd">    storage class, server-side encryption (SSE-S3 and KMS; SSE-C objects are not</span>
+<span class="sd">    supported), object-lock settings, and ``Content-Type``, ``Cache-Control``,</span>
+<span class="sd">    ``Content-Disposition``, ``Content-Encoding``, ``Content-Language``,</span>
+<span class="sd">    ``Expires``, ``WebsiteRedirectLocation``. Over 5 GiB or over 2 KB of metadata</span>
+<span class="sd">    raises ``ConfigurationError``. Keys are lower-cased by S3; values</span>
+<span class="sd">    are ASCII; the total is capped at about 2 KB by S3.</span>
+
+<span class="sd">    An object that does not exist raises ``S3Error`` (not ``KeyError``), so</span>
+<span class="sd">    ``.get(k)`` cannot mistake a missing object for a missing key.</span>
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">owner</span><span class="p">:</span> <span class="s2">"BucketObjectMetadata"</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_owner</span> <span class="o">=</span> <span class="n">owner</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_key</span> <span class="o">=</span> <span class="n">key</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_id</span> <span class="o">=</span> <span class="n">owner</span><span class="o">.</span><span class="n">_id_of_key</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">(</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_key</span><span class="si">!r}</span><span class="s2">)"</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_load</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_owner</span><span class="o">.</span><span class="n">_get_metadata</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_id</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_key</span><span class="p">)</span>
+
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_check</span><span class="p">(</span><span class="n">metadata</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">metadata</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">k</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Metadata is non-empty str -&gt; str; got </span><span class="si">{</span><span class="n">k</span><span class="si">!r}</span><span class="s2">: </span><span class="si">{</span><span class="n">v</span><span class="si">!r}</span><span class="s2">."</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">k</span><span class="o">.</span><span class="n">isascii</span><span class="p">()</span> <span class="ow">and</span> <span class="n">v</span><span class="o">.</span><span class="n">isascii</span><span class="p">())</span> <span class="ow">or</span> <span class="ow">not</span> <span class="p">(</span><span class="n">k</span> <span class="o">+</span> <span class="n">v</span><span class="p">)</span><span class="o">.</span><span class="n">isprintable</span><span class="p">():</span>
+                <span class="k">raise</span> <span class="n">ConfigurationError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"S3 user metadata must be printable ASCII; got </span><span class="si">{</span><span class="n">k</span><span class="si">!r}</span><span class="s2">: </span><span class="si">{</span><span class="n">v</span><span class="si">!r}</span><span class="s2">."</span>
+                <span class="p">)</span>
+            <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">c</span> <span class="ow">in</span> <span class="n">k</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="s1">' :()&lt;&gt;@,;</span><span class="se">\\</span><span class="s1">"/[]?=</span><span class="si">{}</span><span class="se">\t</span><span class="s1">'</span><span class="p">)</span> <span class="ow">or</span> <span class="n">k</span> <span class="o">!=</span> <span class="n">k</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
+                <span class="k">raise</span> <span class="n">ConfigurationError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">k</span><span class="si">!r}</span><span class="s2"> is not usable as an HTTP header name (x-amz-meta-</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">)."</span>
+                <span class="p">)</span>
+            <span class="k">if</span> <span class="n">k</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="n">out</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="n">ConfigurationError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"Metadata keys are case-insensitive; </span><span class="si">{</span><span class="n">k</span><span class="si">!r}</span><span class="s2"> collides with another key."</span>
+                <span class="p">)</span>
+            <span class="n">out</span><span class="p">[</span><span class="n">k</span><span class="o">.</span><span class="n">lower</span><span class="p">()]</span> <span class="o">=</span> <span class="n">v</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+        <span class="k">if</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">k</span><span class="p">)</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">out</span><span class="o">.</span><span class="n">items</span><span class="p">())</span> <span class="o">&gt;</span> <span class="n">MAX_USER_METADATA_BYTES</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ConfigurationError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"S3 user metadata is capped at </span><span class="si">{</span><span class="n">MAX_USER_METADATA_BYTES</span><span class="si">}</span><span class="s2"> bytes."</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="n">out</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__getitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">k</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_load</span><span class="p">()[</span><span class="n">k</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="n">k</span><span class="p">]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__iter__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">iter</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_load</span><span class="p">())</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__len__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_load</span><span class="p">())</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__contains__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">k</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">k</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_load</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__setitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span><span class="p">})</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__delitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">k</span><span class="p">):</span>
+        <span class="n">metadata</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_load</span><span class="p">()</span>
+        <span class="k">del</span> <span class="n">metadata</span><span class="p">[</span><span class="n">k</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="n">k</span><span class="p">]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">metadata</span><span class="p">)</span>
+
+<div class="viewcode-block" id="ObjectMetadata.update">
+<a class="viewcode-back" href="../../_autosummary/s3dol.capabilities.html#s3dol.ObjectMetadata.update">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+        <span class="n">head</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_owner</span><span class="o">.</span><span class="n">_head</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_id</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_key</span><span class="p">)</span>
+        <span class="n">metadata</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">head</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Metadata"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span>
+        <span class="n">before</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">metadata</span><span class="p">)</span>
+        <span class="n">metadata</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_check</span><span class="p">(</span><span class="nb">dict</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)))</span>
+        <span class="k">if</span> <span class="n">metadata</span> <span class="o">!=</span> <span class="n">before</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_owner</span><span class="o">.</span><span class="n">_put_metadata</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_id</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_key</span><span class="p">,</span> <span class="n">metadata</span><span class="p">,</span> <span class="n">head</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="ObjectMetadata.replace">
+<a class="viewcode-back" href="../../_autosummary/s3dol.capabilities.html#s3dol.ObjectMetadata.replace">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">replace</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">metadata</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Make the object's metadata exactly ``metadata`` (one self-copy)."""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_owner</span><span class="o">.</span><span class="n">_put_metadata</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_id</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_key</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_check</span><span class="p">(</span><span class="nb">dict</span><span class="p">(</span><span class="n">metadata</span><span class="p">)))</span></div>
+
+
+<div class="viewcode-block" id="ObjectMetadata.clear">
+<a class="viewcode-back" href="../../_autosummary/s3dol.capabilities.html#s3dol.ObjectMetadata.clear">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">clear</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">replace</span><span class="p">({})</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="BucketObjectMetadata">
+<a class="viewcode-back" href="../../_autosummary/s3dol.capabilities.html#s3dol.BucketObjectMetadata">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">BucketObjectMetadata</span><span class="p">(</span><span class="n">BucketCollection</span><span class="p">,</span> <span class="n">KvReader</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""``key -&gt; ObjectMetadata``: the object's user metadata as a mutable mapping.</span>
+<span class="sd">    Zero requests until it is read; see :class:`ObjectMetadata` for what writing costs."""</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__getitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">k</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ObjectMetadata</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">ObjectMetadata</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">k</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_head</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+        <span class="c1"># No ``key=``: deny_means_absent must not hide a real object (see object_tags).</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">with</span> <span class="n">translating_s3_errors</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">operation</span><span class="o">=</span><span class="s2">"HeadObject"</span><span class="p">):</span>
+                <span class="n">head</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_op_head_object</span><span class="p">(</span><span class="n">_id</span><span class="p">)</span>
+        <span class="k">except</span> <span class="n">ObjectNotFound</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">S3Error</span><span class="p">(</span><span class="sa">f</span><span class="s2">"HeadObject: no object </span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_mark_bucket_reachable</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">head</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_metadata</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_head</span><span class="p">(</span><span class="n">_id</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Metadata"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_put_metadata</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">metadata</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">head</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_refuse_anonymous_write</span><span class="p">(</span><span class="s2">"CopyObject"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">head</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">head</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_head</span><span class="p">(</span><span class="n">_id</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">head</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ContentLength"</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">MAX_COPY_SOURCE_BYTES</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ConfigurationError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2"> is over 5 GiB, which S3 cannot copy onto itself, so its "</span>
+                <span class="sa">f</span><span class="s2">"metadata cannot be changed in place."</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">head</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"SSECustomerAlgorithm"</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="n">NotSupported</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2"> uses SSE-C: s3dol cannot copy it without the customer key."</span>
+            <span class="p">)</span>
+        <span class="n">carried</span> <span class="o">=</span> <span class="p">{</span><span class="n">f</span><span class="p">:</span> <span class="n">head</span><span class="p">[</span><span class="n">f</span><span class="p">]</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">_HEAD_TO_COPY_FIELDS</span> <span class="k">if</span> <span class="n">head</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">f</span><span class="p">)}</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">botocore.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClientError</span>
+
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">with</span> <span class="n">translating_s3_errors</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">operation</span><span class="o">=</span><span class="s2">"CopyObject"</span><span class="p">):</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_op_replace_metadata</span><span class="p">(</span>
+                        <span class="n">_id</span><span class="p">,</span>
+                        <span class="n">metadata</span><span class="p">,</span>
+                        <span class="n">carried</span><span class="p">,</span>
+                        <span class="n">source_etag</span><span class="o">=</span><span class="n">head</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ETag"</span><span class="p">),</span>
+                        <span class="n">source_version</span><span class="o">=</span><span class="n">head</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"VersionId"</span><span class="p">),</span>
+                    <span class="p">)</span>
+                <span class="k">except</span> <span class="n">ClientError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">is_precondition_failed</span><span class="p">(</span><span class="n">error</span><span class="p">):</span>
+                        <span class="k">raise</span> <span class="n">S3Error</span><span class="p">(</span>
+                            <span class="sa">f</span><span class="s2">"CopyObject: </span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2"> changed since its metadata was read; "</span>
+                            <span class="sa">f</span><span class="s2">"nothing was written. Read it again and retry."</span>
+                        <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
+                    <span class="k">raise</span>
+        <span class="k">except</span> <span class="n">ObjectNotFound</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">S3Error</span><span class="p">(</span><span class="sa">f</span><span class="s2">"CopyObject: no object </span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_mark_bucket_reachable</span><span class="p">()</span></div>
+
+
+
 <span class="c1">#: S3's cap on tags per object.</span>
 <span class="n">MAX_OBJECT_TAGS</span> <span class="o">=</span> <span class="mi">10</span>
 
@@ -889,6 +1085,16 @@
 <span class="w">    </span><span class="sd">"""The sibling mapping of in-flight multipart uploads:</span>
 <span class="sd">    ``in_flight_uploads(s)[(key, upload_id)]``, and ``del`` aborts one."""</span>
     <span class="k">return</span> <span class="n">_leaf_of</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">fn</span><span class="o">=</span><span class="s2">"in_flight_uploads"</span><span class="p">)</span><span class="o">.</span><span class="n">_make_sibling</span><span class="p">(</span><span class="s2">"in_flight_uploads"</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="object_metadata">
+<a class="viewcode-back" href="../../_autosummary/s3dol.capabilities.html#s3dol.object_metadata">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">object_metadata</span><span class="p">(</span><span class="n">store</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">BucketObjectMetadata</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The sibling store of user metadata (``x-amz-meta-*``): ``object_metadata(s)[key]``</span>
+<span class="sd">    is that object's metadata as a ``MutableMapping[str, str]``. **Writing it</span>
+<span class="sd">    copies the object onto itself**; read the class docstring first."""</span>
+    <span class="k">return</span> <span class="n">_leaf_of</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">fn</span><span class="o">=</span><span class="s2">"object_metadata"</span><span class="p">)</span><span class="o">.</span><span class="n">_make_sibling</span><span class="p">(</span><span class="s2">"object_metadata"</span><span class="p">)</span></div>
 
 
 
@@ -1271,7 +1477,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=3f39e25f"></script>
+</div><script src="../../_static/documentation_options.js?v=96799639"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

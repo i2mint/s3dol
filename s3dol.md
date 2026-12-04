@@ -1,4 +1,4 @@
-> built 2026-12-04 21:03 UTC from 626cf7d (master) · s3dol 1.0.12. Details: build_info.json
+> built 2026-12-04 21:09 UTC from 30619e4 (master) · s3dol 1.0.13. Details: build_info.json
 
 # index.html.md
 
@@ -71,6 +71,8 @@ Interrupted large writes leave in-flight multipart uploads that S3 keeps billing
 `s3dol.object_versions(s)` is the same shape for versioned buckets: `(key, version_id) -> ObjectVersion` (delete markers included, `is_delete_marker`), listing from `ListObjectVersions`, and `del` removes that one version **permanently** (on a delete marker, it brings the object back), so it is refused unless you ask: `s3dol.object_versions(s, permanent_delete=True)`. Metadata only: read a version’s bytes through the handle’s `client` with `VersionId`.
 
 `s3dol.object_tags(s)[key]` is that object’s (latest version’s) tags as a `MutableMapping[str, str]` (at most 10; a missing object raises `S3Error`, not `KeyError`, so `.get` cannot hide it), live against S3: each read is a `GetObjectTagging`, and since S3 replaces the whole set, each write is a read-modify-write (not atomic; `update` and `.replace(d)` do one for the batch, `.clear()` deletes them all).
+
+`s3dol.object_metadata(s)[key]` is the object’s user metadata (`x-amz-meta-*`) as a `MutableMapping[str, str]`. Reading is a `HeadObject`. **Writing copies the object onto itself** (S3’s only way to change metadata): a copy’s cost, objects of at most 5 GiB, a new `LastModified` (and, on a versioned bucket, a new version: storage grows with each edit), ACLs reset to the bucket default; the storage class, encryption (not SSE-C), object lock and the standard headers are carried over, and the copy is conditional on what was read, so a concurrent change is an `S3Error`, not a lost update. Keys are lower-cased by S3, values ASCII.
 
 **Test without a cloud** — no network, no docker, no moto:
 
@@ -472,8 +474,9 @@ any wrapper depth”; only the sibling stores may claim that.
 
 ### Module Attributes
 
-| [`MAX_OBJECT_TAGS`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.MAX_OBJECT_TAGS)   | S3's cap on tags per object.   |
-|--------------------------------------------------------------------|--------------------------------|
+| [`MAX_USER_METADATA_BYTES`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.MAX_USER_METADATA_BYTES)   | S3's cap on the user metadata of one object, and on a single `CopyObject` source.   |
+|----------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
+| [`MAX_OBJECT_TAGS`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.MAX_OBJECT_TAGS)           | S3's cap on tags per object.                                                        |
 
 ### Functions
 
@@ -484,6 +487,7 @@ any wrapper depth”; only the sibling stores may claim that.
 | [`in_flight_uploads`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.in_flight_uploads)(store)                       | The sibling mapping of in-flight multipart uploads: `in_flight_uploads(s)[(key, upload_id)]`, and `del` aborts one.                                                                                                     |
 | [`info`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.info)(store)                                    | The sibling store of `ObjectInfo`: `info(s)[k]`.                                                                                                                                                                        |
 | [`listed_info`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.listed_info)(store)                             | The sibling store of `ObjectInfo` built from one paginated LIST: `listed_info(s)[k]` (a lazy snapshot; see [`BucketListedInfo`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketListedInfo)).                                          |
+| [`object_metadata`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.object_metadata)(store)                         | The sibling store of user metadata (`x-amz-meta-*`): `object_metadata(s)[key]` is that object's metadata as a `MutableMapping[str, str]`.                                                                               |
 | [`object_tags`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.object_tags)(store)                             | The sibling store of object tags: `object_tags(s)[key]` is that object's tags as a `MutableMapping[str, str]`.                                                                                                          |
 | [`object_versions`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.object_versions)(store, \*[, permanent_delete]) | The sibling mapping of object versions and delete markers: `object_versions(s)[(key, version_id)]`.                                                                                                                     |
 | [`prefixes`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.prefixes)(store)                                | The 'directories' one level under the store's scope, \*\*relative to the caller's key space\*\* — one `ListObjectsV2(Delimiter='/')` reading `CommonPrefixes` (which v0 parsed and then called from nowhere; ADR-0009). |
@@ -498,10 +502,12 @@ any wrapper depth”; only the sibling stores may claim that.
 | [`BucketInFlightUploads`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketInFlightUploads)(bucket, \*[, ...])          | In-flight multipart uploads as a mapping: `(key, upload_id) -> InFlightUpload`. |
 | [`BucketInfo`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketInfo)(bucket, \*[, connection, prefix, ...]) | `k -> ObjectInfo` (one `HeadObject`).                                           |
 | [`BucketListedInfo`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketListedInfo)(bucket, \*[, connection, ...])   | `k -> ObjectInfo` from the listing rows, not one `HeadObject` per key.          |
+| [`BucketObjectMetadata`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketObjectMetadata)(bucket, \*[, ...])           | `key -> ObjectMetadata`: the object's user metadata as a mutable mapping.       |
 | [`BucketObjectTags`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketObjectTags)(bucket, \*[, connection, ...])   | `key -> ObjectTags`: the object's tags as a mutable mapping.                    |
 | [`BucketObjectVersions`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketObjectVersions)(\*args[, permanent_delete])  | Object versions and delete markers: `(key, version_id) -> ObjectVersion`.       |
 | [`BucketUrls`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketUrls)(\*args[, expires_in, client_method])   | `k -> presigned URL` (zero object requests; `None` when anonymous).             |
 | [`InFlightUpload`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.InFlightUpload)(key, upload_id[, initiated, ...])  | One multipart upload that was started and not completed or aborted.             |
+| [`ObjectMetadata`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.ObjectMetadata)(owner, key)                        | One object's user metadata (`x-amz-meta-*`) as a `MutableMapping[str, str]`.    |
 | [`ObjectTags`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.ObjectTags)(owner, key)                            | One object's tags as a `MutableMapping[str, str]`, live against S3.             |
 | [`ObjectVersion`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.ObjectVersion)(key, version_id[, is_latest, ...])  | One version of an object, or a delete marker (`is_delete_marker`).              |
 
@@ -544,6 +550,13 @@ once and keeps `{key: ObjectInfo}` (`size`, `last_modified`, `etag`,
 `None`). It is **lazy and a snapshot**: later writes are not seen; make a
 new `listed_info(store)` to refresh. A whole-bucket ETag comparison costs
 one LIST per 1000 keys.
+
+### *class* s3dol.capabilities.BucketObjectMetadata(bucket, , connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
+
+Bases: [`BucketCollection`](_autosummary/s3dol.base.html.md#s3dol.base.BucketCollection), `KvReader`
+
+`key -> ObjectMetadata`: the object’s user metadata as a mutable mapping.
+Zero requests until it is read; see [`ObjectMetadata`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.ObjectMetadata) for what writing costs.
 
 ### *class* s3dol.capabilities.BucketObjectTags(bucket, , connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
 
@@ -591,6 +604,55 @@ One multipart upload that was started and not completed or aborted.
 ### s3dol.capabilities.MAX_OBJECT_TAGS *= 10*
 
 S3’s cap on tags per object.
+
+### s3dol.capabilities.MAX_USER_METADATA_BYTES *= 2048*
+
+S3’s cap on the user metadata of one object, and on a single `CopyObject` source.
+
+### *class* s3dol.capabilities.ObjectMetadata(owner, key)
+
+Bases: [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)
+
+One object’s user metadata (`x-amz-meta-*`) as a `MutableMapping[str, str]`.
+
+Reads are a `HeadObject`. **Writes copy the object onto itself**
+(`CopyObject` with `MetadataDirective=REPLACE`), because S3 has no other
+way to change metadata. So a write: costs a copy (time and, on some
+providers, a request fee), is limited to objects of at most 5 GiB, is not
+atomic in the sense that the copy is conditional on the ETag (and version) that
+was read, so a concurrent change makes the write fail with `S3Error` instead
+of being lost, gives
+the object a new `LastModified` (and, on a versioned bucket, a new version:
+the old one stays as a noncurrent version, so storage grows with each edit),
+resets ACLs to the bucket default (tags are kept: a copy copies them), and
+gives a multipart object a single-part ETag. Carried over explicitly: the
+storage class, server-side encryption (SSE-S3 and KMS; SSE-C objects are not
+supported), object-lock settings, and `Content-Type`, `Cache-Control`,
+`Content-Disposition`, `Content-Encoding`, `Content-Language`,
+`Expires`, `WebsiteRedirectLocation`. Over 5 GiB or over 2 KB of metadata
+raises `ConfigurationError`. Keys are lower-cased by S3; values
+are ASCII; the total is capped at about 2 KB by S3.
+
+An object that does not exist raises `S3Error` (not `KeyError`), so
+`.get(k)` cannot mistake a missing object for a missing key.
+
+#### clear()
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### replace(metadata)
+
+Make the object’s metadata exactly `metadata` (one self-copy).
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### update(\*\*F) → None.  Update D from mapping/iterable E and F.
+
+If E present and has a .keys() method, does:     for k in E.keys(): D[k] = E[k]
+If E present and lacks .keys() method, does:     for (k, v) in E: D[k] = v
+In either case, this is followed by: for k, v in F.items(): D[k] = v
 
 ### *class* s3dol.capabilities.ObjectTags(owner, key)
 
@@ -692,6 +754,15 @@ The sibling store of `ObjectInfo` built from one paginated LIST:
 
 * **Return type:**
   [`BucketListedInfo`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketListedInfo)
+
+### s3dol.capabilities.object_metadata(store)
+
+The sibling store of user metadata (`x-amz-meta-*`): `object_metadata(s)[key]`
+is that object’s metadata as a `MutableMapping[str, str]`. \*\*Writing it
+copies the object onto itself\*\*; read the class docstring first.
+
+* **Return type:**
+  [`BucketObjectMetadata`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketObjectMetadata)
 
 ### s3dol.capabilities.object_tags(store)
 
@@ -1449,6 +1520,7 @@ s3dol.urls(s)['k']       # presigned URL
 s3dol.info(s)['k']       # ObjectInfo (one HeadObject)
 s3dol.listed_info(s)['k']  # ObjectInfo from one LIST (a snapshot)
 s3dol.in_flight_uploads(s)   # (key, upload_id) -> InFlightUpload; `del` aborts
+s3dol.object_metadata(s)['k']  # user metadata (x-amz-meta-*); writing self-copies
 s3dol.object_tags(s)['k']    # that object's tags, a MutableMapping[str, str]
 s3dol.object_versions(s)     # (key, version_id) -> ObjectVersion; `del` removes one
 ```
@@ -1478,6 +1550,7 @@ Everything here loads lazily (PEP 562): `import s3dol` does not import boto3.
 | [`in_flight_uploads`](_autosummary/s3dol.html.md#s3dol.in_flight_uploads)(store)                             | The sibling mapping of in-flight multipart uploads: `in_flight_uploads(s)[(key, upload_id)]`, and `del` aborts one.                                                                                                           |
 | [`info`](_autosummary/s3dol.html.md#s3dol.info)(store)                                          | The sibling store of [`ObjectInfo`](_autosummary/s3dol.html.md#s3dol.ObjectInfo): `info(s)[k]`.                                                                                                                               |
 | [`listed_info`](_autosummary/s3dol.html.md#s3dol.listed_info)(store)                                   | The sibling store of [`ObjectInfo`](_autosummary/s3dol.html.md#s3dol.ObjectInfo) built from one paginated LIST: `listed_info(s)[k]` (a lazy snapshot; see [`BucketListedInfo`](_autosummary/s3dol.html.md#s3dol.BucketListedInfo)). |
+| [`object_metadata`](_autosummary/s3dol.html.md#s3dol.object_metadata)(store)                               | The sibling store of user metadata (`x-amz-meta-*`): `object_metadata(s)[key]` is that object's metadata as a `MutableMapping[str, str]`.                                                                                     |
 | [`object_tags`](_autosummary/s3dol.html.md#s3dol.object_tags)(store)                                   | The sibling store of object tags: `object_tags(s)[key]` is that object's tags as a `MutableMapping[str, str]`.                                                                                                                |
 | [`object_versions`](_autosummary/s3dol.html.md#s3dol.object_versions)(store, \*[, permanent_delete])       | The sibling mapping of object versions and delete markers: `object_versions(s)[(key, version_id)]`.                                                                                                                           |
 | [`prefixes`](_autosummary/s3dol.html.md#s3dol.prefixes)(store)                                      | The 'directories' one level under the store's scope, \*\*relative to the caller's key space\*\* — one `ListObjectsV2(Delimiter='/')` reading `CommonPrefixes` (which v0 parsed and then called from nowhere; ADR-0009).       |
@@ -1511,6 +1584,7 @@ Everything here loads lazily (PEP 562): `import s3dol` does not import boto3.
 | [`InFlightUpload`](_autosummary/s3dol.html.md#s3dol.InFlightUpload)(key, upload_id[, initiated, ...])   | One multipart upload that was started and not completed or aborted.                                                                                                                                                                           |
 | [`ObjectHandle`](_autosummary/s3dol.html.md#s3dol.ObjectHandle)(bucket, key, \*[, connection, ...])   | One object, key bound **at construction** — which is what makes it immune to the delegation trap (a key codec over the store cannot corrupt a key that was resolved before the handle existed; ADR-0011 D1, following `azuredol.BlobHandle`). |
 | [`ObjectInfo`](_autosummary/s3dol.html.md#s3dol.ObjectInfo)(key[, size, last_modified, etag, ...])  | Object metadata — from `HeadObject` or from a LIST row (which already carries size/mtime/etag/storage class that v0 threw away; ADR-0009).                                                                                                    |
+| [`ObjectMetadata`](_autosummary/s3dol.html.md#s3dol.ObjectMetadata)(owner, key)                         | One object's user metadata (`x-amz-meta-*`) as a `MutableMapping[str, str]`.                                                                                                                                                                  |
 | [`ObjectTags`](_autosummary/s3dol.html.md#s3dol.ObjectTags)(owner, key)                             | One object's tags as a `MutableMapping[str, str]`, live against S3.                                                                                                                                                                           |
 | [`ObjectVersion`](_autosummary/s3dol.html.md#s3dol.ObjectVersion)(key, version_id[, is_latest, ...])   | One version of an object, or a delete marker (`is_delete_marker`).                                                                                                                                                                            |
 | [`Preset`](_autosummary/s3dol.html.md#s3dol.Preset)(name, addressing_style[, ...])              | One provider's facts.                                                                                                                                                                                                                         |
@@ -1894,6 +1968,51 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Object metadata — from `HeadObject` or from a LIST row (which already
 carries size/mtime/etag/storage class that v0 threw away; ADR-0009).
+
+### *class* s3dol.ObjectMetadata(owner, key)
+
+Bases: [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)
+
+One object’s user metadata (`x-amz-meta-*`) as a `MutableMapping[str, str]`.
+
+Reads are a `HeadObject`. **Writes copy the object onto itself**
+(`CopyObject` with `MetadataDirective=REPLACE`), because S3 has no other
+way to change metadata. So a write: costs a copy (time and, on some
+providers, a request fee), is limited to objects of at most 5 GiB, is not
+atomic in the sense that the copy is conditional on the ETag (and version) that
+was read, so a concurrent change makes the write fail with `S3Error` instead
+of being lost, gives
+the object a new `LastModified` (and, on a versioned bucket, a new version:
+the old one stays as a noncurrent version, so storage grows with each edit),
+resets ACLs to the bucket default (tags are kept: a copy copies them), and
+gives a multipart object a single-part ETag. Carried over explicitly: the
+storage class, server-side encryption (SSE-S3 and KMS; SSE-C objects are not
+supported), object-lock settings, and `Content-Type`, `Cache-Control`,
+`Content-Disposition`, `Content-Encoding`, `Content-Language`,
+`Expires`, `WebsiteRedirectLocation`. Over 5 GiB or over 2 KB of metadata
+raises `ConfigurationError`. Keys are lower-cased by S3; values
+are ASCII; the total is capped at about 2 KB by S3.
+
+An object that does not exist raises `S3Error` (not `KeyError`), so
+`.get(k)` cannot mistake a missing object for a missing key.
+
+#### clear()
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### replace(metadata)
+
+Make the object’s metadata exactly `metadata` (one self-copy).
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### update(\*\*F) → None.  Update D from mapping/iterable E and F.
+
+If E present and has a .keys() method, does:     for k in E.keys(): D[k] = E[k]
+If E present and lacks .keys() method, does:     for (k, v) in E: D[k] = v
+In either case, this is followed by: for k, v in F.items(): D[k] = v
 
 ### *exception* s3dol.ObjectNotFound
 
@@ -2318,6 +2437,15 @@ The sibling store of [`ObjectInfo`](_autosummary/s3dol.html.md#s3dol.ObjectInfo)
 
 * **Return type:**
   [`BucketListedInfo`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketListedInfo)
+
+### s3dol.object_metadata(store)
+
+The sibling store of user metadata (`x-amz-meta-*`): `object_metadata(s)[key]`
+is that object’s metadata as a `MutableMapping[str, str]`. \*\*Writing it
+copies the object onto itself\*\*; read the class docstring first.
+
+* **Return type:**
+  [`BucketObjectMetadata`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketObjectMetadata)
 
 ### s3dol.object_tags(store)
 
@@ -2957,6 +3085,7 @@ an \`\`endpoint_is_fetchable\`\` capability”* (ADR-0008).
 | [`FakeBucketInFlightUploads`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeBucketInFlightUploads)(\*args[, backing])      |                                                              |
 | [`FakeBucketInfo`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeBucketInfo)(\*args[, backing])                 |                                                              |
 | [`FakeBucketListedInfo`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeBucketListedInfo)(\*args[, backing])           |                                                              |
+| [`FakeBucketObjectMetadata`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeBucketObjectMetadata)(\*args[, backing])       |                                                              |
 | [`FakeBucketObjectTags`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeBucketObjectTags)(\*args[, backing])           |                                                              |
 | [`FakeBucketObjectVersions`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeBucketObjectVersions)(\*args[, backing])       |                                                              |
 | [`FakeBucketStore`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeBucketStore)(\*args[, backing])                | The real `BucketStore` over a dict backend.                  |
@@ -2978,6 +3107,10 @@ Bases: `_FakeOps`, [`BucketInfo`](_autosummary/s3dol.capabilities.html.md#s3dol.
 ### *class* s3dol.testing.FakeBucketListedInfo(\*args, backing=None, \*\*kwargs)
 
 Bases: `_FakeOps`, [`BucketListedInfo`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketListedInfo)
+
+### *class* s3dol.testing.FakeBucketObjectMetadata(\*args, backing=None, \*\*kwargs)
+
+Bases: `_FakeOps`, [`BucketObjectMetadata`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketObjectMetadata)
 
 ### *class* s3dol.testing.FakeBucketObjectTags(\*args, backing=None, \*\*kwargs)
 
@@ -3489,18 +3622,16 @@ idiom of ADR-0005 §5: `BucketStore(..., writes=transfer_writes(...))`).
 
 # About this build
 
-This documentation was built on **2026-12-04 21:03 UTC** from commit <a href="https://github.com/i2mint/s3dol/commit/626cf7d5b033b0886766a8600d52865233c0bb3b"><code>626cf7d</code></a> on branch <code>master</code>, for **s3dol 1.0.12** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-04 21:09 UTC** from commit <a href="https://github.com/i2mint/s3dol/commit/30619e48d88aaa05c02f06728018d75f89082946"><code>30619e4</code></a> on branch <code>master</code>, for **s3dol 1.0.13** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (1.0.12) is behind the latest release on PyPI (1.0.13): `pip install s3dol` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                     |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/s3dol/commit/626cf7d5b033b0886766a8600d52865233c0bb3b"><code>626cf7d5b033b0886766a8600d52865233c0bb3b</code></a> |
+| Commit              | <a href="https://github.com/i2mint/s3dol/commit/30619e48d88aaa05c02f06728018d75f89082946"><code>30619e48d88aaa05c02f06728018d75f89082946</code></a> |
 | Branch              | <code>master</code>                                                                                                                                 |
 | Tags at this commit | none                                                                                                                                                |
 | Working tree        | clean                                                                                                                                               |
@@ -3511,9 +3642,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/s3dol</code>                                                                  |
-| Run          | <a href="https://github.com/i2mint/s3dol/actions/runs/47424542195">47424542195</a>         |
+| Run          | <a href="https://github.com/i2mint/s3dol/actions/runs/47425495837">47425495837</a>         |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>626cf7d5b033b0886766a8600d52865233c0bb3b</code> (in the history of the built commit) |
+| Event commit | <code>30619e48d88aaa05c02f06728018d75f89082946</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -3538,13 +3669,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/s3dol/1.0.13/">1.0.13</a>, newer than the documented version (1.0.12).
+Latest release: <a href="https://pypi.org/project/s3dol/1.0.13/">1.0.13</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/s3dol && cd s3dol
-git checkout 626cf7d5b033b0886766a8600d52865233c0bb3b
+git checkout 30619e48d88aaa05c02f06728018d75f89082946
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
