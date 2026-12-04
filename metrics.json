@@ -1,5 +1,5 @@
 {
-  "collection_duration_seconds": 7.641843318939209,
+  "collection_duration_seconds": 8.992741346359253,
   "commit_message": "object_tags review fixes: missing object is not a KeyError, reads never deny-as-absent, client-side tag validation, fake matches S3 on overwrite and bulk delete",
   "commit_sha": "17b9d1eb7c560c73994e232e0ae2a4a92cbd4c99",
   "metrics": {
@@ -11,19 +11,19 @@
       "statements_total": 0
     },
     "umpyre_stats": {
-      "comment_lines": 30808,
-      "comment_lines_ratio": 0.033533064485406563,
-      "docs_lines": 52485,
-      "empty_lines": 96360,
-      "empty_lines_ratio": 0.10488334503420464,
-      "files_analyzed": 2463,
-      "function_lines": 466687,
-      "function_lines_ratio": 0.5079669327934606,
-      "mean_lines_per_function": 13.633859187846918,
-      "num_classes": 7148,
-      "num_functions": 34230,
+      "comment_lines": 31099,
+      "comment_lines_ratio": 0.033659731384541786,
+      "docs_lines": 53310,
+      "empty_lines": 97308,
+      "empty_lines_ratio": 0.1053204650171064,
+      "files_analyzed": 2474,
+      "function_lines": 470225,
+      "function_lines_ratio": 0.5089439271454439,
+      "mean_lines_per_function": 13.638802680047569,
+      "num_classes": 7200,
+      "num_functions": 34477,
       "pypi_version": "1.0.12",
-      "total_lines": 918735
+      "total_lines": 923923
     },
     "wily": {
       "cyclomatic_avg": 0.0,
@@ -42,6 +42,6 @@
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-04T21:01:26.762942Z",
+  "timestamp": "2026-12-04T21:01:32.198320Z",
   "workflow_status": {}
 }
