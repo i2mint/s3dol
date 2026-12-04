@@ -1,28 +1,42 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-04T21:22:27.134928Z
-commit_sha,4293f856dd96a63002e7fab43b0524c632b9a50c
-commit_message,"object_annotations: fix the page-following test (list() also calls len); document it
+timestamp,2026-12-04T21:24:16.932154Z
+commit_sha,e7150aa5af8c1a18ae9d44573363381c577a077c
+commit_message,"object_annotations: per-object annotations as a MutableMapping[str, bytes] (#12, item 5) (#45)
 
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+* feat: object_annotations(store)[key]: per-object annotations as a MutableMapping[str, bytes] (#12 item 5)
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+* object_annotations review fixes: UTF-8 payload contract, AWS endpoints not refused, exact NoSuchAnnotation, name rules, prefix-filtered membership, Stubber-validated wire tests
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+* object_annotations: fix the page-following test (list() also calls len); document it
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+---------
+
+Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>"
 python_version,3.10
-metrics.umpyre_stats.num_functions,34552
-metrics.umpyre_stats.num_classes,7212
-metrics.umpyre_stats.total_lines,924870
-metrics.umpyre_stats.empty_lines,97446
-metrics.umpyre_stats.comment_lines,31111
-metrics.umpyre_stats.docs_lines,53412
-metrics.umpyre_stats.function_lines,470755
-metrics.umpyre_stats.empty_lines_ratio,0.10536183463621915
-metrics.umpyre_stats.comment_lines_ratio,0.033638241050093526
-metrics.umpyre_stats.function_lines_ratio,0.5089958588774639
-metrics.umpyre_stats.mean_lines_per_function,13.624536929844872
-metrics.umpyre_stats.files_analyzed,2475
-metrics.umpyre_stats.pypi_version,1.0.14
-metrics.workflow_status.last_run_status,failure
-metrics.workflow_status.last_success_timestamp,2026-12-04T21:18:12Z
+metrics.umpyre_stats.num_functions,34305
+metrics.umpyre_stats.num_classes,7160
+metrics.umpyre_stats.total_lines,919682
+metrics.umpyre_stats.empty_lines,96498
+metrics.umpyre_stats.comment_lines,30820
+metrics.umpyre_stats.docs_lines,52587
+metrics.umpyre_stats.function_lines,467217
+metrics.umpyre_stats.empty_lines_ratio,0.10492539812674381
+metrics.umpyre_stats.comment_lines_ratio,0.03351158335163676
+metrics.umpyre_stats.function_lines_ratio,0.5080201634912938
+metrics.umpyre_stats.mean_lines_per_function,13.619501530389156
+metrics.umpyre_stats.files_analyzed,2464
+metrics.umpyre_stats.pypi_version,1.0.15
+metrics.workflow_status.last_run_status,success
+metrics.workflow_status.last_success_timestamp,2026-12-04T21:22:35Z
 metrics.workflow_status.recent_failure_count,2
-metrics.workflow_status.run_url,https://github.com/i2mint/s3dol/actions/runs/47427512968
+metrics.workflow_status.run_url,https://github.com/i2mint/s3dol/actions/runs/47427751510
 metrics.workflow_status.total_runs_analyzed,10
 metrics.wily.cyclomatic_avg,0.0
 metrics.wily.maintainability_index,0.0
@@ -38,4 +52,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,9.61279845237732
+collection_duration_seconds,9.45005488395691
