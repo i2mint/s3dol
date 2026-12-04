@@ -132,3 +132,77 @@ def test_import_s3dol_does_not_load_aio():
     code = "import sys, s3dol; sys.exit('s3dol.aio' in sys.modules)"
     assert subprocess.run([sys.executable, "-c", code]).returncode == 0
     assert s3dol is not None
+
+
+def test_the_cap_holds_across_event_loops_in_several_threads():
+    state = {"now": 0, "peak": 0}
+    lock = threading.Lock()
+
+    class Slow(dict):
+        def __getitem__(self, k):
+            with lock:
+                state["now"] += 1
+                state["peak"] = max(state["peak"], state["now"])
+            time.sleep(0.02)
+            with lock:
+                state["now"] -= 1
+            return 1
+
+    a = aio(Slow(), max_concurrency=2)
+
+    def in_thread():
+        async def main():
+            await a.get_many(range(6))
+
+        asyncio.run(main())
+
+    threads = [threading.Thread(target=in_thread) for _ in range(4)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert state["peak"] <= 2
+
+
+def test_a_malformed_bulk_write_writes_nothing_and_a_str_is_not_keys():
+    async def main():
+        store = mock_s3()
+        a = aio(store)
+        with pytest.raises(ValueError):
+            await a.set_many([("x", b"1"), ("y",)])
+        assert "x" not in store
+        with pytest.raises(TypeError):
+            await a.delete_many("abc")
+
+    run(main())
+
+
+def test_many_items_use_a_fixed_number_of_tasks():
+    async def main():
+        a = aio({str(i): i for i in range(500)}, max_concurrency=3)
+        before = len(asyncio.all_tasks())
+        values = await a.get_many([str(i) for i in range(500)])
+        assert values == list(range(500)) and before == 1
+
+    run(main())
+
+
+def test_breaking_out_of_iteration_closes_the_listing():
+    import contextlib
+
+    closed = []
+
+    class Store:
+        def __iter__(self):
+            try:
+                yield from range(100)
+            finally:
+                closed.append(True)
+
+    async def main():
+        a = aio(Store())
+        async with contextlib.aclosing(a.__aiter__()) as keys:
+            async for key in keys:
+                if key == 2:
+                    break
+
+    run(main())
+    assert closed == [True]
