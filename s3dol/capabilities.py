@@ -37,6 +37,8 @@ any wrapper depth"; only the sibling stores may claim that.
 
 from __future__ import annotations
 
+from urllib.parse import urlsplit
+
 from collections.abc import ItemsView, MutableMapping, ValuesView
 from dataclasses import dataclass
 from datetime import datetime
@@ -63,7 +65,6 @@ from s3dol.errors import (
     S3Error,
     S3PartialFailure,
     code_of,
-    status_of,
     is_precondition_failed,
     translate_s3_errors,
     translating_s3_errors,
@@ -493,9 +494,12 @@ class ObjectAnnotations(MutableMapping):
     the object's latest version, and overwriting the object does not carry them over
     in the fake (check your provider's semantics before relying on it).
 
-    Annotations are new in S3 (botocore 1.44): they exist on AWS only, and the error
-    code for an absent annotation is not modelled by botocore, so it is recognised as
-    any 404 that is not about the object or the bucket.
+    Annotations are new in S3 (botocore 1.44) and exist on AWS only (not on
+    directory buckets or Outposts; objects under SSE-C cannot carry them). S3 stores
+    **UTF-8 text** only (it answers 415 otherwise): the payload is checked here, and
+    binary data must be encoded first (Base64 is what AWS recommends). Names are 1 to
+    512 bytes and may not start with ``aws`` or ``s3``. ``VersionId`` is not exposed:
+    these are the latest version's annotations.
     """
 
     def __init__(self, owner: "BucketObjectAnnotations", key: str):
@@ -510,6 +514,11 @@ class ObjectAnnotations(MutableMapping):
     def _check_name(name) -> str:
         if not (isinstance(name, str) and name):
             raise TypeError(f"Annotation names are non-empty str; got {name!r}.")
+        if len(name.encode("utf-8")) > 512 or name.lower().startswith(("aws", "s3")):
+            raise ConfigurationError(
+                f"Invalid annotation name {name!r}: 1 to 512 bytes of UTF-8, not "
+                f"starting with 'aws' or 's3'."
+            )
         return name
 
     def __getitem__(self, name):
@@ -522,8 +531,8 @@ class ObjectAnnotations(MutableMapping):
         return len(self._owner._list_annotations(self._id, self._key))
 
     def __contains__(self, name):
-        return isinstance(name, str) and name in self._owner._list_annotations(
-            self._id, self._key
+        return isinstance(name, str) and self._owner._has_annotation(
+            self._id, self._key, name
         )
 
     def __setitem__(self, name, payload):
@@ -537,11 +546,18 @@ class ObjectAnnotations(MutableMapping):
             raise ConfigurationError(
                 f"An annotation payload is 1 byte to 1 MiB; got {len(payload)} bytes."
             )
+        try:
+            payload.decode("utf-8")
+        except UnicodeDecodeError:
+            raise ConfigurationError(
+                "S3 annotation payloads must be valid UTF-8 text; encode binary data "
+                "first (e.g. base64.b64encode)."
+            ) from None
         self._owner._put_annotation(self._id, self._key, name, payload)
 
     def __delitem__(self, name):
         self._check_name(name)
-        if name not in self:
+        if not self._owner._has_annotation(self._id, self._key, name):
             raise KeyError(name)
         self._owner._delete_annotation(self._id, self._key, name)
 
@@ -555,7 +571,13 @@ class BucketObjectAnnotations(BucketCollection, KvReader):
 
     def _require_annotations(self, operation: str) -> None:
         row = self._resolution().preset
-        if row is not None and not row.capabilities.object_annotations:
+        host = urlsplit(self._endpoint_label() or "").hostname or ""
+        on_aws = host.endswith((".amazonaws.com", ".amazonaws.com.cn"))
+        if (
+            row is not None
+            and not row.capabilities.object_annotations
+            and not on_aws  # an explicit regional/FIPS/VPC AWS endpoint resolves generic
+        ):
             raise NotSupported(
                 f"{operation}: object annotations exist on AWS only; this provider "
                 f"(preset {row.name!r}) does not have them."
@@ -583,6 +605,11 @@ class BucketObjectAnnotations(BucketCollection, KvReader):
     def _list_annotations(self, _id, key) -> list:
         return self._call("ListObjectAnnotations", key, self._op_list_annotations, _id)
 
+    def _has_annotation(self, _id, key, name) -> bool:
+        return name in self._call(
+            "ListObjectAnnotations", key, self._op_list_annotations, _id, name
+        )
+
     def _get_annotation(self, _id, key, name) -> bytes:
         from botocore.exceptions import ClientError
 
@@ -590,10 +617,7 @@ class BucketObjectAnnotations(BucketCollection, KvReader):
             try:
                 return self._op_get_annotation(*args)
             except ClientError as error:
-                if code_of(error) in ("NoSuchAnnotation", "404") or (
-                    status_of(error) == 404
-                    and code_of(error) not in ("NoSuchKey", "NoSuchBucket")
-                ):
+                if code_of(error) == "NoSuchAnnotation":
                     raise _NoAnnotation(name) from None
                 raise
 
@@ -977,8 +1001,8 @@ def in_flight_uploads(store) -> BucketInFlightUploads:
 
 def object_annotations(store) -> "BucketObjectAnnotations":
     """Per-object annotations: ``object_annotations(s)[key]`` is a
-    ``MutableMapping[str, bytes]`` of named payloads (1 byte to 1 MiB, up to 1,000
-    per object) attached to the object. **AWS only** today (no S3-compatible
+    ``MutableMapping[str, bytes]`` of named payloads (1 byte to 1 MiB of **UTF-8
+    text**, up to 1,000 per object) attached to the object. **AWS only** today (no S3-compatible
     provider has them) and it needs a botocore that knows the calls; otherwise
     ``NotSupported``, with the reason."""
     return _leaf_of(store, fn="object_annotations")._make_sibling("object_annotations")

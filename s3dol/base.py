@@ -372,11 +372,14 @@ class _BucketBase:
         detection on the client, not a request)."""
         return hasattr(self.client, "put_object_annotation")
 
-    def _op_list_annotations(self, _id: str) -> list:
-        """Names of the object's annotations (every page of ``ListObjectAnnotations``)."""
+    def _op_list_annotations(self, _id: str, prefix: str = "") -> list:
+        """Names of the object's annotations that start with ``prefix`` (every page
+        of ``ListObjectAnnotations``)."""
         names, token = [], None
         while True:
             extra = {"ContinuationToken": token} if token else {}
+            if prefix:
+                extra["AnnotationPrefix"] = prefix
             page = self.client.list_object_annotations(
                 Bucket=self.bucket, Key=_id, **extra
             )

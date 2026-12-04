@@ -302,8 +302,9 @@ class _FakeOps:
             raise _client_error("NoSuchKey", 404, operation)
         return self._backing.annotations.setdefault(_id, {})
 
-    def _op_list_annotations(self, _id):
-        return list(self._annotations_of(_id, "ListObjectAnnotations"))
+    def _op_list_annotations(self, _id, prefix=""):
+        found = self._annotations_of(_id, "ListObjectAnnotations")
+        return [n for n in found if n.startswith(prefix)]
 
     def _op_get_annotation(self, _id, name):
         found = self._annotations_of(_id, "GetObjectAnnotation")
@@ -312,7 +313,14 @@ class _FakeOps:
         return found[name]
 
     def _op_put_annotation(self, _id, name, payload):
-        self._annotations_of(_id, "PutObjectAnnotation")[name] = bytes(payload)
+        found = self._annotations_of(_id, "PutObjectAnnotation")
+        try:
+            bytes(payload).decode("utf-8")  # S3: 415 for anything but UTF-8 text
+        except UnicodeDecodeError:
+            raise _client_error("UnsupportedMediaType", 415, "PutObjectAnnotation")
+        if name not in found and len(found) >= 1000:
+            raise _client_error("AnnotationLimitExceeded", 400, "PutObjectAnnotation")
+        found[name] = bytes(payload)
 
     def _op_delete_annotation(self, _id, name):
         self._annotations_of(_id, "DeleteObjectAnnotation").pop(name, None)
