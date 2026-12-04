@@ -1,7 +1,7 @@
 {
-  "collection_duration_seconds": 8.908777475357056,
-  "commit_message": "Merge b661535d5ac10c10a33bcbc5ccb704912a21ca16 into 48d40249c302468993059c5a4b723e798c62d97a",
-  "commit_sha": "70e5a419d4fd43b70d9703c6ef4dcbe1904f2517",
+  "collection_duration_seconds": 8.945117950439453,
+  "commit_message": "ObjectHandle.write uses the store's write strategy (#39)\n\nCloses #38",
+  "commit_sha": "7cc8f25f51531b0f9fe2a27a05e4e95348740543",
   "metrics": {
     "coverage": {
       "branch_coverage": 0.0,
@@ -11,19 +11,19 @@
       "statements_total": 0
     },
     "umpyre_stats": {
-      "comment_lines": 30803,
-      "comment_lines_ratio": 0.03354796128855189,
-      "docs_lines": 52404,
-      "empty_lines": 96253,
-      "empty_lines_ratio": 0.10483043592854545,
-      "files_analyzed": 2463,
-      "function_lines": 466352,
-      "function_lines_ratio": 0.5079102309138315,
-      "mean_lines_per_function": 13.64959316279342,
-      "num_classes": 7136,
-      "num_functions": 34166,
-      "pypi_version": "1.0.8",
-      "total_lines": 918178
+      "comment_lines": 31094,
+      "comment_lines_ratio": 0.033674620897888814,
+      "docs_lines": 53229,
+      "empty_lines": 97201,
+      "empty_lines_ratio": 0.10526811686806749,
+      "files_analyzed": 2474,
+      "function_lines": 469890,
+      "function_lines_ratio": 0.5088881331996197,
+      "mean_lines_per_function": 13.654432917792695,
+      "num_classes": 7188,
+      "num_functions": 34413,
+      "pypi_version": "1.0.9",
+      "total_lines": 923366
     },
     "wily": {
       "cyclomatic_avg": 0.0,
@@ -34,14 +34,14 @@
     },
     "workflow_status": {
       "last_run_status": "success",
-      "last_success_timestamp": "2026-12-04T20:40:26Z",
-      "recent_failure_count": 1,
-      "run_url": "https://github.com/i2mint/s3dol/actions/runs/47420750042",
+      "last_success_timestamp": "2026-12-04T20:40:35Z",
+      "recent_failure_count": 0,
+      "run_url": "https://github.com/i2mint/s3dol/actions/runs/47420918767",
       "total_runs_analyzed": 10
     }
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-04T20:40:37.517456Z",
+  "timestamp": "2026-12-04T20:42:15.864404Z",
   "workflow_status": {}
 }
