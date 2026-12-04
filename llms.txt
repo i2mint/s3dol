@@ -8,6 +8,7 @@
 - [s3dol](index.html.md): s3 (through boto3) with a simple (dict-like or list-like) interface
 - [API reference](api.html.md): | &#96;s3dol&#96;   | s3dol — S3 and S3-compatible object storage behind a dict-like interface.   |
 - [s3dol](_autosummary/s3dol.html.md): s3dol — S3 and S3-compatible object storage behind a dict-like interface.
+- [s3dol.aio](_autosummary/s3dol.aio.html.md): Async access to s3dol stores: &#96;s3dol.aio.aio(store)&#96;.
 - [s3dol.base](_autosummary/s3dol.base.html.md): Layer B — close-to-metal stores over one bucket or one endpoint.
 - [s3dol.capabilities](_autosummary/s3dol.capabilities.html.md): Keyed capabilities as sibling stores; non-keyed operations as free
 - [s3dol.connection](_autosummary/s3dol.connection.html.md): &#96;S3Connection&#96; — the credential + endpoint SSOT, and the pure resolver.
@@ -21,7 +22,7 @@
 - [s3dol.uploads](_autosummary/s3dol.uploads.html.md): Direct-to-S3 browser uploads: a presigned POST scoped to a key prefix.
 - [s3dol.values](_autosummary/s3dol.values.html.md): Value refs and the write domain (ADR-0005).
 - [s3dol.writes](_autosummary/s3dol.writes.html.md): Write strategies (ADR-0005 §5): how &#96;s&#91;k&#93; = v&#96; reaches the wire.
-- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-04 21:34 UTC&#42;&#42; from commit &lt;a href="https://github.com/i2m...
+- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-04 21:40 UTC&#42;&#42; from commit &lt;a href="https://github.com/i2m...
 
 ## Optional
 

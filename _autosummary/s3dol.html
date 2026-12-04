@@ -7,7 +7,7 @@
 <link rel="alternate" type="text/markdown" href="s3dol.html.md">
 <link rel="describedby" href="../llms.txt" type="text/markdown">
 <link rel="alternate" type="text/markdown" href="s3dol.html.md">
-<link rel="describedby" href="llms.txt"><link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="s3dol.base" href="s3dol.base.html"><link rel="prev" title="API reference" href="../api.html">
+<link rel="describedby" href="llms.txt"><link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="s3dol.aio" href="s3dol.aio.html"><link rel="prev" title="API reference" href="../api.html">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
         <title>s3dol - s3dol</title>
@@ -205,6 +205,7 @@
   <ul class="current">
 <li class="toctree-l1 current has-children"><a class="reference internal" href="../api.html">API reference</a><input aria-label="Toggle navigation of API reference" checked="" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
 <li class="toctree-l2 current has-children current-page"><a class="current reference internal" href="#">s3dol</a><input aria-label="Toggle navigation of s3dol" checked="" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="s3dol.aio.html">s3dol.aio</a></li>
 <li class="toctree-l3"><a class="reference internal" href="s3dol.base.html">s3dol.base</a></li>
 <li class="toctree-l3"><a class="reference internal" href="s3dol.capabilities.html">s3dol.capabilities</a></li>
 <li class="toctree-l3"><a class="reference internal" href="s3dol.connection.html">s3dol.connection</a></li>
@@ -1926,43 +1927,46 @@ cheap path is the unwrapped branch) and returns a different type.</p></li>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="s3dol.base.html#module-s3dol.base" title="s3dol.base"><code class="xref py py-obj docutils literal notranslate"><span class="pre">base</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="s3dol.aio.html#module-s3dol.aio" title="s3dol.aio"><code class="xref py py-obj docutils literal notranslate"><span class="pre">aio</span></code></a></p></td>
+<td><p>Async access to s3dol stores: <code class="docutils literal notranslate"><span class="pre">s3dol.aio.aio(store)</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="s3dol.base.html#module-s3dol.base" title="s3dol.base"><code class="xref py py-obj docutils literal notranslate"><span class="pre">base</span></code></a></p></td>
 <td><p>Layer B — close-to-metal stores over one bucket or one endpoint.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="s3dol.capabilities.html#module-s3dol.capabilities" title="s3dol.capabilities"><code class="xref py py-obj docutils literal notranslate"><span class="pre">capabilities</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="s3dol.capabilities.html#module-s3dol.capabilities" title="s3dol.capabilities"><code class="xref py py-obj docutils literal notranslate"><span class="pre">capabilities</span></code></a></p></td>
 <td><p>Keyed capabilities as sibling stores; non-keyed operations as free functions (ADR-0011 D2/D3/D4).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="s3dol.connection.html#module-s3dol.connection" title="s3dol.connection"><code class="xref py py-obj docutils literal notranslate"><span class="pre">connection</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="s3dol.connection.html#module-s3dol.connection" title="s3dol.connection"><code class="xref py py-obj docutils literal notranslate"><span class="pre">connection</span></code></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">S3Connection</span></code> — the credential + endpoint SSOT, and the pure resolver.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="s3dol.errors.html#module-s3dol.errors" title="s3dol.errors"><code class="xref py py-obj docutils literal notranslate"><span class="pre">errors</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="s3dol.errors.html#module-s3dol.errors" title="s3dol.errors"><code class="xref py py-obj docutils literal notranslate"><span class="pre">errors</span></code></a></p></td>
 <td><p>The s3dol error taxonomy and the single error-translation seam.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="s3dol.presets.html#module-s3dol.presets" title="s3dol.presets"><code class="xref py py-obj docutils literal notranslate"><span class="pre">presets</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="s3dol.presets.html#module-s3dol.presets" title="s3dol.presets"><code class="xref py py-obj docutils literal notranslate"><span class="pre">presets</span></code></a></p></td>
 <td><p>Provider presets: config rows, not subclasses.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="s3dol.reads.html#module-s3dol.reads" title="s3dol.reads"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reads</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="s3dol.reads.html#module-s3dol.reads" title="s3dol.reads"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reads</span></code></a></p></td>
 <td><p>Read strategies (ADR-0005 §6): what <code class="docutils literal notranslate"><span class="pre">s[k]</span></code> returns.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="s3dol.recipes.html#module-s3dol.recipes" title="s3dol.recipes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">recipes</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="s3dol.recipes.html#module-s3dol.recipes" title="s3dol.recipes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">recipes</span></code></a></p></td>
 <td><p>Layer C — the one-liner factory and codec facades.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="s3dol.store.html#module-s3dol.store" title="s3dol.store"><code class="xref py py-obj docutils literal notranslate"><span class="pre">store</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="s3dol.store.html#module-s3dol.store" title="s3dol.store"><code class="xref py py-obj docutils literal notranslate"><span class="pre">store</span></code></a></p></td>
 <td><p>COMPAT SHIM — the v0 <code class="docutils literal notranslate"><span class="pre">S3Store</span></code>, forwarded onto the v1 machinery.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="s3dol.subresources.html#module-s3dol.subresources" title="s3dol.subresources"><code class="xref py py-obj docutils literal notranslate"><span class="pre">subresources</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="s3dol.subresources.html#module-s3dol.subresources" title="s3dol.subresources"><code class="xref py py-obj docutils literal notranslate"><span class="pre">subresources</span></code></a></p></td>
 <td><p>Bucket sub-resources as one mapping, driven by a table (<code class="docutils literal notranslate"><span class="pre">Subresource</span></code> specs).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="s3dol.testing.html#module-s3dol.testing" title="s3dol.testing"><code class="xref py py-obj docutils literal notranslate"><span class="pre">testing</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="s3dol.testing.html#module-s3dol.testing" title="s3dol.testing"><code class="xref py py-obj docutils literal notranslate"><span class="pre">testing</span></code></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">s3dol.testing</span></code> — a shipped in-memory fake and the exported conformance suite (ADR-0008). Downstream users can test services that take a store as a dependency with <strong>no network, no docker, no moto</strong>::.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="s3dol.uploads.html#module-s3dol.uploads" title="s3dol.uploads"><code class="xref py py-obj docutils literal notranslate"><span class="pre">uploads</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="s3dol.uploads.html#module-s3dol.uploads" title="s3dol.uploads"><code class="xref py py-obj docutils literal notranslate"><span class="pre">uploads</span></code></a></p></td>
 <td><p>Direct-to-S3 browser uploads: a presigned POST scoped to a key prefix.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="s3dol.values.html#module-s3dol.values" title="s3dol.values"><code class="xref py py-obj docutils literal notranslate"><span class="pre">values</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="s3dol.values.html#module-s3dol.values" title="s3dol.values"><code class="xref py py-obj docutils literal notranslate"><span class="pre">values</span></code></a></p></td>
 <td><p>Value refs and the write domain (ADR-0005).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="s3dol.writes.html#module-s3dol.writes" title="s3dol.writes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">writes</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="s3dol.writes.html#module-s3dol.writes" title="s3dol.writes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">writes</span></code></a></p></td>
 <td><p>Write strategies (ADR-0005 §5): how <code class="docutils literal notranslate"><span class="pre">s[k]</span> <span class="pre">=</span> <span class="pre">v</span></code> reaches the wire.</p></td>
 </tr>
 </tbody>
@@ -1975,12 +1979,12 @@ cheap path is the unwrapped branch) and returns a different type.</p></li>
       <footer>
         
         <div class="related-pages">
-          <a class="next-page" href="s3dol.base.html">
+          <a class="next-page" href="s3dol.aio.html">
               <div class="page-info">
                 <div class="context">
                   <span>Next</span>
                 </div>
-                <div class="title">s3dol.base</div>
+                <div class="title">s3dol.aio</div>
               </div>
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
             </a>
@@ -2181,7 +2185,7 @@ cheap path is the unwrapped branch) and returns a different type.</p></li>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=f7ab3904"></script>
+</div><script src="../_static/documentation_options.js?v=5eeb4d62"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

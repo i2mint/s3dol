@@ -1192,8 +1192,9 @@ The sibling store of presigned URLs: `urls(s)[k]`.
 
 ### Modules
 
-| [`base`](s3dol.base.html.md#module-s3dol.base)                 | Layer B — close-to-metal stores over one bucket or one endpoint.                                                                                                                                          |
+| [`aio`](s3dol.aio.html.md#module-s3dol.aio)                   | Async access to s3dol stores: `s3dol.aio.aio(store)`.                                                                                                                                                     |
 |-----------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`base`](s3dol.base.html.md#module-s3dol.base)                 | Layer B — close-to-metal stores over one bucket or one endpoint.                                                                                                                                          |
 | [`capabilities`](s3dol.capabilities.html.md#module-s3dol.capabilities) | Keyed capabilities as sibling stores; non-keyed operations as free functions (ADR-0011 D2/D3/D4).                                                                                                         |
 | [`connection`](s3dol.connection.html.md#module-s3dol.connection)     | `S3Connection` — the credential + endpoint SSOT, and the pure resolver.                                                                                                                                   |
 | [`errors`](s3dol.errors.html.md#module-s3dol.errors)             | The s3dol error taxonomy and the single error-translation seam.                                                                                                                                           |

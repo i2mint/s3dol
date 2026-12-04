@@ -96,6 +96,7 @@
    :toctree:
    :recursive:
 
+   aio
    base
    capabilities
    connection

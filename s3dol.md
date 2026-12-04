@@ -1,4 +1,4 @@
-> built 2026-12-04 21:34 UTC from 5b73bf7 (master) · s3dol 1.0.16. Details: build_info.json
+> built 2026-12-04 21:40 UTC from 67c0520 (master) · s3dol 1.0.17. Details: build_info.json
 
 # index.html.md
 
@@ -80,6 +80,8 @@ Interrupted large writes leave in-flight multipart uploads that S3 keeps billing
 
 `s3dol.fs.to_fsspec(store)` is an `fsspec` filesystem over a store, which is how pandas, dask, pyarrow and zarr-v3 reach storage: `pd.read_csv(to_fsspec(s).open('reports/2026.csv'))`. Paths are the store’s keys; `ls`, `info`, `cat_file` (ranged), `open('rb'/'wb')`, `pipe_file` and `rm` work, `mkdir` is a no-op (S3 has no directories), there is no append, and `copy`/`mv` read then write (no server-side copy). `'xb'` is not supported. `s3dol.fs.from_fsspec(fs, root)` goes the other way (an `FSMap`). Needs the `fsspec` extra; `import s3dol` never imports it.
 
+`s3dol.aio.aio(store)` is the awaitable view: `await a.get(k)`, `a.set`, `a.delete`, `a.contains`, `async for k in a`, `a.items()`, and `get_many`/`set_many`/`delete_many` that run concurrently up to `max_concurrency` (default 10, botocore’s connection-pool size: a dedicated thread pool that caps calls across every event loop sharing the object). Every call runs the sync store in a worker thread, so it works for any store and any dol wrapper with no extra dependency; it is not a native async client (`run=` swaps the executor, nothing more; a native aiobotocore backend would be a separate class with these method names). Not imported by `import s3dol`.
+
 **Test without a cloud** — no network, no docker, no moto:
 
 ```python
@@ -158,6 +160,145 @@ Default output format [None]:
 ```
 
 <p class="epythet-aggregates">This documentation as a single file: <a href="s3dol.md">s3dol.md</a> (Markdown, for agents).</p>
+
+
+# _autosummary/s3dol.aio.html.md
+
+# s3dol.aio
+
+Async access to s3dol stores: `s3dol.aio.aio(store)`.
+
+An [`AsyncStore`](_autosummary/s3dol.aio.html.md#s3dol.aio.AsyncStore) mirrors the store’s `Mapping` surface with awaitables, so
+an event loop (FastAPI, an agent runtime, `asyncio.gather` over many keys) is not
+blocked by S3 round trips:
+
+```default
+from s3dol.aio import aio
+astore = aio(store)
+await astore.set("a/b.txt", b"hi")
+data = await astore.get("a/b.txt")
+async for key in astore:          # keys, listed lazily (a page at a time)
+    ...
+values = await astore.get_many(keys)      # concurrent, bounded
+```
+
+How it works, honestly: each call runs the *sync* store method in a worker thread
+(on a dedicated pool, or an executor you pass). That is correct for
+every store and wrapper (key codecs, value codecs, prefixes: whatever the sync
+store does, the async one does), and it needs no extra dependency. It is not a
+native async client: the thread pool bounds concurrency, which is what
+`max_concurrency` controls. The seam for a native backend (aiobotocore) is the
+`run` callable (`run(fn, *args)` -> awaitable): it receives opaque sync callables,
+so it is an *executor* seam (a process pool, a custom scheduler), not a hook for an
+async client; a native aiobotocore backend would be a different class with the same
+method names (and an `aclose`), which this one’s tests double as the contract for.
+`max_concurrency` is the size of a dedicated thread pool (shared across event
+loops using this object), and botocore’s default connection pool is 10: raise
+`max_pool_connections` in the connection if you raise it. Cancelling a call frees
+the caller, never the thread already running it, and never rolls a write back.
+
+Thread safety: boto3 clients are thread-safe, which is what makes sharing one store
+across worker threads sound; an s3dol store is otherwise stateless between calls.
+
+### Module Attributes
+
+| [`DFLT_MAX_CONCURRENCY`](_autosummary/s3dol.aio.html.md#s3dol.aio.DFLT_MAX_CONCURRENCY)   | botocore's own default connection pool size (`max_pool_connections=10`), so calls do not queue on it.   |
+|-------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------|
+
+### Functions
+
+| [`aio`](_autosummary/s3dol.aio.html.md#s3dol.aio.aio)(store, \*\*options)   | The async view of `store`: `aio(store)` (see [`AsyncStore`](_autosummary/s3dol.aio.html.md#s3dol.aio.AsyncStore)).   |
+|----------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------|
+
+### Classes
+
+| [`AsyncStore`](_autosummary/s3dol.aio.html.md#s3dol.aio.AsyncStore)(store, \*[, executor, ...])   | Awaitable mirror of a `Mapping`/`MutableMapping` (any s3dol store, wrapped or not).   |
+|-------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
+
+### *class* s3dol.aio.AsyncStore(store, , executor=None, max_concurrency=10, run=None)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Awaitable mirror of a `Mapping`/`MutableMapping` (any s3dol store, wrapped or not).
+
+Missing keys raise `KeyError` exactly as the sync store does (so does everything
+else the sync store raises); `get` takes a default like `Mapping.get`.
+
+#### *async* call(fn, \*args)
+
+Run any sync callable under this store’s concurrency cap and executor:
+`await astore.call(s3dol.delete_many, store, keys)`.
+
+* **Return type:**
+  [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)
+
+#### *async* count()
+
+The number of keys: a full listing for S3 (stores have no `__len__` on
+purpose), so avoid it on big buckets.
+
+* **Return type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
+
+#### *async* delete(key)
+
+Delete `key` (what the sync store does for an absent key: S3 deletes are
+idempotent unless the store was made with `strict_delete=True`).
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### *async* get(key, default=<object object>)
+
+The value of `key`; `default` (if given) when it is absent, else `KeyError`.
+(Any `KeyError` the sync store raises counts as absent, a wrapper’s codec
+included, as with `try: store[key] except KeyError`.)
+
+#### *async* get_many(keys, \*, default=<object object>)
+
+Values for `keys`, in order, fetched concurrently (up to `max_concurrency`).
+The first failure propagates (the others are cancelled).
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+#### *async* items()
+
+`(key, value)` pairs, listed lazily, each value fetched on demand.
+
+* **Return type:**
+  [`AsyncIterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.AsyncIterator)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)]
+
+#### *async* keys()
+
+All keys (one listing, in a worker thread).
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+#### *async* set_many(items)
+
+Write `{key: value}` / pairs concurrently (up to `max_concurrency`).
+The pairs are validated first: a malformed one raises before anything is
+written. A failure mid-way does not roll back writes already done.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### s3dol.aio.DFLT_MAX_CONCURRENCY *= 10*
+
+botocore’s own default
+connection pool size (`max_pool_connections=10`), so calls do not queue on it.
+
+* **Type:**
+  Default cap on concurrent calls through one `AsyncStore`
+
+### s3dol.aio.aio(store, \*\*options)
+
+The async view of `store`: `aio(store)` (see [`AsyncStore`](_autosummary/s3dol.aio.html.md#s3dol.aio.AsyncStore)).
+
+* **Return type:**
+  [`AsyncStore`](_autosummary/s3dol.aio.html.md#s3dol.aio.AsyncStore)
 
 
 # _autosummary/s3dol.base.html.md
@@ -2777,8 +2918,9 @@ The sibling store of presigned URLs: `urls(s)[k]`.
 
 ### Modules
 
-| [`base`](_autosummary/s3dol.base.html.md#module-s3dol.base)                 | Layer B — close-to-metal stores over one bucket or one endpoint.                                                                                                                                          |
+| [`aio`](_autosummary/s3dol.aio.html.md#module-s3dol.aio)                   | Async access to s3dol stores: `s3dol.aio.aio(store)`.                                                                                                                                                     |
 |-----------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`base`](_autosummary/s3dol.base.html.md#module-s3dol.base)                 | Layer B — close-to-metal stores over one bucket or one endpoint.                                                                                                                                          |
 | [`capabilities`](_autosummary/s3dol.capabilities.html.md#module-s3dol.capabilities) | Keyed capabilities as sibling stores; non-keyed operations as free functions (ADR-0011 D2/D3/D4).                                                                                                         |
 | [`connection`](_autosummary/s3dol.connection.html.md#module-s3dol.connection)     | `S3Connection` — the credential + endpoint SSOT, and the pure resolver.                                                                                                                                   |
 | [`errors`](_autosummary/s3dol.errors.html.md#module-s3dol.errors)             | The s3dol error taxonomy and the single error-translation seam.                                                                                                                                           |
@@ -3927,16 +4069,18 @@ idiom of ADR-0005 §5: `BucketStore(..., writes=transfer_writes(...))`).
 
 # About this build
 
-This documentation was built on **2026-12-04 21:34 UTC** from commit <a href="https://github.com/i2mint/s3dol/commit/5b73bf72ba887749aa98d06d098dcf6c9970e2b1"><code>5b73bf7</code></a> on branch <code>master</code>, for **s3dol 1.0.16** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-04 21:40 UTC** from commit <a href="https://github.com/i2mint/s3dol/commit/67c0520f9be186d83fd85fbdcc46fd12d7f79334"><code>67c0520</code></a> on branch <code>master</code>, for **s3dol 1.0.17** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (1.0.17) is behind the latest release on PyPI (1.0.18): `pip install s3dol` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                     |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/s3dol/commit/5b73bf72ba887749aa98d06d098dcf6c9970e2b1"><code>5b73bf72ba887749aa98d06d098dcf6c9970e2b1</code></a> |
+| Commit              | <a href="https://github.com/i2mint/s3dol/commit/67c0520f9be186d83fd85fbdcc46fd12d7f79334"><code>67c0520f9be186d83fd85fbdcc46fd12d7f79334</code></a> |
 | Branch              | <code>master</code>                                                                                                                                 |
 | Tags at this commit | none                                                                                                                                                |
 | Working tree        | clean                                                                                                                                               |
@@ -3947,9 +4091,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/s3dol</code>                                                                  |
-| Run          | <a href="https://github.com/i2mint/s3dol/actions/runs/47429609346">47429609346</a>         |
+| Run          | <a href="https://github.com/i2mint/s3dol/actions/runs/47430493137">47430493137</a>         |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>5b73bf72ba887749aa98d06d098dcf6c9970e2b1</code> (in the history of the built commit) |
+| Event commit | <code>67c0520f9be186d83fd85fbdcc46fd12d7f79334</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -3974,13 +4118,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/s3dol/1.0.16/">1.0.16</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/s3dol/1.0.18/">1.0.18</a>, newer than the documented version (1.0.17).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/s3dol && cd s3dol
-git checkout 5b73bf72ba887749aa98d06d098dcf6c9970e2b1
+git checkout 67c0520f9be186d83fd85fbdcc46fd12d7f79334
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -1,0 +1,24 @@
+s3dol.aio
+=========
+
+.. automodule:: s3dol.aio
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      DFLT_MAX_CONCURRENCY
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      aio
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      AsyncStore
+   
