@@ -1,44 +1,39 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-04T20:13:44.682508Z
-commit_sha,1f77842c5444b5d6fc09c32e85fd1f786209404e
-commit_message,"Writes set Content-Type (guessed from the key by default) (#36)
-
-* feat: writes set Content-Type, guessed from the key by default (content_type seam on every write strategy)
-
-Closes #35
-
-* Content-Type: no active or compressed-mislabelled guesses, put_if_absent follows the store, validate spec (review fixes)
-
-* Fix put_if_absent content-type test"
+timestamp,2026-12-04T20:37:32.074426Z
+commit_sha,653a9db41331a915620512f79d76829f153e1d53
+commit_message,testing: the in-memory fake records and reports the Content-Type a write sends (follow-up of #35)
 python_version,3.10
-metrics.umpyre_stats.num_functions,34164
+metrics.umpyre_stats.num_functions,34166
 metrics.umpyre_stats.num_classes,7136
-metrics.umpyre_stats.total_lines,918143
-metrics.umpyre_stats.empty_lines,96249
+metrics.umpyre_stats.total_lines,918161
+metrics.umpyre_stats.empty_lines,96253
 metrics.umpyre_stats.comment_lines,30801
-metrics.umpyre_stats.docs_lines,52403
-metrics.umpyre_stats.function_lines,466323
-metrics.umpyre_stats.empty_lines_ratio,0.1048300754893301
-metrics.umpyre_stats.comment_lines_ratio,0.03354706184112932
-metrics.umpyre_stats.function_lines_ratio,0.5078980071731746
-metrics.umpyre_stats.mean_lines_per_function,13.649543378995434
+metrics.umpyre_stats.docs_lines,52404
+metrics.umpyre_stats.function_lines,466335
+metrics.umpyre_stats.empty_lines_ratio,0.10483237689250578
+metrics.umpyre_stats.comment_lines_ratio,0.03354640417094605
+metrics.umpyre_stats.function_lines_ratio,0.5079011197382595
+metrics.umpyre_stats.mean_lines_per_function,13.649095592109115
 metrics.umpyre_stats.files_analyzed,2463
-metrics.umpyre_stats.pypi_version,1.0.7
+metrics.umpyre_stats.pypi_version,1.0.8
 metrics.workflow_status.last_run_status,success
-metrics.workflow_status.last_success_timestamp,2026-12-04T20:11:12Z
+metrics.workflow_status.last_success_timestamp,2026-12-04T20:14:46Z
 metrics.workflow_status.recent_failure_count,2
-metrics.workflow_status.run_url,https://github.com/i2mint/s3dol/actions/runs/47415721679
+metrics.workflow_status.run_url,https://github.com/i2mint/s3dol/actions/runs/47416532386
 metrics.workflow_status.total_runs_analyzed,10
 metrics.wily.cyclomatic_avg,0.0
 metrics.wily.maintainability_index,0.0
 metrics.wily.total_loc,0
 metrics.wily.files_analyzed,0
-metrics.wily.error,"wily build failed: [31mFailed to setup archiver: 'Dirty repository, make sure you commit/stash files first'[0m
+metrics.wily.error,"wily report failed: Usage: wily report [OPTIONS] FILE [METRICS]...
+Try 'wily report --help' for help.
+
+Error: Invalid value for '-f' / '--format': 'json' is not one of 'CONSOLE', 'HTML'.
 "
 metrics.coverage.line_coverage,0.0
 metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,6.987377882003784
+collection_duration_seconds,5.775407314300537
