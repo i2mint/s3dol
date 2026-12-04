@@ -1,8 +1,12 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-04T20:47:01.163188Z
-commit_sha,e4cfaba03f2c80c3a450e85373dbb1f839905393
-commit_message,"in_flight_uploads review fixes: refused abort never a KeyError, no silent False on a missing bucket, one-listing items/values, NotSupported without multipart, skip prefix marker"
+timestamp,2026-12-04T20:48:42.660849Z
+commit_sha,c4592d34a352f3a8c699e045178e907bea4de9d2
+commit_message,"in_flight_uploads: in-flight multipart uploads as a mapping (#12, item 1) (#40)
+
+* feat: in_flight_uploads(store): in-flight multipart uploads as a mapping, del aborts (#12 item 1)
+
+* in_flight_uploads review fixes: refused abort never a KeyError, no silent False on a missing bucket, one-listing items/values, NotSupported without multipart, skip prefix marker"
 python_version,3.10
 metrics.umpyre_stats.num_functions,34431
 metrics.umpyre_stats.num_classes,7193
@@ -16,11 +20,11 @@ metrics.umpyre_stats.comment_lines_ratio,0.033670113875928616
 metrics.umpyre_stats.function_lines_ratio,0.5089118173480779
 metrics.umpyre_stats.mean_lines_per_function,13.65063460253841
 metrics.umpyre_stats.files_analyzed,2474
-metrics.umpyre_stats.pypi_version,1.0.9
+metrics.umpyre_stats.pypi_version,1.0.10
 metrics.workflow_status.last_run_status,success
-metrics.workflow_status.last_success_timestamp,2026-12-04T20:44:42Z
+metrics.workflow_status.last_success_timestamp,2026-12-04T20:47:05Z
 metrics.workflow_status.recent_failure_count,0
-metrics.workflow_status.run_url,https://github.com/i2mint/s3dol/actions/runs/47421450568
+metrics.workflow_status.run_url,https://github.com/i2mint/s3dol/actions/runs/47421859534
 metrics.workflow_status.total_runs_analyzed,10
 metrics.wily.cyclomatic_avg,0.0
 metrics.wily.maintainability_index,0.0
@@ -36,4 +40,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,8.825642824172974
+collection_duration_seconds,7.704814672470093
