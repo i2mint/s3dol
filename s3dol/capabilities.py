@@ -63,6 +63,7 @@ from s3dol.errors import (
     S3Error,
     S3PartialFailure,
     code_of,
+    status_of,
     is_precondition_failed,
     translate_s3_errors,
     translating_s3_errors,
@@ -469,6 +470,164 @@ class BucketObjectMetadata(BucketCollection, KvReader):
         self._mark_bucket_reachable()
 
 
+#: S3's bounds on one annotation payload.
+MAX_ANNOTATION_BYTES = 2**20
+
+
+class ObjectAnnotations(MutableMapping):
+    """One object's annotations as a ``MutableMapping[str, bytes]``, live against S3.
+
+    The first S3 feature that is a *nested store*: ``annotations[key][name]`` is the
+    named payload attached to ``key``, so ``store`` stays the blobs and this is
+    what hangs off them (an embedding, a thumbnail, a transcript)::
+
+        ann = s3dol.object_annotations(store)["song.mp3"]
+        ann["embedding"] = vector_bytes
+        ann["embedding"]; list(ann); del ann["embedding"]
+
+    Each write is one ``PutObjectAnnotation`` (an atomic replace of that name; no
+    read-modify-write), a read of a name one ``GetObjectAnnotation``, iteration
+    ``ListObjectAnnotations`` (all pages). Payloads are 1 byte to 1 MiB, so an
+    empty payload is refused. A missing *annotation* is a ``KeyError``; a missing
+    *object* is ``S3Error`` (so ``.get`` cannot hide it). Annotations are those of
+    the object's latest version, and overwriting the object does not carry them over
+    in the fake (check your provider's semantics before relying on it).
+
+    Annotations are new in S3 (botocore 1.44): they exist on AWS only, and the error
+    code for an absent annotation is not modelled by botocore, so it is recognised as
+    any 404 that is not about the object or the bucket.
+    """
+
+    def __init__(self, owner: "BucketObjectAnnotations", key: str):
+        self._owner = owner
+        self._key = key
+        self._id = owner._id_of_key(key)
+
+    def __repr__(self):
+        return f"{type(self).__name__}({self._key!r})"
+
+    @staticmethod
+    def _check_name(name) -> str:
+        if not (isinstance(name, str) and name):
+            raise TypeError(f"Annotation names are non-empty str; got {name!r}.")
+        return name
+
+    def __getitem__(self, name):
+        return self._owner._get_annotation(self._id, self._key, name)
+
+    def __iter__(self):
+        return iter(self._owner._list_annotations(self._id, self._key))
+
+    def __len__(self):
+        return len(self._owner._list_annotations(self._id, self._key))
+
+    def __contains__(self, name):
+        return isinstance(name, str) and name in self._owner._list_annotations(
+            self._id, self._key
+        )
+
+    def __setitem__(self, name, payload):
+        self._check_name(name)
+        if not isinstance(payload, (bytes, bytearray, memoryview)):
+            raise TypeError(
+                f"Annotation payloads are bytes; got {type(payload).__name__}."
+            )
+        payload = bytes(payload)
+        if not 1 <= len(payload) <= MAX_ANNOTATION_BYTES:
+            raise ConfigurationError(
+                f"An annotation payload is 1 byte to 1 MiB; got {len(payload)} bytes."
+            )
+        self._owner._put_annotation(self._id, self._key, name, payload)
+
+    def __delitem__(self, name):
+        self._check_name(name)
+        if name not in self:
+            raise KeyError(name)
+        self._owner._delete_annotation(self._id, self._key, name)
+
+
+class BucketObjectAnnotations(BucketCollection, KvReader):
+    """``key -> ObjectAnnotations``. Zero requests until read. AWS only: gated on
+    ``Capabilities.object_annotations`` and on the client knowing the calls."""
+
+    def __getitem__(self, k) -> ObjectAnnotations:
+        return ObjectAnnotations(self, k)
+
+    def _require_annotations(self, operation: str) -> None:
+        row = self._resolution().preset
+        if row is not None and not row.capabilities.object_annotations:
+            raise NotSupported(
+                f"{operation}: object annotations exist on AWS only; this provider "
+                f"(preset {row.name!r}) does not have them."
+            )
+        if not self._op_has_annotations():
+            raise NotSupported(
+                f"{operation}: the installed botocore has no object-annotation calls; "
+                f"upgrade boto3/botocore to a release that includes "
+                f"PutObjectAnnotation."
+            )
+
+    def _call(self, operation: str, key: str, fn, *args, write: bool = False):
+        if write:
+            self._refuse_anonymous_write(operation)
+        self._require_annotations(operation)
+        # no ``key=``: a refused call must not read as an absent object (deny_means_absent)
+        try:
+            with translating_s3_errors(self, operation=operation):
+                result = fn(*args)
+        except ObjectNotFound:
+            raise S3Error(f"{operation}: no object {key!r}") from None
+        self._mark_bucket_reachable()
+        return result
+
+    def _list_annotations(self, _id, key) -> list:
+        return self._call("ListObjectAnnotations", key, self._op_list_annotations, _id)
+
+    def _get_annotation(self, _id, key, name) -> bytes:
+        from botocore.exceptions import ClientError
+
+        def fetch(*args):
+            try:
+                return self._op_get_annotation(*args)
+            except ClientError as error:
+                if code_of(error) in ("NoSuchAnnotation", "404") or (
+                    status_of(error) == 404
+                    and code_of(error) not in ("NoSuchKey", "NoSuchBucket")
+                ):
+                    raise _NoAnnotation(name) from None
+                raise
+
+        try:
+            return self._call("GetObjectAnnotation", key, fetch, _id, name)
+        except _NoAnnotation:
+            raise KeyError(name) from None
+
+    def _put_annotation(self, _id, key, name, payload) -> None:
+        self._call(
+            "PutObjectAnnotation",
+            key,
+            self._op_put_annotation,
+            _id,
+            name,
+            payload,
+            write=True,
+        )
+
+    def _delete_annotation(self, _id, key, name) -> None:
+        self._call(
+            "DeleteObjectAnnotation",
+            key,
+            self._op_delete_annotation,
+            _id,
+            name,
+            write=True,
+        )
+
+
+class _NoAnnotation(Exception):
+    """Internal: the named annotation is absent (becomes ``KeyError`` at the edge)."""
+
+
 class BucketConfig(_BucketBase, SubresourceMapping):
     """``name -> configuration`` for the bucket's sub-resources; see
     :mod:`s3dol.subresources`. Zero requests until read."""
@@ -814,6 +973,15 @@ def in_flight_uploads(store) -> BucketInFlightUploads:
     """The sibling mapping of in-flight multipart uploads:
     ``in_flight_uploads(s)[(key, upload_id)]``, and ``del`` aborts one."""
     return _leaf_of(store, fn="in_flight_uploads")._make_sibling("in_flight_uploads")
+
+
+def object_annotations(store) -> "BucketObjectAnnotations":
+    """Per-object annotations: ``object_annotations(s)[key]`` is a
+    ``MutableMapping[str, bytes]`` of named payloads (1 byte to 1 MiB, up to 1,000
+    per object) attached to the object. **AWS only** today (no S3-compatible
+    provider has them) and it needs a botocore that knows the calls; otherwise
+    ``NotSupported``, with the reason."""
+    return _leaf_of(store, fn="object_annotations")._make_sibling("object_annotations")
 
 
 def bucket_config(store) -> "BucketConfig":

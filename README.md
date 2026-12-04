@@ -71,6 +71,8 @@ Interrupted large writes leave in-flight multipart uploads that S3 keeps billing
 
 `s3dol.bucket_config(s)` is the bucket's configuration as one `MutableMapping`: `cfg["lifecycle"]`, `["cors"]`, `["policy"]` (a dict here, JSON on the wire), `["encryption"]`, `["tagging"]`, `["versioning"]`, ... fifteen sub-resources, from a table (`s3dol.subresources.S3_BUCKET_CONFIG`), values in boto's own shapes. `cfg[name] = value` is the `Put`, `del` the `Delete` (`NotSupported` for ones S3 cannot remove, like versioning; on AWS, `del` of encryption or public-access-block means "back to the default"), a name that is not set is a `KeyError` and absent from `in` and iteration. These writes change the bucket, not an object: a bad policy can lock you out and a public one exposes data; nothing second-guesses them. Iterating makes one request per table row. The mapping layer (`SubresourceMapping`) takes any boto3 service's Get/Put/Delete triples.
 
+`s3dol.object_annotations(s)[key]` is the object's annotations as a `MutableMapping[str, bytes]`: named payloads (1 byte to 1 MiB, up to 1,000 per object) hanging off the object, so `ann = s3dol.object_annotations(s)['song.mp3']; ann['embedding'] = vec`. The first S3 feature that is a nested store. **AWS only**, and it needs a botocore that has `PutObjectAnnotation` (1.44 does); anywhere else it raises `NotSupported` saying why. A missing annotation is a `KeyError`; a missing object is an `S3Error`.
+
 **Test without a cloud** — no network, no docker, no moto:
 
 ```python
