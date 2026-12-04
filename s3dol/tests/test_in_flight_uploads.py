@@ -86,11 +86,6 @@ def test_refuses_a_wrapped_store():
         s3dol.in_flight_uploads(wrap_kvs(mock_s3(), key_decoder=str))
 
 
-def test_pickles():
-    s = mock_s3()
-    uploads = s3dol.in_flight_uploads(s)
-    assert pickle.loads(pickle.dumps(uploads)) is not None
-
 
 def test_the_wire_calls():
     class Client:
@@ -159,3 +154,77 @@ def test_against_moto(monkeypatch):
         assert list(uploads) == []
         with pytest.raises(KeyError):
             del uploads[("big", uid)]
+
+
+def test_items_and_values_come_from_one_listing():
+    s = mock_s3()
+    uid = start_upload(s, "k")
+    uploads = s3dol.in_flight_uploads(s)
+    calls = []
+    real = uploads._op_list_uploads_pages
+    uploads._op_list_uploads_pages = lambda **kw: (calls.append(kw), real(**kw))[1]
+    [(key, upload)] = list(uploads.items())
+    assert key == ("k", uid) and upload.upload_id == uid
+    assert [u.upload_id for u in uploads.values()] == [uid]
+    assert len(calls) == 2  # one listing each, not one per upload
+
+
+def test_a_missing_bucket_is_not_a_silent_false():
+    s = mock_s3(bucket_exists=False)
+    with pytest.raises(s3dol.BucketNotFound):
+        ("k", "id") in s3dol.in_flight_uploads(s)
+
+
+def test_a_refused_abort_is_never_a_keyerror(monkeypatch):
+    from botocore.exceptions import ClientError
+
+    s = mock_s3()
+    uploads = s3dol.in_flight_uploads(s)
+
+    def refuse(_id, upload_id):
+        raise ClientError(
+            {"Error": {"Code": "AccessDenied", "Message": "no"},
+             "ResponseMetadata": {"HTTPStatusCode": 403}},
+            "AbortMultipartUpload",
+        )
+
+    monkeypatch.setattr(uploads, "_op_abort_upload", refuse)
+    import dataclasses
+
+    uploads.connection = dataclasses.replace(
+        uploads.connection, deny_means_absent=True
+    )
+    with pytest.raises(s3dol.AccessDenied):
+        del uploads[("k", "id")]
+
+
+def test_a_provider_without_multipart_says_not_supported():
+    s = mock_s3()
+    uploads = s3dol.in_flight_uploads(s)
+    from types import SimpleNamespace
+
+    row = SimpleNamespace(name="nomp", capabilities=SimpleNamespace(multipart=False))
+    uploads._resolution = lambda: SimpleNamespace(preset=row)
+    with pytest.raises(s3dol.NotSupported):
+        list(uploads)
+    with pytest.raises(s3dol.NotSupported):
+        del uploads[("k", "id")]
+
+
+def test_an_upload_at_the_prefix_itself_is_skipped_and_odd_keys_survive():
+    s = mock_s3()
+    scoped = s3dol.sub(s, "p/")
+    start_upload(s, "p/")  # the exact-prefix marker
+    odd = start_upload(scoped, "a b+c%d é")
+    uploads = s3dol.in_flight_uploads(scoped)
+    assert list(uploads) == [("a b+c%d é", odd)]
+    del uploads[("a b+c%d é", odd)]
+    assert list(uploads) == []
+
+
+def test_pickle_round_trip_lists_the_same_uploads():
+    s = mock_s3()
+    uid = start_upload(s, "k")
+    uploads = s3dol.in_flight_uploads(s)
+    again = pickle.loads(pickle.dumps(uploads))
+    assert list(again) == [("k", uid)]

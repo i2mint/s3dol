@@ -284,7 +284,7 @@ class _BucketBase:
             "urls": _capabilities.BucketUrls,
             "info": _capabilities.BucketInfo,
             "listed_info": _capabilities.BucketListedInfo,
-            "in_flight": _capabilities.BucketInFlightUploads,
+            "in_flight_uploads": _capabilities.BucketInFlightUploads,
         }[kind]
         return sibling_class(**{**self._sibling_kwargs(), **options})
 

@@ -240,7 +240,7 @@ class _FakeOps:
             "urls": FakeBucketUrls,
             "info": FakeBucketInfo,
             "listed_info": FakeBucketListedInfo,
-            "in_flight": FakeBucketInFlightUploads,
+            "in_flight_uploads": FakeBucketInFlightUploads,
         }[kind]
         return sibling_class(
             **{**super()._sibling_kwargs(), **options}, backing=self._backing
