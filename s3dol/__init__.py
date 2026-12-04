@@ -14,6 +14,7 @@ wrapper would hand a method the unmapped key; ADR-0011)::
     s3dol.info(s)['k']       # ObjectInfo (one HeadObject)
     s3dol.listed_info(s)['k']  # ObjectInfo from one LIST (a snapshot)
     s3dol.in_flight_uploads(s)   # (key, upload_id) -> InFlightUpload; `del` aborts
+    s3dol.object_annotations(s)['k']['note'] = b'text'  # per-object named payloads (AWS only)
     s3dol.bucket_config(s)['lifecycle']  # bucket configuration as one mapping
     s3dol.object_metadata(s)['k']  # user metadata (x-amz-meta-*); writing self-copies
     s3dol.object_tags(s)['k']    # that object's tags, a MutableMapping[str, str]
@@ -63,6 +64,8 @@ _LAZY_ATTRIBUTES = {
     "object_versions": "s3dol.capabilities",
     "object_tags": "s3dol.capabilities",
     "bucket_config": "s3dol.capabilities",
+    "object_annotations": "s3dol.capabilities",
+    "ObjectAnnotations": "s3dol.capabilities",
     "Subresource": "s3dol.subresources",
     "SubresourceMapping": "s3dol.subresources",
     "object_metadata": "s3dol.capabilities",

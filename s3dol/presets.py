@@ -61,6 +61,8 @@ class Capabilities:
     max_multipart_parts: int = 10_000
     min_part_size: int = 5 * 2**20
     object_tagging: bool = True
+    #: Per-object annotations (``PutObjectAnnotation``): AWS only, as of botocore 1.44.
+    object_annotations: bool = False
     versioning: bool = True
     conditional_writes: bool = True
     consistency: Literal["strong", "read-after-write", "eventual"] = "strong"
@@ -362,6 +364,7 @@ _BUILTIN_PRESETS = (
     Preset(
         name="aws",
         addressing_style="virtual",
+        capabilities=replace(DEFAULT_CAPABILITIES, object_annotations=True),
         soft=True,
         host_patterns=("*.amazonaws.com",),
     ),

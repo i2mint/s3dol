@@ -289,6 +289,7 @@ class _BucketBase:
             "object_tags": _capabilities.BucketObjectTags,
             "object_metadata": _capabilities.BucketObjectMetadata,
             "bucket_config": _capabilities.BucketConfig,
+            "object_annotations": _capabilities.BucketObjectAnnotations,
         }[kind]
         return sibling_class(**{**self._sibling_kwargs(), **options})
 
@@ -365,6 +366,43 @@ class _BucketBase:
 
     def _op_delete_tags(self, _id: str) -> None:
         self.client.delete_object_tagging(Bucket=self.bucket, Key=_id)
+
+    def _op_has_annotations(self) -> bool:
+        """Whether the installed botocore knows object annotations (a feature
+        detection on the client, not a request)."""
+        return hasattr(self.client, "put_object_annotation")
+
+    def _op_list_annotations(self, _id: str, prefix: str = "") -> list:
+        """Names of the object's annotations that start with ``prefix`` (every page
+        of ``ListObjectAnnotations``)."""
+        names, token = [], None
+        while True:
+            extra = {"ContinuationToken": token} if token else {}
+            if prefix:
+                extra["AnnotationPrefix"] = prefix
+            page = self.client.list_object_annotations(
+                Bucket=self.bucket, Key=_id, **extra
+            )
+            names.extend(row["AnnotationName"] for row in page.get("Annotations", ()))
+            token = page.get("NextContinuationToken")
+            if not token:
+                return names
+
+    def _op_get_annotation(self, _id: str, name: str) -> bytes:
+        response = self.client.get_object_annotation(
+            Bucket=self.bucket, Key=_id, AnnotationName=name
+        )
+        return response["AnnotationPayload"].read()
+
+    def _op_put_annotation(self, _id: str, name: str, payload: bytes) -> None:
+        self.client.put_object_annotation(
+            Bucket=self.bucket, Key=_id, AnnotationName=name, AnnotationPayload=payload
+        )
+
+    def _op_delete_annotation(self, _id: str, name: str) -> None:
+        self.client.delete_object_annotation(
+            Bucket=self.bucket, Key=_id, AnnotationName=name
+        )
 
     def _op_list_versions_pages(self, *, prefix: Optional[str] = None):
         """Pages of ``ListObjectVersions`` (``Versions`` and ``DeleteMarkers`` rows)."""

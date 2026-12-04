@@ -32,6 +32,7 @@ from s3dol.base import BucketStore, ObjectInfo, clamp_expires_in
 from s3dol.capabilities import (
     BucketHandles,
     BucketConfig,
+    BucketObjectAnnotations,
     BucketInFlightUploads,
     BucketInfo,
     BucketListedInfo,
@@ -67,6 +68,8 @@ class _FakeBackend:
     def __init__(self, data: Optional[dict] = None, *, bucket_exists: bool = True):
         self.data: dict = dict(data or {})
         self.uploads: dict = {}  # (key, upload_id) -> in-flight multipart upload row
+        self.annotations: dict = {}  # wire key -> {name: bytes}
+        self.has_annotations = True
         self.config: dict = {}  # client method name of the Put -> wire value
         self.last_copy: Optional[dict] = None  # what the last self-copy carried
         self.metadata: dict = {}  # wire key -> user metadata
@@ -119,6 +122,7 @@ class _FakeBackend:
         """Store ``value`` and the Content-Type the real strategy would send."""
         self.data[key] = value
         self.tags.pop(key, None)  # an overwrite drops the tags, as on S3
+        self.annotations.pop(key, None)
         self.metadata.pop(key, None)
         sent = resolve_content_type(getattr(writes, "content_type", None), key)
         if sent:
@@ -241,6 +245,7 @@ class _FakeOps:
             self._backing.data.pop(_id, None)
             self._backing.tags.pop(_id, None)
             self._backing.metadata.pop(_id, None)
+            self._backing.annotations.pop(_id, None)
             deleted.append(_id)  # absent keys report as Deleted, like S3
         return deleted, []
 
@@ -287,6 +292,38 @@ class _FakeOps:
             raise _client_error("NoSuchKey", 404, "CopyObject")
         self._backing.last_copy = dict(carried=carried, etag=source_etag)
         self._backing.metadata[_id] = dict(metadata)
+
+    def _op_has_annotations(self):
+        return self._backing.has_annotations
+
+    def _annotations_of(self, _id, operation):
+        self._check_bucket(operation)
+        if _id not in self._backing.data:
+            raise _client_error("NoSuchKey", 404, operation)
+        return self._backing.annotations.setdefault(_id, {})
+
+    def _op_list_annotations(self, _id, prefix=""):
+        found = self._annotations_of(_id, "ListObjectAnnotations")
+        return [n for n in found if n.startswith(prefix)]
+
+    def _op_get_annotation(self, _id, name):
+        found = self._annotations_of(_id, "GetObjectAnnotation")
+        if name not in found:
+            raise _client_error("NoSuchAnnotation", 404, "GetObjectAnnotation")
+        return found[name]
+
+    def _op_put_annotation(self, _id, name, payload):
+        found = self._annotations_of(_id, "PutObjectAnnotation")
+        try:
+            bytes(payload).decode("utf-8")  # S3: 415 for anything but UTF-8 text
+        except UnicodeDecodeError:
+            raise _client_error("UnsupportedMediaType", 415, "PutObjectAnnotation")
+        if name not in found and len(found) >= 1000:
+            raise _client_error("AnnotationLimitExceeded", 400, "PutObjectAnnotation")
+        found[name] = bytes(payload)
+
+    def _op_delete_annotation(self, _id, name):
+        self._annotations_of(_id, "DeleteObjectAnnotation").pop(name, None)
 
     def _op_get_tags(self, _id):
         self._check_bucket("GetObjectTagging")
@@ -349,6 +386,7 @@ class _FakeOps:
             "object_tags": FakeBucketObjectTags,
             "object_metadata": FakeBucketObjectMetadata,
             "bucket_config": FakeBucketConfig,
+            "object_annotations": FakeBucketObjectAnnotations,
         }[kind]
         return sibling_class(
             **{**super()._sibling_kwargs(), **options}, backing=self._backing
@@ -492,6 +530,10 @@ class FakeBucketObjectTags(_FakeOps, BucketObjectTags):
 
 
 class FakeBucketConfig(_FakeOps, BucketConfig):
+    pass
+
+
+class FakeBucketObjectAnnotations(_FakeOps, BucketObjectAnnotations):
     pass
 
 
