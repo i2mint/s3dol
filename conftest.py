@@ -131,3 +131,11 @@ def pytest_terminal_summary(terminalreporter, exitstatus, config):
         f"@pytest.mark.{S3_FREE_MARKER} (or add pytestmark) instead of editing "
         "this file's allow-list."
     )
+
+
+# ``s3dol/fs.py`` needs the optional ``fsspec``; without it, ``--doctest-modules``
+# must not try to import it (the adapter's own tests use ``importorskip``).
+try:
+    import fsspec  # noqa: F401
+except ImportError:  # pragma: no cover
+    collect_ignore = [str(pathlib.Path(__file__).parent / "s3dol" / "fs.py")]
