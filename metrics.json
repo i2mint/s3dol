@@ -1,7 +1,7 @@
 {
-  "collection_duration_seconds": 7.4602437019348145,
-  "commit_message": "bucket_config review fixes: lifecycle Get/Put round trip, no endless clear, empty always-set rows are not set, MFADelete dropped, in and iteration agree\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>",
-  "commit_sha": "58b1ed3b15b50d1a46e11522f353047e00067a5e",
+  "collection_duration_seconds": 8.203214645385742,
+  "commit_message": "Merge 58b1ed3b15b50d1a46e11522f353047e00067a5e into 9eed08686b3d77c811b38944d24fb11d50fda3c0",
+  "commit_sha": "33ee5f34d7df592ce4c15f0bf90d04ca5c2fb73a",
   "metrics": {
     "coverage": {
       "branch_coverage": 0.0,
@@ -11,19 +11,19 @@
       "statements_total": 0
     },
     "umpyre_stats": {
-      "comment_lines": 31108,
-      "comment_lines_ratio": 0.033645146881161506,
-      "docs_lines": 53375,
-      "empty_lines": 97399,
-      "empty_lines_ratio": 0.10534279481413944,
-      "files_analyzed": 2475,
-      "function_lines": 470555,
-      "function_lines_ratio": 0.508933139085282,
-      "mean_lines_per_function": 13.630583396095243,
-      "num_classes": 7208,
-      "num_functions": 34522,
-      "pypi_version": "1.0.13",
-      "total_lines": 924591
+      "comment_lines": 30817,
+      "comment_lines_ratio": 0.03351848971560893,
+      "docs_lines": 52550,
+      "empty_lines": 96451,
+      "empty_lines_ratio": 0.10490611842684873,
+      "files_analyzed": 2464,
+      "function_lines": 467017,
+      "function_lines_ratio": 0.5079567937020001,
+      "mean_lines_per_function": 13.625587162654996,
+      "num_classes": 7156,
+      "num_functions": 34275,
+      "pypi_version": "1.0.14",
+      "total_lines": 919403
     },
     "wily": {
       "cyclomatic_avg": 0.0,
@@ -42,6 +42,6 @@
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-04T21:14:42.473208Z",
+  "timestamp": "2026-12-04T21:14:45.562416Z",
   "workflow_status": {}
 }
