@@ -1,7 +1,7 @@
 {
-  "collection_duration_seconds": 7.639031410217285,
-  "commit_message": "feat: object_annotations(store)[key]: per-object annotations as a MutableMapping[str, bytes] (#12 item 5)\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>",
-  "commit_sha": "c9e4a8fdc5e1bf4597c327355f5a0675324f33ce",
+  "collection_duration_seconds": 9.193789720535278,
+  "commit_message": "Merge c9e4a8fdc5e1bf4597c327355f5a0675324f33ce into f9bd04dc7e8ef26710ef8f7e96341c62c1ca9a9d",
+  "commit_sha": "5572fea82915bcbd0b949596cceec9dfeb34c30d",
   "metrics": {
     "coverage": {
       "branch_coverage": 0.0,
@@ -22,7 +22,7 @@
       "mean_lines_per_function": 13.624149807530896,
       "num_classes": 7212,
       "num_functions": 34551,
-      "pypi_version": "1.0.14",
+      "pypi_version": "1.0.15",
       "total_lines": 924834
     },
     "wily": {
@@ -42,6 +42,6 @@
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-04T21:18:25.824971Z",
+  "timestamp": "2026-12-04T21:18:29.276000Z",
   "workflow_status": {}
 }
