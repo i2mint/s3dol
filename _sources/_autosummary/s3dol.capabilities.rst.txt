@@ -15,6 +15,7 @@ s3dol.capabilities
 
    .. autosummary::
    
+      bucket_config
       delete_bucket
       delete_many
       handles
@@ -33,6 +34,7 @@ s3dol.capabilities
 
    .. autosummary::
    
+      BucketConfig
       BucketHandles
       BucketInFlightUploads
       BucketInfo

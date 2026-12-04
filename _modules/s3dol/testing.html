@@ -210,6 +210,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/s3dol.reads.html">s3dol.reads</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/s3dol.recipes.html">s3dol.recipes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/s3dol.store.html">s3dol.store</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/s3dol.subresources.html">s3dol.subresources</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/s3dol.testing.html">s3dol.testing</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/s3dol.uploads.html">s3dol.uploads</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/s3dol.values.html">s3dol.values</a></li>
@@ -284,6 +285,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">s3dol.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BucketStore</span><span class="p">,</span> <span class="n">ObjectInfo</span><span class="p">,</span> <span class="n">clamp_expires_in</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">s3dol.capabilities</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">BucketHandles</span><span class="p">,</span>
+    <span class="n">BucketConfig</span><span class="p">,</span>
     <span class="n">BucketInFlightUploads</span><span class="p">,</span>
     <span class="n">BucketInfo</span><span class="p">,</span>
     <span class="n">BucketListedInfo</span><span class="p">,</span>
@@ -319,6 +321,7 @@
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">bucket_exists</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">data</span> <span class="ow">or</span> <span class="p">{})</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">uploads</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># (key, upload_id) -&gt; in-flight multipart upload row</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># client method name of the Put -&gt; wire value</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">last_copy</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># what the last self-copy carried</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">metadata</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># wire key -&gt; user metadata</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">tags</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># wire key -&gt; {tag: value}</span>
@@ -508,6 +511,28 @@
         <span class="p">]</span>
         <span class="k">yield</span> <span class="p">{</span><span class="s2">"Uploads"</span><span class="p">:</span> <span class="n">rows</span><span class="p">}</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_op_subresource</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">method</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""The bucket sub-resources, held per table row: a Put stores its value, a</span>
+<span class="sd">        Get answers it (or the row's 'absent' error, or an empty shape), a Delete clears it."""</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">s3dol.subresources</span><span class="w"> </span><span class="kn">import</span> <span class="n">S3_BUCKET_CONFIG</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">_check_bucket</span><span class="p">(</span><span class="n">method</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">spec</span> <span class="ow">in</span> <span class="n">S3_BUCKET_CONFIG</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">method</span> <span class="o">==</span> <span class="n">spec</span><span class="o">.</span><span class="n">put</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_backing</span><span class="o">.</span><span class="n">config</span><span class="p">[</span><span class="n">spec</span><span class="o">.</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">kwargs</span><span class="p">[</span><span class="n">spec</span><span class="o">.</span><span class="n">put_param</span><span class="p">]</span>
+                <span class="k">return</span> <span class="p">{}</span>
+            <span class="k">if</span> <span class="n">method</span> <span class="o">==</span> <span class="n">spec</span><span class="o">.</span><span class="n">delete</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_backing</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">spec</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+                <span class="k">return</span> <span class="p">{}</span>
+            <span class="k">if</span> <span class="n">method</span> <span class="o">==</span> <span class="n">spec</span><span class="o">.</span><span class="n">get</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">spec</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_backing</span><span class="o">.</span><span class="n">config</span><span class="p">:</span>
+                    <span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_backing</span><span class="o">.</span><span class="n">config</span><span class="p">[</span><span class="n">spec</span><span class="o">.</span><span class="n">name</span><span class="p">]</span>
+                    <span class="k">return</span> <span class="p">{</span><span class="n">spec</span><span class="o">.</span><span class="n">wrap</span><span class="p">:</span> <span class="n">value</span><span class="p">}</span> <span class="k">if</span> <span class="n">spec</span><span class="o">.</span><span class="n">wrap</span> <span class="k">else</span> <span class="nb">dict</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">spec</span><span class="o">.</span><span class="n">absent</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="n">_client_error</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">spec</span><span class="o">.</span><span class="n">absent</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span> <span class="mi">404</span><span class="p">,</span> <span class="n">method</span><span class="p">)</span>
+                <span class="k">return</span> <span class="p">{}</span>
+        <span class="k">raise</span> <span class="n">_client_error</span><span class="p">(</span><span class="s2">"NotImplemented"</span><span class="p">,</span> <span class="mi">501</span><span class="p">,</span> <span class="n">method</span><span class="p">)</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_op_replace_metadata</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">_id</span><span class="p">,</span> <span class="n">metadata</span><span class="p">,</span> <span class="n">carried</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">source_etag</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">source_version</span><span class="o">=</span><span class="kc">None</span>
     <span class="p">):</span>
@@ -577,6 +602,7 @@
             <span class="s2">"object_versions"</span><span class="p">:</span> <span class="n">FakeBucketObjectVersions</span><span class="p">,</span>
             <span class="s2">"object_tags"</span><span class="p">:</span> <span class="n">FakeBucketObjectTags</span><span class="p">,</span>
             <span class="s2">"object_metadata"</span><span class="p">:</span> <span class="n">FakeBucketObjectMetadata</span><span class="p">,</span>
+            <span class="s2">"bucket_config"</span><span class="p">:</span> <span class="n">FakeBucketConfig</span><span class="p">,</span>
         <span class="p">}[</span><span class="n">kind</span><span class="p">]</span>
         <span class="k">return</span> <span class="n">sibling_class</span><span class="p">(</span>
             <span class="o">**</span><span class="p">{</span><span class="o">**</span><span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_sibling_kwargs</span><span class="p">(),</span> <span class="o">**</span><span class="n">options</span><span class="p">},</span> <span class="n">backing</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_backing</span>
@@ -742,6 +768,13 @@
 <div class="viewcode-block" id="FakeBucketObjectTags">
 <a class="viewcode-back" href="../../_autosummary/s3dol.testing.html#s3dol.testing.FakeBucketObjectTags">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">FakeBucketObjectTags</span><span class="p">(</span><span class="n">_FakeOps</span><span class="p">,</span> <span class="n">BucketObjectTags</span><span class="p">):</span>
+    <span class="k">pass</span></div>
+
+
+
+<div class="viewcode-block" id="FakeBucketConfig">
+<a class="viewcode-back" href="../../_autosummary/s3dol.testing.html#s3dol.testing.FakeBucketConfig">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">FakeBucketConfig</span><span class="p">(</span><span class="n">_FakeOps</span><span class="p">,</span> <span class="n">BucketConfig</span><span class="p">):</span>
     <span class="k">pass</span></div>
 
 
@@ -938,7 +971,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=96799639"></script>
+</div><script src="../../_static/documentation_options.js?v=7e5ad789"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -9,6 +9,7 @@
    .. autosummary::
    
       S3Store
+      bucket_config
       delete_bucket
       delete_many
       diagnose
@@ -64,6 +65,8 @@
       S3Texts
       StaticCredentials
       Streamable
+      Subresource
+      SubresourceMapping
       S3Dol
    
    .. rubric:: Exceptions
@@ -99,6 +102,7 @@
    reads
    recipes
    store
+   subresources
    testing
    uploads
    values

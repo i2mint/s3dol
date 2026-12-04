@@ -17,6 +17,7 @@ s3dol.testing
 
    .. autosummary::
    
+      FakeBucketConfig
       FakeBucketHandles
       FakeBucketInFlightUploads
       FakeBucketInfo

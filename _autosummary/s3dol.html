@@ -213,6 +213,7 @@
 <li class="toctree-l3"><a class="reference internal" href="s3dol.reads.html">s3dol.reads</a></li>
 <li class="toctree-l3"><a class="reference internal" href="s3dol.recipes.html">s3dol.recipes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="s3dol.store.html">s3dol.store</a></li>
+<li class="toctree-l3"><a class="reference internal" href="s3dol.subresources.html">s3dol.subresources</a></li>
 <li class="toctree-l3"><a class="reference internal" href="s3dol.testing.html">s3dol.testing</a></li>
 <li class="toctree-l3"><a class="reference internal" href="s3dol.uploads.html">s3dol.uploads</a></li>
 <li class="toctree-l3"><a class="reference internal" href="s3dol.values.html">s3dol.values</a></li>
@@ -275,6 +276,7 @@ wrapper would hand a method the unmapped key; ADR-0011):</p>
 <span class="n">s3dol</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="n">s</span><span class="p">)[</span><span class="s1">'k'</span><span class="p">]</span>       <span class="c1"># ObjectInfo (one HeadObject)</span>
 <span class="n">s3dol</span><span class="o">.</span><span class="n">listed_info</span><span class="p">(</span><span class="n">s</span><span class="p">)[</span><span class="s1">'k'</span><span class="p">]</span>  <span class="c1"># ObjectInfo from one LIST (a snapshot)</span>
 <span class="n">s3dol</span><span class="o">.</span><span class="n">in_flight_uploads</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>   <span class="c1"># (key, upload_id) -&gt; InFlightUpload; `del` aborts</span>
+<span class="n">s3dol</span><span class="o">.</span><span class="n">bucket_config</span><span class="p">(</span><span class="n">s</span><span class="p">)[</span><span class="s1">'lifecycle'</span><span class="p">]</span>  <span class="c1"># bucket configuration as one mapping</span>
 <span class="n">s3dol</span><span class="o">.</span><span class="n">object_metadata</span><span class="p">(</span><span class="n">s</span><span class="p">)[</span><span class="s1">'k'</span><span class="p">]</span>  <span class="c1"># user metadata (x-amz-meta-*); writing self-copies</span>
 <span class="n">s3dol</span><span class="o">.</span><span class="n">object_tags</span><span class="p">(</span><span class="n">s</span><span class="p">)[</span><span class="s1">'k'</span><span class="p">]</span>    <span class="c1"># that object's tags, a MutableMapping[str, str]</span>
 <span class="n">s3dol</span><span class="o">.</span><span class="n">object_versions</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>     <span class="c1"># (key, version_id) -&gt; ObjectVersion; `del` removes one</span>
@@ -297,61 +299,64 @@ working via <code class="docutils literal notranslate"><span class="pre">s3dol.s
 <tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.S3Store" title="s3dol.S3Store"><code class="xref py py-obj docutils literal notranslate"><span class="pre">S3Store</span></code></a>(bucket_name, *[, make_bucket, path, ...])</p></td>
 <td><p>DEPRECATED — the v0 entry point, kept working until v2.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.delete_bucket" title="s3dol.delete_bucket"><code class="xref py py-obj docutils literal notranslate"><span class="pre">delete_bucket</span></code></a>(endpoint, name, *[, force])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.bucket_config" title="s3dol.bucket_config"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bucket_config</span></code></a>(store)</p></td>
+<td><p>The store's bucket configuration as one mapping: <code class="docutils literal notranslate"><span class="pre">bucket_config(s)[&quot;lifecycle&quot;]</span></code>, <code class="docutils literal notranslate"><span class="pre">[&quot;cors&quot;]</span></code>, <code class="docutils literal notranslate"><span class="pre">[&quot;policy&quot;]</span></code>, <code class="docutils literal notranslate"><span class="pre">[&quot;encryption&quot;]</span></code>, .</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.delete_bucket" title="s3dol.delete_bucket"><code class="xref py py-obj docutils literal notranslate"><span class="pre">delete_bucket</span></code></a>(endpoint, name, *[, force])</p></td>
 <td><p>Delete bucket <code class="docutils literal notranslate"><span class="pre">name</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.delete_many" title="s3dol.delete_many"><code class="xref py py-obj docutils literal notranslate"><span class="pre">delete_many</span></code></a>(store, keys)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.delete_many" title="s3dol.delete_many"><code class="xref py py-obj docutils literal notranslate"><span class="pre">delete_many</span></code></a>(store, keys)</p></td>
 <td><p>Bulk delete (ADR-0010 §2; a free function per ADR-0011 D4 — keyed + destructive + delegated is the census's data-destroying shape).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.diagnose" title="s3dol.diagnose"><code class="xref py py-obj docutils literal notranslate"><span class="pre">diagnose</span></code></a>([connection, environ, aws_config, file])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.diagnose" title="s3dol.diagnose"><code class="xref py py-obj docutils literal notranslate"><span class="pre">diagnose</span></code></a>([connection, environ, aws_config, file])</p></td>
 <td><p>Print (and return) the resolution report.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.handles" title="s3dol.handles"><code class="xref py py-obj docutils literal notranslate"><span class="pre">handles</span></code></a>(store)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.handles" title="s3dol.handles"><code class="xref py py-obj docutils literal notranslate"><span class="pre">handles</span></code></a>(store)</p></td>
 <td><p>The sibling store of <a class="reference internal" href="#s3dol.ObjectHandle" title="s3dol.ObjectHandle"><code class="xref py py-class docutils literal notranslate"><span class="pre">ObjectHandle</span></code></a>s: <code class="docutils literal notranslate"><span class="pre">handles(s)[k]</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.in_flight_uploads" title="s3dol.in_flight_uploads"><code class="xref py py-obj docutils literal notranslate"><span class="pre">in_flight_uploads</span></code></a>(store)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.in_flight_uploads" title="s3dol.in_flight_uploads"><code class="xref py py-obj docutils literal notranslate"><span class="pre">in_flight_uploads</span></code></a>(store)</p></td>
 <td><p>The sibling mapping of in-flight multipart uploads: <code class="docutils literal notranslate"><span class="pre">in_flight_uploads(s)[(key,</span> <span class="pre">upload_id)]</span></code>, and <code class="docutils literal notranslate"><span class="pre">del</span></code> aborts one.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.info" title="s3dol.info"><code class="xref py py-obj docutils literal notranslate"><span class="pre">info</span></code></a>(store)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.info" title="s3dol.info"><code class="xref py py-obj docutils literal notranslate"><span class="pre">info</span></code></a>(store)</p></td>
 <td><p>The sibling store of <a class="reference internal" href="#s3dol.ObjectInfo" title="s3dol.ObjectInfo"><code class="xref py py-class docutils literal notranslate"><span class="pre">ObjectInfo</span></code></a>: <code class="docutils literal notranslate"><span class="pre">info(s)[k]</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.listed_info" title="s3dol.listed_info"><code class="xref py py-obj docutils literal notranslate"><span class="pre">listed_info</span></code></a>(store)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.listed_info" title="s3dol.listed_info"><code class="xref py py-obj docutils literal notranslate"><span class="pre">listed_info</span></code></a>(store)</p></td>
 <td><p>The sibling store of <a class="reference internal" href="#s3dol.ObjectInfo" title="s3dol.ObjectInfo"><code class="xref py py-class docutils literal notranslate"><span class="pre">ObjectInfo</span></code></a> built from one paginated LIST: <code class="docutils literal notranslate"><span class="pre">listed_info(s)[k]</span></code> (a lazy snapshot; see <a class="reference internal" href="#s3dol.BucketListedInfo" title="s3dol.BucketListedInfo"><code class="xref py py-class docutils literal notranslate"><span class="pre">BucketListedInfo</span></code></a>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.object_metadata" title="s3dol.object_metadata"><code class="xref py py-obj docutils literal notranslate"><span class="pre">object_metadata</span></code></a>(store)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.object_metadata" title="s3dol.object_metadata"><code class="xref py py-obj docutils literal notranslate"><span class="pre">object_metadata</span></code></a>(store)</p></td>
 <td><p>The sibling store of user metadata (<code class="docutils literal notranslate"><span class="pre">x-amz-meta-*</span></code>): <code class="docutils literal notranslate"><span class="pre">object_metadata(s)[key]</span></code> is that object's metadata as a <code class="docutils literal notranslate"><span class="pre">MutableMapping[str,</span> <span class="pre">str]</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.object_tags" title="s3dol.object_tags"><code class="xref py py-obj docutils literal notranslate"><span class="pre">object_tags</span></code></a>(store)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.object_tags" title="s3dol.object_tags"><code class="xref py py-obj docutils literal notranslate"><span class="pre">object_tags</span></code></a>(store)</p></td>
 <td><p>The sibling store of object tags: <code class="docutils literal notranslate"><span class="pre">object_tags(s)[key]</span></code> is that object's tags as a <code class="docutils literal notranslate"><span class="pre">MutableMapping[str,</span> <span class="pre">str]</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.object_versions" title="s3dol.object_versions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">object_versions</span></code></a>(store, *[, permanent_delete])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.object_versions" title="s3dol.object_versions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">object_versions</span></code></a>(store, *[, permanent_delete])</p></td>
 <td><p>The sibling mapping of object versions and delete markers: <code class="docutils literal notranslate"><span class="pre">object_versions(s)[(key,</span> <span class="pre">version_id)]</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.prefixes" title="s3dol.prefixes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">prefixes</span></code></a>(store)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.prefixes" title="s3dol.prefixes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">prefixes</span></code></a>(store)</p></td>
 <td><p>The 'directories' one level under the store's scope, **relative to the caller's key space** — one <code class="docutils literal notranslate"><span class="pre">ListObjectsV2(Delimiter='/')</span></code> reading <code class="docutils literal notranslate"><span class="pre">CommonPrefixes</span></code> (which v0 parsed and then called from nowhere; ADR-0009).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.presigned_upload" title="s3dol.presigned_upload"><code class="xref py py-obj docutils literal notranslate"><span class="pre">presigned_upload</span></code></a>(store, *, key_prefix, ...)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.presigned_upload" title="s3dol.presigned_upload"><code class="xref py py-obj docutils literal notranslate"><span class="pre">presigned_upload</span></code></a>(store, *, key_prefix, ...)</p></td>
 <td><p>A presigned POST form for ONE new object under <code class="docutils literal notranslate"><span class="pre">key_prefix</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.put_if_absent" title="s3dol.put_if_absent"><code class="xref py py-obj docutils literal notranslate"><span class="pre">put_if_absent</span></code></a>(store, key, value)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.put_if_absent" title="s3dol.put_if_absent"><code class="xref py py-obj docutils literal notranslate"><span class="pre">put_if_absent</span></code></a>(store, key, value)</p></td>
 <td><p>Write <code class="docutils literal notranslate"><span class="pre">value</span></code> at <code class="docutils literal notranslate"><span class="pre">key</span></code> only if nothing is there: <code class="docutils literal notranslate"><span class="pre">True</span></code> if written, <code class="docutils literal notranslate"><span class="pre">False</span></code> if the key already existed (S3's <code class="docutils literal notranslate"><span class="pre">412</span></code> to <code class="docutils literal notranslate"><span class="pre">If-None-Match:</span> <span class="pre">*</span></code>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.put_if_absent_writes" title="s3dol.put_if_absent_writes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">put_if_absent_writes</span></code></a>(**kwargs)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.put_if_absent_writes" title="s3dol.put_if_absent_writes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">put_if_absent_writes</span></code></a>(**kwargs)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">BucketStore(...,</span> <span class="pre">writes=put_if_absent_writes())</span></code>: <code class="docutils literal notranslate"><span class="pre">s[k]</span> <span class="pre">=</span> <span class="pre">v</span></code> raises <a class="reference internal" href="#s3dol.KeyExists" title="s3dol.KeyExists"><code class="xref py py-class docutils literal notranslate"><span class="pre">s3dol.KeyExists</span></code></a> instead of overwriting.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.register_preset" title="s3dol.register_preset"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_preset</span></code></a>(preset, *[, overwrite])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.register_preset" title="s3dol.register_preset"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_preset</span></code></a>(preset, *[, overwrite])</p></td>
 <td><p>Add a row.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.resolve" title="s3dol.resolve"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve</span></code></a>(spec, environ[, aws_config])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.resolve" title="s3dol.resolve"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve</span></code></a>(spec, environ[, aws_config])</p></td>
 <td><p>Pure resolution: no <code class="docutils literal notranslate"><span class="pre">os.environ</span></code>, no disk, no network (ADR-0012 D2).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.s3_store" title="s3dol.s3_store"><code class="xref py py-obj docutils literal notranslate"><span class="pre">s3_store</span></code></a>(bucket, *[, prefix, preset, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.s3_store" title="s3dol.s3_store"><code class="xref py py-obj docutils literal notranslate"><span class="pre">s3_store</span></code></a>(bucket, *[, prefix, preset, ...])</p></td>
 <td><p>One bucket as a <code class="docutils literal notranslate"><span class="pre">MutableMapping[str,</span> <span class="pre">bytes]</span></code> (a <code class="docutils literal notranslate"><span class="pre">Mapping</span></code> when <code class="docutils literal notranslate"><span class="pre">readonly=True</span></code>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.sub" title="s3dol.sub"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sub</span></code></a>(store, prefix)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.sub" title="s3dol.sub"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sub</span></code></a>(store, prefix)</p></td>
 <td><p>A store scoped to <code class="docutils literal notranslate"><span class="pre">prefix</span></code>, <strong>in the caller's key space</strong> (D3).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.urls" title="s3dol.urls"><code class="xref py py-obj docutils literal notranslate"><span class="pre">urls</span></code></a>(store, *[, expires_in, client_method])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.urls" title="s3dol.urls"><code class="xref py py-obj docutils literal notranslate"><span class="pre">urls</span></code></a>(store, *[, expires_in, client_method])</p></td>
 <td><p>The sibling store of presigned URLs: <code class="docutils literal notranslate"><span class="pre">urls(s)[k]</span></code>.</p></td>
 </tr>
 </tbody>
@@ -453,6 +458,12 @@ working via <code class="docutils literal notranslate"><span class="pre">s3dol.s
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.Streamable" title="s3dol.Streamable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Streamable</span></code></a>(open_stream)</p></td>
 <td><p>The value is whatever a zero-arg factory's stream yields — for sources that must be (re)opened at write time, e.g. an HTTP download.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.Subresource" title="s3dol.Subresource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Subresource</span></code></a>(name, get, put, put_param[, ...])</p></td>
+<td><p>One row of the table: how a named sub-resource is read, written, removed.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.SubresourceMapping" title="s3dol.SubresourceMapping"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SubresourceMapping</span></code></a>(specs, call, *, is_absent)</p></td>
+<td><p>A <code class="docutils literal notranslate"><span class="pre">MutableMapping[str,</span> <span class="pre">Any]</span></code> over a table of sub-resources.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#s3dol.S3Dol" title="s3dol.S3Dol"><code class="xref py py-obj docutils literal notranslate"><span class="pre">S3Dol</span></code></a></p></td>
 <td><p></p></td>
@@ -1490,11 +1501,68 @@ re-writable (each write gets a fresh stream).</p>
 </dl>
 </dd></dl>
 
+<dl class="py class">
+<dt class="sig sig-object py" id="s3dol.Subresource">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">s3dol.</span></span><span class="sig-name descname"><span class="pre">Subresource</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">get</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">put</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">put_param</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delete</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wrap</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">absent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">frozenset()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">put_extra</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">put_drop</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">to_wire</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">from_wire</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/subresources.html#Subresource"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.Subresource" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>One row of the table: how a named sub-resource is read, written, removed.</p>
+<p><code class="docutils literal notranslate"><span class="pre">get</span></code>/<code class="docutils literal notranslate"><span class="pre">put</span></code>/<code class="docutils literal notranslate"><span class="pre">delete</span></code> are boto3 client method names (<code class="docutils literal notranslate"><span class="pre">delete</span></code> is
+<code class="docutils literal notranslate"><span class="pre">None</span></code> when the sub-resource cannot be removed, only set to a new value).
+<code class="docutils literal notranslate"><span class="pre">wrap</span></code> is the key of the <code class="docutils literal notranslate"><span class="pre">Get</span></code> response that holds the value (<code class="docutils literal notranslate"><span class="pre">None</span></code>:
+the whole response). <code class="docutils literal notranslate"><span class="pre">put_param</span></code> is the <code class="docutils literal notranslate"><span class="pre">Put</span></code>’s keyword for it. <code class="docutils literal notranslate"><span class="pre">absent</span></code>
+holds the error codes that mean “not set” (a <code class="docutils literal notranslate"><span class="pre">KeyError</span></code>); a sub-resource
+with none is always set, and appears in iteration only when non-empty.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="s3dol.SubresourceMapping">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">s3dol.</span></span><span class="sig-name descname"><span class="pre">SubresourceMapping</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">specs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">call</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">is_absent</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">guard_write</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wrap_errors</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/subresources.html#SubresourceMapping"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.SubresourceMapping" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">MutableMapping</span></code></a></p>
+<p>A <code class="docutils literal notranslate"><span class="pre">MutableMapping[str,</span> <span class="pre">Any]</span></code> over a table of sub-resources.</p>
+<p><code class="docutils literal notranslate"><span class="pre">call(method,</span> <span class="pre">**kwargs)</span></code> performs one client call and returns the response
+dict; <code class="docutils literal notranslate"><span class="pre">is_absent(error,</span> <span class="pre">spec)</span></code> says whether an exception means “this
+sub-resource is not set”; <code class="docutils literal notranslate"><span class="pre">guard_write(operation)</span></code> (optional) is called before
+any write; <code class="docutils literal notranslate"><span class="pre">wrap_errors(operation)</span></code> (optional) is a context manager around each
+call, where a host maps its own error taxonomy.</p>
+<dl class="field-list simple">
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="s3dol.SubresourceMapping.clear">
+<span class="sig-name descname"><span class="pre">clear</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/subresources.html#SubresourceMapping.clear"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.SubresourceMapping.clear" title="Link to this definition">¶</a></dt>
+<dd><p>Delete every removable sub-resource that is set, once each. (The
+<code class="docutils literal notranslate"><span class="pre">MutableMapping</span></code> default loops until empty, which never ends for a
+row that resets to a default, like encryption on AWS.)</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
 <dl class="py exception">
 <dt class="sig sig-object py" id="s3dol.UploadBudgetExceeded">
 <span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">s3dol.</span></span><span class="sig-name descname"><span class="pre">UploadBudgetExceeded</span></span><a class="reference internal" href="../_modules/s3dol/uploads.html#UploadBudgetExceeded"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.UploadBudgetExceeded" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="s3dol.errors.html#s3dol.errors.S3Error" title="s3dol.errors.S3Error"><code class="xref py py-class docutils literal notranslate"><span class="pre">S3Error</span></code></a></p>
 <p>The tenant’s byte budget cannot cover this upload; no form was signed.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="s3dol.bucket_config">
+<span class="sig-prename descclassname"><span class="pre">s3dol.</span></span><span class="sig-name descname"><span class="pre">bucket_config</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">store</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/capabilities.html#bucket_config"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.bucket_config" title="Link to this definition">¶</a></dt>
+<dd><p>The store’s bucket configuration as one mapping: <code class="docutils literal notranslate"><span class="pre">bucket_config(s)[&quot;lifecycle&quot;]</span></code>,
+<code class="docutils literal notranslate"><span class="pre">[&quot;cors&quot;]</span></code>, <code class="docutils literal notranslate"><span class="pre">[&quot;policy&quot;]</span></code>, <code class="docutils literal notranslate"><span class="pre">[&quot;encryption&quot;]</span></code>, … (see
+<a class="reference internal" href="s3dol.subresources.html#module-s3dol.subresources" title="s3dol.subresources"><code class="xref py py-mod docutils literal notranslate"><span class="pre">s3dol.subresources</span></code></a>). Writes change the <em>bucket</em>, not an object: they
+need the matching <code class="docutils literal notranslate"><span class="pre">s3:Put...</span></code> permission and can lock you out (a bad policy)
+or expose data (a public policy); nothing here second-guesses them.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="s3dol.capabilities.html#s3dol.capabilities.BucketConfig" title="s3dol.capabilities.BucketConfig"><code class="xref py py-class docutils literal notranslate"><span class="pre">BucketConfig</span></code></a></span></p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py function">
@@ -1818,16 +1886,19 @@ cheap path is the unwrapped branch) and returns a different type.</p></li>
 <tr class="row-even"><td><p><a class="reference internal" href="s3dol.store.html#module-s3dol.store" title="s3dol.store"><code class="xref py py-obj docutils literal notranslate"><span class="pre">store</span></code></a></p></td>
 <td><p>COMPAT SHIM — the v0 <code class="docutils literal notranslate"><span class="pre">S3Store</span></code>, forwarded onto the v1 machinery.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="s3dol.testing.html#module-s3dol.testing" title="s3dol.testing"><code class="xref py py-obj docutils literal notranslate"><span class="pre">testing</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="s3dol.subresources.html#module-s3dol.subresources" title="s3dol.subresources"><code class="xref py py-obj docutils literal notranslate"><span class="pre">subresources</span></code></a></p></td>
+<td><p>Bucket sub-resources as one mapping, driven by a table (<code class="docutils literal notranslate"><span class="pre">Subresource</span></code> specs).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="s3dol.testing.html#module-s3dol.testing" title="s3dol.testing"><code class="xref py py-obj docutils literal notranslate"><span class="pre">testing</span></code></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">s3dol.testing</span></code> — a shipped in-memory fake and the exported conformance suite (ADR-0008). Downstream users can test services that take a store as a dependency with <strong>no network, no docker, no moto</strong>::.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="s3dol.uploads.html#module-s3dol.uploads" title="s3dol.uploads"><code class="xref py py-obj docutils literal notranslate"><span class="pre">uploads</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="s3dol.uploads.html#module-s3dol.uploads" title="s3dol.uploads"><code class="xref py py-obj docutils literal notranslate"><span class="pre">uploads</span></code></a></p></td>
 <td><p>Direct-to-S3 browser uploads: a presigned POST scoped to a key prefix.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="s3dol.values.html#module-s3dol.values" title="s3dol.values"><code class="xref py py-obj docutils literal notranslate"><span class="pre">values</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="s3dol.values.html#module-s3dol.values" title="s3dol.values"><code class="xref py py-obj docutils literal notranslate"><span class="pre">values</span></code></a></p></td>
 <td><p>Value refs and the write domain (ADR-0005).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="s3dol.writes.html#module-s3dol.writes" title="s3dol.writes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">writes</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="s3dol.writes.html#module-s3dol.writes" title="s3dol.writes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">writes</span></code></a></p></td>
 <td><p>Write strategies (ADR-0005 §5): how <code class="docutils literal notranslate"><span class="pre">s[k]</span> <span class="pre">=</span> <span class="pre">v</span></code> reaches the wire.</p></td>
 </tr>
 </tbody>
@@ -2004,7 +2075,13 @@ cheap path is the unwrapped branch) and returns a different type.</p></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#s3dol.Streamable"><code class="docutils literal notranslate"><span class="pre">Streamable</span></code></a></li>
+<li><a class="reference internal" href="#s3dol.Subresource"><code class="docutils literal notranslate"><span class="pre">Subresource</span></code></a></li>
+<li><a class="reference internal" href="#s3dol.SubresourceMapping"><code class="docutils literal notranslate"><span class="pre">SubresourceMapping</span></code></a><ul>
+<li><a class="reference internal" href="#s3dol.SubresourceMapping.clear"><code class="docutils literal notranslate"><span class="pre">SubresourceMapping.clear()</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#s3dol.UploadBudgetExceeded"><code class="docutils literal notranslate"><span class="pre">UploadBudgetExceeded</span></code></a></li>
+<li><a class="reference internal" href="#s3dol.bucket_config"><code class="docutils literal notranslate"><span class="pre">bucket_config()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.delete_bucket"><code class="docutils literal notranslate"><span class="pre">delete_bucket()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.delete_many"><code class="docutils literal notranslate"><span class="pre">delete_many()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.diagnose"><code class="docutils literal notranslate"><span class="pre">diagnose()</span></code></a></li>
@@ -2035,7 +2112,7 @@ cheap path is the unwrapped branch) and returns a different type.</p></li>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=96799639"></script>
+</div><script src="../_static/documentation_options.js?v=7e5ad789"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

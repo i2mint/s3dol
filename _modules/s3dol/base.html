@@ -210,6 +210,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/s3dol.reads.html">s3dol.reads</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/s3dol.recipes.html">s3dol.recipes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/s3dol.store.html">s3dol.store</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/s3dol.subresources.html">s3dol.subresources</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/s3dol.testing.html">s3dol.testing</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/s3dol.uploads.html">s3dol.uploads</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/s3dol.values.html">s3dol.values</a></li>
@@ -544,6 +545,7 @@
             <span class="s2">"object_versions"</span><span class="p">:</span> <span class="n">_capabilities</span><span class="o">.</span><span class="n">BucketObjectVersions</span><span class="p">,</span>
             <span class="s2">"object_tags"</span><span class="p">:</span> <span class="n">_capabilities</span><span class="o">.</span><span class="n">BucketObjectTags</span><span class="p">,</span>
             <span class="s2">"object_metadata"</span><span class="p">:</span> <span class="n">_capabilities</span><span class="o">.</span><span class="n">BucketObjectMetadata</span><span class="p">,</span>
+            <span class="s2">"bucket_config"</span><span class="p">:</span> <span class="n">_capabilities</span><span class="o">.</span><span class="n">BucketConfig</span><span class="p">,</span>
         <span class="p">}[</span><span class="n">kind</span><span class="p">]</span>
         <span class="k">return</span> <span class="n">sibling_class</span><span class="p">(</span><span class="o">**</span><span class="p">{</span><span class="o">**</span><span class="bp">self</span><span class="o">.</span><span class="n">_sibling_kwargs</span><span class="p">(),</span> <span class="o">**</span><span class="n">options</span><span class="p">})</span>
 
@@ -576,6 +578,10 @@
         <span class="k">return</span> <span class="n">paginator</span><span class="o">.</span><span class="n">paginate</span><span class="p">(</span>
             <span class="n">Bucket</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">bucket</span><span class="p">,</span> <span class="n">Prefix</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">prefix</span> <span class="k">if</span> <span class="n">prefix</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">prefix</span>
         <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_op_subresource</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">method</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""One bucket sub-resource call (``get_bucket_cors``, ...), by client method name."""</span>
+        <span class="k">return</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">client</span><span class="p">,</span> <span class="n">method</span><span class="p">)(</span><span class="n">Bucket</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">bucket</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_op_replace_metadata</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
@@ -1410,7 +1416,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=96799639"></script>
+</div><script src="../../_static/documentation_options.js?v=7e5ad789"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

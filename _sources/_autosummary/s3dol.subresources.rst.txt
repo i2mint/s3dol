@@ -1,0 +1,25 @@
+s3dol.subresources
+==================
+
+.. automodule:: s3dol.subresources
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      S3_BUCKET_CONFIG
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Subresource
+      SubresourceMapping
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      NotSet
+   

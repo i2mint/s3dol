@@ -19,6 +19,7 @@ s3dol.urls(s)['k']       # presigned URL
 s3dol.info(s)['k']       # ObjectInfo (one HeadObject)
 s3dol.listed_info(s)['k']  # ObjectInfo from one LIST (a snapshot)
 s3dol.in_flight_uploads(s)   # (key, upload_id) -> InFlightUpload; `del` aborts
+s3dol.bucket_config(s)['lifecycle']  # bucket configuration as one mapping
 s3dol.object_metadata(s)['k']  # user metadata (x-amz-meta-*); writing self-copies
 s3dol.object_tags(s)['k']    # that object's tags, a MutableMapping[str, str]
 s3dol.object_versions(s)     # (key, version_id) -> ObjectVersion; `del` removes one
@@ -42,6 +43,7 @@ Everything here loads lazily (PEP 562): `import s3dol` does not import boto3.
 
 | [`S3Store`](#s3dol.S3Store)(bucket_name, \*[, make_bucket, path, ...])   | DEPRECATED — the v0 entry point, kept working until v2.                                                                                                                                                                       |
 |-------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`bucket_config`](#s3dol.bucket_config)(store)                                 | The store's bucket configuration as one mapping: `bucket_config(s)["lifecycle"]`, `["cors"]`, `["policy"]`, `["encryption"]`, .                                                                                               |
 | [`delete_bucket`](#s3dol.delete_bucket)(endpoint, name, \*[, force])           | Delete bucket `name`.                                                                                                                                                                                                         |
 | [`delete_many`](#s3dol.delete_many)(store, keys)                             | Bulk delete (ADR-0010 §2; a free function per ADR-0011 D4 — keyed + destructive + delegated is the census's data-destroying shape).                                                                                           |
 | [`diagnose`](#s3dol.diagnose)([connection, environ, aws_config, file])    | Print (and return) the resolution report.                                                                                                                                                                                     |
@@ -96,6 +98,8 @@ Everything here loads lazily (PEP 562): `import s3dol` does not import boto3.
 | [`S3Texts`](#s3dol.S3Texts)                                            |                                                                                                                                                                                                                                               |
 | [`StaticCredentials`](#s3dol.StaticCredentials)(access_key, secret_key[, ...])   | An explicit key pair (optionally a session token).                                                                                                                                                                                            |
 | [`Streamable`](#s3dol.Streamable)(open_stream)                            | The value is whatever a zero-arg factory's stream yields — for sources that must be (re)opened at write time, e.g. an HTTP download.                                                                                                          |
+| [`Subresource`](#s3dol.Subresource)(name, get, put, put_param[, ...])      | One row of the table: how a named sub-resource is read, written, removed.                                                                                                                                                                     |
+| [`SubresourceMapping`](#s3dol.SubresourceMapping)(specs, call, \*, is_absent)     | A `MutableMapping[str, Any]` over a table of sub-resources.                                                                                                                                                                                   |
 | [`S3Dol`](#s3dol.S3Dol)                                              |                                                                                                                                                                                                                                               |
 
 ### Exceptions
@@ -852,11 +856,56 @@ that must be (re)opened at write time, e.g. an HTTP download. The factory
 is called once per write, so unlike [`Chunks`](#s3dol.Chunks) this ref IS safely
 re-writable (each write gets a fresh stream).
 
+### *class* s3dol.Subresource(name, get, put, put_param, delete=None, wrap=None, absent=frozenset(), put_extra=(), put_drop=(), to_wire=None, from_wire=None)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One row of the table: how a named sub-resource is read, written, removed.
+
+`get`/`put`/`delete` are boto3 client method names (`delete` is
+`None` when the sub-resource cannot be removed, only set to a new value).
+`wrap` is the key of the `Get` response that holds the value (`None`:
+the whole response). `put_param` is the `Put`’s keyword for it. `absent`
+holds the error codes that mean “not set” (a `KeyError`); a sub-resource
+with none is always set, and appears in iteration only when non-empty.
+
+### *class* s3dol.SubresourceMapping(specs, call, , is_absent, guard_write=None, wrap_errors=None)
+
+Bases: [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)
+
+A `MutableMapping[str, Any]` over a table of sub-resources.
+
+`call(method, **kwargs)` performs one client call and returns the response
+dict; `is_absent(error, spec)` says whether an exception means “this
+sub-resource is not set”; `guard_write(operation)` (optional) is called before
+any write; `wrap_errors(operation)` (optional) is a context manager around each
+call, where a host maps its own error taxonomy.
+
+#### clear()
+
+Delete every removable sub-resource that is set, once each. (The
+`MutableMapping` default loops until empty, which never ends for a
+row that resets to a default, like encryption on AWS.)
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 ### *exception* s3dol.UploadBudgetExceeded
 
 Bases: [`S3Error`](s3dol.errors.html.md#s3dol.errors.S3Error)
 
 The tenant’s byte budget cannot cover this upload; no form was signed.
+
+### s3dol.bucket_config(store)
+
+The store’s bucket configuration as one mapping: `bucket_config(s)["lifecycle"]`,
+`["cors"]`, `["policy"]`, `["encryption"]`, … (see
+[`s3dol.subresources`](s3dol.subresources.html.md#module-s3dol.subresources)). Writes change the *bucket*, not an object: they
+need the matching `s3:Put...` permission and can lock you out (a bad policy)
+or expose data (a public policy); nothing here second-guesses them.
+
+* **Return type:**
+  [`BucketConfig`](s3dol.capabilities.html.md#s3dol.capabilities.BucketConfig)
 
 ### s3dol.delete_bucket(endpoint, name, , force=False)
 
@@ -1099,6 +1148,7 @@ The sibling store of presigned URLs: `urls(s)[k]`.
 | [`reads`](s3dol.reads.html.md#module-s3dol.reads)               | Read strategies (ADR-0005 §6): what `s[k]` returns.                                                                                                                                                       |
 | [`recipes`](s3dol.recipes.html.md#module-s3dol.recipes)           | Layer C — the one-liner factory and codec facades.                                                                                                                                                        |
 | [`store`](s3dol.store.html.md#module-s3dol.store)               | COMPAT SHIM — the v0 `S3Store`, forwarded onto the v1 machinery.                                                                                                                                          |
+| [`subresources`](s3dol.subresources.html.md#module-s3dol.subresources) | Bucket sub-resources as one mapping, driven by a table (`Subresource` specs).                                                                                                                             |
 | [`testing`](s3dol.testing.html.md#module-s3dol.testing)           | `s3dol.testing` — a shipped in-memory fake and the exported conformance suite (ADR-0008). Downstream users can test services that take a store as a dependency with **no network, no docker, no moto**::. |
 | [`uploads`](s3dol.uploads.html.md#module-s3dol.uploads)           | Direct-to-S3 browser uploads: a presigned POST scoped to a key prefix.                                                                                                                                    |
 | [`values`](s3dol.values.html.md#module-s3dol.values)             | Value refs and the write domain (ADR-0005).                                                                                                                                                               |

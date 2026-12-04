@@ -1,4 +1,4 @@
-> built 2026-12-04 21:09 UTC from 30619e4 (master) · s3dol 1.0.13. Details: build_info.json
+> built 2026-12-04 21:16 UTC from 4682768 (master) · s3dol 1.0.14. Details: build_info.json
 
 # index.html.md
 
@@ -73,6 +73,8 @@ Interrupted large writes leave in-flight multipart uploads that S3 keeps billing
 `s3dol.object_tags(s)[key]` is that object’s (latest version’s) tags as a `MutableMapping[str, str]` (at most 10; a missing object raises `S3Error`, not `KeyError`, so `.get` cannot hide it), live against S3: each read is a `GetObjectTagging`, and since S3 replaces the whole set, each write is a read-modify-write (not atomic; `update` and `.replace(d)` do one for the batch, `.clear()` deletes them all).
 
 `s3dol.object_metadata(s)[key]` is the object’s user metadata (`x-amz-meta-*`) as a `MutableMapping[str, str]`. Reading is a `HeadObject`. **Writing copies the object onto itself** (S3’s only way to change metadata): a copy’s cost, objects of at most 5 GiB, a new `LastModified` (and, on a versioned bucket, a new version: storage grows with each edit), ACLs reset to the bucket default; the storage class, encryption (not SSE-C), object lock and the standard headers are carried over, and the copy is conditional on what was read, so a concurrent change is an `S3Error`, not a lost update. Keys are lower-cased by S3, values ASCII.
+
+`s3dol.bucket_config(s)` is the bucket’s configuration as one `MutableMapping`: `cfg["lifecycle"]`, `["cors"]`, `["policy"]` (a dict here, JSON on the wire), `["encryption"]`, `["tagging"]`, `["versioning"]`, … fifteen sub-resources, from a table (`s3dol.subresources.S3_BUCKET_CONFIG`), values in boto’s own shapes. `cfg[name] = value` is the `Put`, `del` the `Delete` (`NotSupported` for ones S3 cannot remove, like versioning; on AWS, `del` of encryption or public-access-block means “back to the default”), a name that is not set is a `KeyError` and absent from `in` and iteration. These writes change the bucket, not an object: a bad policy can lock you out and a public one exposes data; nothing second-guesses them. Iterating makes one request per table row. The mapping layer (`SubresourceMapping`) takes any boto3 service’s Get/Put/Delete triples.
 
 **Test without a cloud** — no network, no docker, no moto:
 
@@ -480,8 +482,9 @@ any wrapper depth”; only the sibling stores may claim that.
 
 ### Functions
 
-| [`delete_bucket`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.delete_bucket)(endpoint, name, \*[, force])     | Delete bucket `name`.                                                                                                                                                                                                   |
+| [`bucket_config`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.bucket_config)(store)                           | The store's bucket configuration as one mapping: `bucket_config(s)["lifecycle"]`, `["cors"]`, `["policy"]`, `["encryption"]`, .                                                                                         |
 |-------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`delete_bucket`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.delete_bucket)(endpoint, name, \*[, force])     | Delete bucket `name`.                                                                                                                                                                                                   |
 | [`delete_many`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.delete_many)(store, keys)                       | Bulk delete (ADR-0010 §2; a free function per ADR-0011 D4 — keyed + destructive + delegated is the census's data-destroying shape).                                                                                     |
 | [`handles`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.handles)(store)                                 | The sibling store of `ObjectHandle`s: `handles(s)[k]`.                                                                                                                                                                  |
 | [`in_flight_uploads`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.in_flight_uploads)(store)                       | The sibling mapping of in-flight multipart uploads: `in_flight_uploads(s)[(key, upload_id)]`, and `del` aborts one.                                                                                                     |
@@ -497,19 +500,27 @@ any wrapper depth”; only the sibling stores may claim that.
 
 ### Classes
 
-| [`BucketHandles`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketHandles)(bucket, \*[, connection, ...])      | `k -> ObjectHandle` (key bound at construction; zero round-trips).              |
-|----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
-| [`BucketInFlightUploads`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketInFlightUploads)(bucket, \*[, ...])          | In-flight multipart uploads as a mapping: `(key, upload_id) -> InFlightUpload`. |
-| [`BucketInfo`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketInfo)(bucket, \*[, connection, prefix, ...]) | `k -> ObjectInfo` (one `HeadObject`).                                           |
-| [`BucketListedInfo`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketListedInfo)(bucket, \*[, connection, ...])   | `k -> ObjectInfo` from the listing rows, not one `HeadObject` per key.          |
-| [`BucketObjectMetadata`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketObjectMetadata)(bucket, \*[, ...])           | `key -> ObjectMetadata`: the object's user metadata as a mutable mapping.       |
-| [`BucketObjectTags`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketObjectTags)(bucket, \*[, connection, ...])   | `key -> ObjectTags`: the object's tags as a mutable mapping.                    |
-| [`BucketObjectVersions`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketObjectVersions)(\*args[, permanent_delete])  | Object versions and delete markers: `(key, version_id) -> ObjectVersion`.       |
-| [`BucketUrls`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketUrls)(\*args[, expires_in, client_method])   | `k -> presigned URL` (zero object requests; `None` when anonymous).             |
-| [`InFlightUpload`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.InFlightUpload)(key, upload_id[, initiated, ...])  | One multipart upload that was started and not completed or aborted.             |
-| [`ObjectMetadata`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.ObjectMetadata)(owner, key)                        | One object's user metadata (`x-amz-meta-*`) as a `MutableMapping[str, str]`.    |
-| [`ObjectTags`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.ObjectTags)(owner, key)                            | One object's tags as a `MutableMapping[str, str]`, live against S3.             |
-| [`ObjectVersion`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.ObjectVersion)(key, version_id[, is_latest, ...])  | One version of an object, or a delete marker (`is_delete_marker`).              |
+| [`BucketConfig`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketConfig)(\*args[, specs, put_extra, ...])     | `name -> configuration` for the bucket's sub-resources; see [`s3dol.subresources`](_autosummary/s3dol.subresources.html.md#module-s3dol.subresources).   |
+|----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`BucketHandles`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketHandles)(bucket, \*[, connection, ...])      | `k -> ObjectHandle` (key bound at construction; zero round-trips).                                                                                           |
+| [`BucketInFlightUploads`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketInFlightUploads)(bucket, \*[, ...])          | In-flight multipart uploads as a mapping: `(key, upload_id) -> InFlightUpload`.                                                                              |
+| [`BucketInfo`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketInfo)(bucket, \*[, connection, prefix, ...]) | `k -> ObjectInfo` (one `HeadObject`).                                                                                                                        |
+| [`BucketListedInfo`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketListedInfo)(bucket, \*[, connection, ...])   | `k -> ObjectInfo` from the listing rows, not one `HeadObject` per key.                                                                                       |
+| [`BucketObjectMetadata`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketObjectMetadata)(bucket, \*[, ...])           | `key -> ObjectMetadata`: the object's user metadata as a mutable mapping.                                                                                    |
+| [`BucketObjectTags`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketObjectTags)(bucket, \*[, connection, ...])   | `key -> ObjectTags`: the object's tags as a mutable mapping.                                                                                                 |
+| [`BucketObjectVersions`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketObjectVersions)(\*args[, permanent_delete])  | Object versions and delete markers: `(key, version_id) -> ObjectVersion`.                                                                                    |
+| [`BucketUrls`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketUrls)(\*args[, expires_in, client_method])   | `k -> presigned URL` (zero object requests; `None` when anonymous).                                                                                          |
+| [`InFlightUpload`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.InFlightUpload)(key, upload_id[, initiated, ...])  | One multipart upload that was started and not completed or aborted.                                                                                          |
+| [`ObjectMetadata`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.ObjectMetadata)(owner, key)                        | One object's user metadata (`x-amz-meta-*`) as a `MutableMapping[str, str]`.                                                                                 |
+| [`ObjectTags`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.ObjectTags)(owner, key)                            | One object's tags as a `MutableMapping[str, str]`, live against S3.                                                                                          |
+| [`ObjectVersion`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.ObjectVersion)(key, version_id[, is_latest, ...])  | One version of an object, or a delete marker (`is_delete_marker`).                                                                                           |
+
+### *class* s3dol.capabilities.BucketConfig(\*args, specs=(Subresource(name='lifecycle', get='get_bucket_lifecycle_configuration', put='put_bucket_lifecycle_configuration', put_param='LifecycleConfiguration', delete='delete_bucket_lifecycle', wrap=None, absent=frozenset({'NoSuchLifecycleConfiguration'}), put_extra=('TransitionDefaultMinimumObjectSize', ), put_drop=(), to_wire=None, from_wire=None), Subresource(name='cors', get='get_bucket_cors', put='put_bucket_cors', put_param='CORSConfiguration', delete='delete_bucket_cors', wrap=None, absent=frozenset({'NoSuchCORSConfiguration'}), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='policy', get='get_bucket_policy', put='put_bucket_policy', put_param='Policy', delete='delete_bucket_policy', wrap='Policy', absent=frozenset({'NoSuchBucketPolicy'}), put_extra=(), put_drop=(), to_wire=<function \_policy_to_wire>, from_wire=<function \_policy_from_wire>), Subresource(name='encryption', get='get_bucket_encryption', put='put_bucket_encryption', put_param='ServerSideEncryptionConfiguration', delete='delete_bucket_encryption', wrap='ServerSideEncryptionConfiguration', absent=frozenset({'ServerSideEncryptionConfigurationNotFoundError'}), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='tagging', get='get_bucket_tagging', put='put_bucket_tagging', put_param='Tagging', delete='delete_bucket_tagging', wrap=None, absent=frozenset({'NoSuchTagSet'}), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='website', get='get_bucket_website', put='put_bucket_website', put_param='WebsiteConfiguration', delete='delete_bucket_website', wrap=None, absent=frozenset({'NoSuchWebsiteConfiguration'}), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='public_access_block', get='get_public_access_block', put='put_public_access_block', put_param='PublicAccessBlockConfiguration', delete='delete_public_access_block', wrap='PublicAccessBlockConfiguration', absent=frozenset({'NoSuchPublicAccessBlockConfiguration'}), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='ownership_controls', get='get_bucket_ownership_controls', put='put_bucket_ownership_controls', put_param='OwnershipControls', delete='delete_bucket_ownership_controls', wrap='OwnershipControls', absent=frozenset({'OwnershipControlsNotFoundError'}), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='replication', get='get_bucket_replication', put='put_bucket_replication', put_param='ReplicationConfiguration', delete='delete_bucket_replication', wrap='ReplicationConfiguration', absent=frozenset({'ReplicationConfigurationNotFoundError'}), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='object_lock', get='get_object_lock_configuration', put='put_object_lock_configuration', put_param='ObjectLockConfiguration', delete=None, wrap='ObjectLockConfiguration', absent=frozenset({'ObjectLockConfigurationNotFoundError'}), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='versioning', get='get_bucket_versioning', put='put_bucket_versioning', put_param='VersioningConfiguration', delete=None, wrap=None, absent=frozenset(), put_extra=(), put_drop=('MFADelete', ), to_wire=None, from_wire=None), Subresource(name='logging', get='get_bucket_logging', put='put_bucket_logging', put_param='BucketLoggingStatus', delete=None, wrap=None, absent=frozenset(), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='accelerate', get='get_bucket_accelerate_configuration', put='put_bucket_accelerate_configuration', put_param='AccelerateConfiguration', delete=None, wrap=None, absent=frozenset(), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='request_payment', get='get_bucket_request_payment', put='put_bucket_request_payment', put_param='RequestPaymentConfiguration', delete=None, wrap=None, absent=frozenset(), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='notification', get='get_bucket_notification_configuration', put='put_bucket_notification_configuration', put_param='NotificationConfiguration', delete=None, wrap=None, absent=frozenset(), put_extra=(), put_drop=(), to_wire=None, from_wire=None)), \*\*kwargs)
+
+Bases: `_BucketBase`, [`SubresourceMapping`](_autosummary/s3dol.subresources.html.md#s3dol.subresources.SubresourceMapping)
+
+`name -> configuration` for the bucket’s sub-resources; see
+[`s3dol.subresources`](_autosummary/s3dol.subresources.html.md#module-s3dol.subresources). Zero requests until read.
 
 ### *class* s3dol.capabilities.BucketHandles(bucket, , connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
 
@@ -695,6 +706,17 @@ In either case, this is followed by: for k, v in F.items(): D[k] = v
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One version of an object, or a delete marker (`is_delete_marker`).
+
+### s3dol.capabilities.bucket_config(store)
+
+The store’s bucket configuration as one mapping: `bucket_config(s)["lifecycle"]`,
+`["cors"]`, `["policy"]`, `["encryption"]`, … (see
+[`s3dol.subresources`](_autosummary/s3dol.subresources.html.md#module-s3dol.subresources)). Writes change the *bucket*, not an object: they
+need the matching `s3:Put...` permission and can lock you out (a bad policy)
+or expose data (a public policy); nothing here second-guesses them.
+
+* **Return type:**
+  [`BucketConfig`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketConfig)
 
 ### s3dol.capabilities.delete_bucket(endpoint, name, , force=False)
 
@@ -1236,7 +1258,7 @@ Bases: [`S3Error`](_autosummary/s3dol.errors.html.md#s3dol.errors.S3Error)
 
 Credentials are missing, expired, or invalid.
 
-### s3dol.errors.DEFAULT_RULES *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[Optional](https://docs.python.org/3/library/typing.html#typing.Optional)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)], [Optional](https://docs.python.org/3/library/typing.html#typing.Optional)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)], [Optional](https://docs.python.org/3/library/typing.html#typing.Optional)[[int](https://docs.python.org/3/builtins/functions.html#int)]], [str](https://docs.python.org/3/builtins/stdtypes.html#str)], ...]* *= (((None, 'NoSuchKey', None), 'object_absent'), ((None, 'NoSuchBucket', None), 'bucket_absent'), ((None, 'NoSuchUpload', None), 'object_absent'), (('HeadObject', '404', 404), 'ambiguous_head'), (('HeadBucket', '404', 404), 'bucket_absent'), (('HeadObject', '404', None), 'ambiguous_head'), (('HeadBucket', '404', None), 'bucket_absent'), (('HeadObject', None, 405), 'delete_marker'), (('PutObject', 'PreconditionFailed', None), 'key_exists'), (('PutObject', None, 412), 'key_exists'), ((None, None, 301), 'wrong_region'), ((None, 'PermanentRedirect', None), 'wrong_region'), ((None, 'AuthorizationHeaderMalformed', None), 'wrong_region'), ((None, 'InvalidObjectState', None), 'archived'), ((None, 'RequestTimeTooSkewed', None), 'credentials'), ((None, 'RequestExpired', None), 'credentials'), ((None, 'AuthorizationQueryParametersError', None), 'credentials'), ((None, 'ExpiredToken', None), 'credentials'), ((None, 'InvalidAccessKeyId', None), 'credentials'), ((None, 'SignatureDoesNotMatch', None), 'credentials'), ((None, 'TokenRefreshRequired', None), 'credentials'), ((None, 'AccessDenied', None), 'access_denied'), ((None, 'AllAccessDisabled', None), 'access_denied'), ((None, '403', 403), 'access_denied'), ((None, None, 403), 'access_denied'), ((None, 'KeyTooLongError', None), 'invalid_key'), ((None, 'SlowDown', None), 'transient'), ((None, 'RequestTimeout', None), 'transient'), ((None, 'ServiceUnavailable', None), 'transient'), ((None, 'InternalError', None), 'transient'), ((None, None, 503), 'transient'))*
+### s3dol.errors.DEFAULT_RULES *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[Optional](https://docs.python.org/3/library/typing.html#typing.Optional)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)], [Optional](https://docs.python.org/3/library/typing.html#typing.Optional)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)], [Optional](https://docs.python.org/3/library/typing.html#typing.Optional)[[int](https://docs.python.org/3/builtins/functions.html#int)]], [str](https://docs.python.org/3/builtins/stdtypes.html#str)], ...]* *= (((None, 'NoSuchKey', None), 'object_absent'), ((None, 'NoSuchBucket', None), 'bucket_absent'), ((None, 'NoSuchUpload', None), 'object_absent'), (('HeadObject', '404', 404), 'ambiguous_head'), (('HeadBucket', '404', 404), 'bucket_absent'), (('HeadObject', '404', None), 'ambiguous_head'), (('HeadBucket', '404', None), 'bucket_absent'), (('HeadObject', None, 405), 'delete_marker'), (('PutObject', 'PreconditionFailed', None), 'key_exists'), (('PutObject', None, 412), 'key_exists'), ((None, None, 301), 'wrong_region'), ((None, 'PermanentRedirect', None), 'wrong_region'), ((None, 'AuthorizationHeaderMalformed', None), 'wrong_region'), ((None, 'InvalidObjectState', None), 'archived'), ((None, 'RequestTimeTooSkewed', None), 'credentials'), ((None, 'RequestExpired', None), 'credentials'), ((None, 'AuthorizationQueryParametersError', None), 'credentials'), ((None, 'ExpiredToken', None), 'credentials'), ((None, 'InvalidAccessKeyId', None), 'credentials'), ((None, 'SignatureDoesNotMatch', None), 'credentials'), ((None, 'TokenRefreshRequired', None), 'credentials'), ((None, 'AccessDenied', None), 'access_denied'), ((None, 'AllAccessDisabled', None), 'access_denied'), ((None, '403', 403), 'access_denied'), ((None, None, 403), 'access_denied'), ((None, 'NotImplemented', None), 'not_supported'), ((None, None, 501), 'not_supported'), ((None, 'KeyTooLongError', None), 'invalid_key'), ((None, 'SlowDown', None), 'transient'), ((None, 'RequestTimeout', None), 'transient'), ((None, 'ServiceUnavailable', None), 'transient'), ((None, 'InternalError', None), 'transient'), ((None, None, 503), 'transient'))*
 
 The default classification table (ADR-0004 §2, measured against botocore).
 
@@ -1520,6 +1542,7 @@ s3dol.urls(s)['k']       # presigned URL
 s3dol.info(s)['k']       # ObjectInfo (one HeadObject)
 s3dol.listed_info(s)['k']  # ObjectInfo from one LIST (a snapshot)
 s3dol.in_flight_uploads(s)   # (key, upload_id) -> InFlightUpload; `del` aborts
+s3dol.bucket_config(s)['lifecycle']  # bucket configuration as one mapping
 s3dol.object_metadata(s)['k']  # user metadata (x-amz-meta-*); writing self-copies
 s3dol.object_tags(s)['k']    # that object's tags, a MutableMapping[str, str]
 s3dol.object_versions(s)     # (key, version_id) -> ObjectVersion; `del` removes one
@@ -1543,6 +1566,7 @@ Everything here loads lazily (PEP 562): `import s3dol` does not import boto3.
 
 | [`S3Store`](_autosummary/s3dol.html.md#s3dol.S3Store)(bucket_name, \*[, make_bucket, path, ...])   | DEPRECATED — the v0 entry point, kept working until v2.                                                                                                                                                                       |
 |-------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`bucket_config`](_autosummary/s3dol.html.md#s3dol.bucket_config)(store)                                 | The store's bucket configuration as one mapping: `bucket_config(s)["lifecycle"]`, `["cors"]`, `["policy"]`, `["encryption"]`, .                                                                                               |
 | [`delete_bucket`](_autosummary/s3dol.html.md#s3dol.delete_bucket)(endpoint, name, \*[, force])           | Delete bucket `name`.                                                                                                                                                                                                         |
 | [`delete_many`](_autosummary/s3dol.html.md#s3dol.delete_many)(store, keys)                             | Bulk delete (ADR-0010 §2; a free function per ADR-0011 D4 — keyed + destructive + delegated is the census's data-destroying shape).                                                                                           |
 | [`diagnose`](_autosummary/s3dol.html.md#s3dol.diagnose)([connection, environ, aws_config, file])    | Print (and return) the resolution report.                                                                                                                                                                                     |
@@ -1597,6 +1621,8 @@ Everything here loads lazily (PEP 562): `import s3dol` does not import boto3.
 | [`S3Texts`](_autosummary/s3dol.html.md#s3dol.S3Texts)                                            |                                                                                                                                                                                                                                               |
 | [`StaticCredentials`](_autosummary/s3dol.html.md#s3dol.StaticCredentials)(access_key, secret_key[, ...])   | An explicit key pair (optionally a session token).                                                                                                                                                                                            |
 | [`Streamable`](_autosummary/s3dol.html.md#s3dol.Streamable)(open_stream)                            | The value is whatever a zero-arg factory's stream yields — for sources that must be (re)opened at write time, e.g. an HTTP download.                                                                                                          |
+| [`Subresource`](_autosummary/s3dol.html.md#s3dol.Subresource)(name, get, put, put_param[, ...])      | One row of the table: how a named sub-resource is read, written, removed.                                                                                                                                                                     |
+| [`SubresourceMapping`](_autosummary/s3dol.html.md#s3dol.SubresourceMapping)(specs, call, \*, is_absent)     | A `MutableMapping[str, Any]` over a table of sub-resources.                                                                                                                                                                                   |
 | [`S3Dol`](_autosummary/s3dol.html.md#s3dol.S3Dol)                                              |                                                                                                                                                                                                                                               |
 
 ### Exceptions
@@ -2353,11 +2379,56 @@ that must be (re)opened at write time, e.g. an HTTP download. The factory
 is called once per write, so unlike [`Chunks`](_autosummary/s3dol.html.md#s3dol.Chunks) this ref IS safely
 re-writable (each write gets a fresh stream).
 
+### *class* s3dol.Subresource(name, get, put, put_param, delete=None, wrap=None, absent=frozenset(), put_extra=(), put_drop=(), to_wire=None, from_wire=None)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One row of the table: how a named sub-resource is read, written, removed.
+
+`get`/`put`/`delete` are boto3 client method names (`delete` is
+`None` when the sub-resource cannot be removed, only set to a new value).
+`wrap` is the key of the `Get` response that holds the value (`None`:
+the whole response). `put_param` is the `Put`’s keyword for it. `absent`
+holds the error codes that mean “not set” (a `KeyError`); a sub-resource
+with none is always set, and appears in iteration only when non-empty.
+
+### *class* s3dol.SubresourceMapping(specs, call, , is_absent, guard_write=None, wrap_errors=None)
+
+Bases: [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)
+
+A `MutableMapping[str, Any]` over a table of sub-resources.
+
+`call(method, **kwargs)` performs one client call and returns the response
+dict; `is_absent(error, spec)` says whether an exception means “this
+sub-resource is not set”; `guard_write(operation)` (optional) is called before
+any write; `wrap_errors(operation)` (optional) is a context manager around each
+call, where a host maps its own error taxonomy.
+
+#### clear()
+
+Delete every removable sub-resource that is set, once each. (The
+`MutableMapping` default loops until empty, which never ends for a
+row that resets to a default, like encryption on AWS.)
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 ### *exception* s3dol.UploadBudgetExceeded
 
 Bases: [`S3Error`](_autosummary/s3dol.errors.html.md#s3dol.errors.S3Error)
 
 The tenant’s byte budget cannot cover this upload; no form was signed.
+
+### s3dol.bucket_config(store)
+
+The store’s bucket configuration as one mapping: `bucket_config(s)["lifecycle"]`,
+`["cors"]`, `["policy"]`, `["encryption"]`, … (see
+[`s3dol.subresources`](_autosummary/s3dol.subresources.html.md#module-s3dol.subresources)). Writes change the *bucket*, not an object: they
+need the matching `s3:Put...` permission and can lock you out (a bad policy)
+or expose data (a public policy); nothing here second-guesses them.
+
+* **Return type:**
+  [`BucketConfig`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketConfig)
 
 ### s3dol.delete_bucket(endpoint, name, , force=False)
 
@@ -2600,6 +2671,7 @@ The sibling store of presigned URLs: `urls(s)[k]`.
 | [`reads`](_autosummary/s3dol.reads.html.md#module-s3dol.reads)               | Read strategies (ADR-0005 §6): what `s[k]` returns.                                                                                                                                                       |
 | [`recipes`](_autosummary/s3dol.recipes.html.md#module-s3dol.recipes)           | Layer C — the one-liner factory and codec facades.                                                                                                                                                        |
 | [`store`](_autosummary/s3dol.store.html.md#module-s3dol.store)               | COMPAT SHIM — the v0 `S3Store`, forwarded onto the v1 machinery.                                                                                                                                          |
+| [`subresources`](_autosummary/s3dol.subresources.html.md#module-s3dol.subresources) | Bucket sub-resources as one mapping, driven by a table (`Subresource` specs).                                                                                                                             |
 | [`testing`](_autosummary/s3dol.testing.html.md#module-s3dol.testing)           | `s3dol.testing` — a shipped in-memory fake and the exported conformance suite (ADR-0008). Downstream users can test services that take a store as a dependency with **no network, no docker, no moto**::. |
 | [`uploads`](_autosummary/s3dol.uploads.html.md#module-s3dol.uploads)           | Direct-to-S3 browser uploads: a presigned POST scoped to a key prefix.                                                                                                                                    |
 | [`values`](_autosummary/s3dol.values.html.md#module-s3dol.values)             | Value refs and the write domain (ADR-0005).                                                                                                                                                               |
@@ -3042,6 +3114,107 @@ bytes through an un-codec’d store.
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
 
+# _autosummary/s3dol.subresources.html.md
+
+# s3dol.subresources
+
+Bucket sub-resources as one mapping, driven by a table (`Subresource` specs).
+
+S3 exposes a bucket’s configuration as a family of Get/Put/Delete call triples
+(lifecycle, cors, policy, encryption, tagging, versioning, …). They all have the
+same shape, so one [`SubresourceMapping`](_autosummary/s3dol.subresources.html.md#s3dol.subresources.SubresourceMapping) serves them all from a table of
+[`Subresource`](_autosummary/s3dol.subresources.html.md#s3dol.subresources.Subresource) rows instead of one method each:
+
+```default
+cfg = s3dol.bucket_config(store)
+cfg["lifecycle"] = {"Rules": [...]}     # PutBucketLifecycleConfiguration
+cfg["lifecycle"]                        # GetBucketLifecycleConfiguration
+del cfg["lifecycle"]                    # DeleteBucketLifecycle
+"cors" in cfg                           # False when none is set
+cfg["policy"] = {...}                   # a dict (or a JSON string)
+```
+
+The mapping layer here knows nothing about S3: it takes a table and a `call`
+(`call(method_name, **kwargs) -> response dict`) and an `is_absent` predicate,
+so the same code serves any boto3 service whose sub-resources follow the triple
+(DynamoDB tables, SQS queues, Secrets Manager secrets). [`S3_BUCKET_CONFIG`](_autosummary/s3dol.subresources.html.md#s3dol.subresources.S3_BUCKET_CONFIG) is
+the S3 table; `s3dol.bucket_config` binds it to a store’s client and bucket.
+
+Values are the botocore shapes (what the `Get` returns, what the `Put` takes),
+with the response metadata removed, so nothing is translated that boto’s own
+documentation does not describe. `policy` is the one exception: it is a JSON
+string on the wire and a `dict` here (a `str` is accepted on write).
+
+A refused read (`AccessDenied`) on any row aborts iteration. On AWS, encryption,
+public-access-block and ownership controls always have a default, so `del` on them
+means “back to the default”. Iterating tries every row of the table (one request each) and yields the ones that
+are set; `len` does the same. Prefer `"name" in cfg` and `cfg["name"]`.
+
+### Module Attributes
+
+| [`S3_BUCKET_CONFIG`](_autosummary/s3dol.subresources.html.md#s3dol.subresources.S3_BUCKET_CONFIG)   | The S3 bucket sub-resources reachable through the same `boto3.client('s3')` a MinIO or R2 user holds (the "endpoint test"); a provider that lacks one answers `NotImplemented`, which iteration skips.   |
+|---------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+
+### Classes
+
+| [`Subresource`](_autosummary/s3dol.subresources.html.md#s3dol.subresources.Subresource)(name, get, put, put_param[, ...])   | One row of the table: how a named sub-resource is read, written, removed.   |
+|--------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------|
+| [`SubresourceMapping`](_autosummary/s3dol.subresources.html.md#s3dol.subresources.SubresourceMapping)(specs, call, \*, is_absent)  | A `MutableMapping[str, Any]` over a table of sub-resources.                 |
+
+### Exceptions
+
+| [`NotSet`](_autosummary/s3dol.subresources.html.md#s3dol.subresources.NotSet)   | The sub-resource is not configured.   |
+|-----------------------------------------------------------|---------------------------------------|
+
+### *exception* s3dol.subresources.NotSet
+
+Bases: [`KeyError`](https://docs.python.org/3/builtins/exceptions.html#KeyError)
+
+The sub-resource is not configured. A `KeyError` for `cfg[name]`; kept
+distinct so `in` and iteration never swallow other `KeyError` subclasses
+(a missing bucket must not read as “not set”).
+
+### s3dol.subresources.S3_BUCKET_CONFIG *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)* *= (Subresource(name='lifecycle', get='get_bucket_lifecycle_configuration', put='put_bucket_lifecycle_configuration', put_param='LifecycleConfiguration', delete='delete_bucket_lifecycle', wrap=None, absent=frozenset({'NoSuchLifecycleConfiguration'}), put_extra=('TransitionDefaultMinimumObjectSize',), put_drop=(), to_wire=None, from_wire=None), Subresource(name='cors', get='get_bucket_cors', put='put_bucket_cors', put_param='CORSConfiguration', delete='delete_bucket_cors', wrap=None, absent=frozenset({'NoSuchCORSConfiguration'}), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='policy', get='get_bucket_policy', put='put_bucket_policy', put_param='Policy', delete='delete_bucket_policy', wrap='Policy', absent=frozenset({'NoSuchBucketPolicy'}), put_extra=(), put_drop=(), to_wire=<function \_policy_to_wire>, from_wire=<function \_policy_from_wire>), Subresource(name='encryption', get='get_bucket_encryption', put='put_bucket_encryption', put_param='ServerSideEncryptionConfiguration', delete='delete_bucket_encryption', wrap='ServerSideEncryptionConfiguration', absent=frozenset({'ServerSideEncryptionConfigurationNotFoundError'}), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='tagging', get='get_bucket_tagging', put='put_bucket_tagging', put_param='Tagging', delete='delete_bucket_tagging', wrap=None, absent=frozenset({'NoSuchTagSet'}), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='website', get='get_bucket_website', put='put_bucket_website', put_param='WebsiteConfiguration', delete='delete_bucket_website', wrap=None, absent=frozenset({'NoSuchWebsiteConfiguration'}), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='public_access_block', get='get_public_access_block', put='put_public_access_block', put_param='PublicAccessBlockConfiguration', delete='delete_public_access_block', wrap='PublicAccessBlockConfiguration', absent=frozenset({'NoSuchPublicAccessBlockConfiguration'}), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='ownership_controls', get='get_bucket_ownership_controls', put='put_bucket_ownership_controls', put_param='OwnershipControls', delete='delete_bucket_ownership_controls', wrap='OwnershipControls', absent=frozenset({'OwnershipControlsNotFoundError'}), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='replication', get='get_bucket_replication', put='put_bucket_replication', put_param='ReplicationConfiguration', delete='delete_bucket_replication', wrap='ReplicationConfiguration', absent=frozenset({'ReplicationConfigurationNotFoundError'}), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='object_lock', get='get_object_lock_configuration', put='put_object_lock_configuration', put_param='ObjectLockConfiguration', delete=None, wrap='ObjectLockConfiguration', absent=frozenset({'ObjectLockConfigurationNotFoundError'}), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='versioning', get='get_bucket_versioning', put='put_bucket_versioning', put_param='VersioningConfiguration', delete=None, wrap=None, absent=frozenset(), put_extra=(), put_drop=('MFADelete',), to_wire=None, from_wire=None), Subresource(name='logging', get='get_bucket_logging', put='put_bucket_logging', put_param='BucketLoggingStatus', delete=None, wrap=None, absent=frozenset(), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='accelerate', get='get_bucket_accelerate_configuration', put='put_bucket_accelerate_configuration', put_param='AccelerateConfiguration', delete=None, wrap=None, absent=frozenset(), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='request_payment', get='get_bucket_request_payment', put='put_bucket_request_payment', put_param='RequestPaymentConfiguration', delete=None, wrap=None, absent=frozenset(), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='notification', get='get_bucket_notification_configuration', put='put_bucket_notification_configuration', put_param='NotificationConfiguration', delete=None, wrap=None, absent=frozenset(), put_extra=(), put_drop=(), to_wire=None, from_wire=None))*
+
+The S3 bucket sub-resources reachable through the same `boto3.client('s3')` a
+MinIO or R2 user holds (the “endpoint test”); a provider that lacks one answers
+`NotImplemented`, which iteration skips.
+
+### *class* s3dol.subresources.Subresource(name, get, put, put_param, delete=None, wrap=None, absent=frozenset(), put_extra=(), put_drop=(), to_wire=None, from_wire=None)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One row of the table: how a named sub-resource is read, written, removed.
+
+`get`/`put`/`delete` are boto3 client method names (`delete` is
+`None` when the sub-resource cannot be removed, only set to a new value).
+`wrap` is the key of the `Get` response that holds the value (`None`:
+the whole response). `put_param` is the `Put`’s keyword for it. `absent`
+holds the error codes that mean “not set” (a `KeyError`); a sub-resource
+with none is always set, and appears in iteration only when non-empty.
+
+### *class* s3dol.subresources.SubresourceMapping(specs, call, , is_absent, guard_write=None, wrap_errors=None)
+
+Bases: [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)
+
+A `MutableMapping[str, Any]` over a table of sub-resources.
+
+`call(method, **kwargs)` performs one client call and returns the response
+dict; `is_absent(error, spec)` says whether an exception means “this
+sub-resource is not set”; `guard_write(operation)` (optional) is called before
+any write; `wrap_errors(operation)` (optional) is a context manager around each
+call, where a host maps its own error taxonomy.
+
+#### clear()
+
+Delete every removable sub-resource that is set, once each. (The
+`MutableMapping` default loops until empty, which never ends for a
+row that resets to a default, like encryption on AWS.)
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+
 # _autosummary/s3dol.testing.html.md
 
 # s3dol.testing
@@ -3080,8 +3253,9 @@ an \`\`endpoint_is_fetchable\`\` capability”* (ADR-0008).
 
 ### Classes
 
-| [`FakeBucketHandles`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeBucketHandles)(\*args[, backing])              |                                                              |
+| [`FakeBucketConfig`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeBucketConfig)(\*args[, backing])               |                                                              |
 |----------------------------------------------------------------------------------------------------|--------------------------------------------------------------|
+| [`FakeBucketHandles`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeBucketHandles)(\*args[, backing])              |                                                              |
 | [`FakeBucketInFlightUploads`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeBucketInFlightUploads)(\*args[, backing])      |                                                              |
 | [`FakeBucketInfo`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeBucketInfo)(\*args[, backing])                 |                                                              |
 | [`FakeBucketListedInfo`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeBucketListedInfo)(\*args[, backing])           |                                                              |
@@ -3091,6 +3265,10 @@ an \`\`endpoint_is_fetchable\`\` capability”* (ADR-0008).
 | [`FakeBucketStore`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeBucketStore)(\*args[, backing])                | The real `BucketStore` over a dict backend.                  |
 | [`FakeBucketUrls`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeBucketUrls)(\*args[, backing])                 |                                                              |
 | [`FakeObjectHandle`](_autosummary/s3dol.testing.html.md#s3dol.testing.FakeObjectHandle)(bucket, key, \*, backing[, ...]) | The fake's per-object escape hatch (mirrors `ObjectHandle`). |
+
+### *class* s3dol.testing.FakeBucketConfig(\*args, backing=None, \*\*kwargs)
+
+Bases: `_FakeOps`, [`BucketConfig`](_autosummary/s3dol.capabilities.html.md#s3dol.capabilities.BucketConfig)
 
 ### *class* s3dol.testing.FakeBucketHandles(\*args, backing=None, \*\*kwargs)
 
@@ -3622,16 +3800,18 @@ idiom of ADR-0005 §5: `BucketStore(..., writes=transfer_writes(...))`).
 
 # About this build
 
-This documentation was built on **2026-12-04 21:09 UTC** from commit <a href="https://github.com/i2mint/s3dol/commit/30619e48d88aaa05c02f06728018d75f89082946"><code>30619e4</code></a> on branch <code>master</code>, for **s3dol 1.0.13** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-04 21:16 UTC** from commit <a href="https://github.com/i2mint/s3dol/commit/46827689a035d0213a92cd37c673dd6fd93f0612"><code>4682768</code></a> on branch <code>master</code>, for **s3dol 1.0.14** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (1.0.14) is behind the latest release on PyPI (1.0.15): `pip install s3dol` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                     |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/s3dol/commit/30619e48d88aaa05c02f06728018d75f89082946"><code>30619e48d88aaa05c02f06728018d75f89082946</code></a> |
+| Commit              | <a href="https://github.com/i2mint/s3dol/commit/46827689a035d0213a92cd37c673dd6fd93f0612"><code>46827689a035d0213a92cd37c673dd6fd93f0612</code></a> |
 | Branch              | <code>master</code>                                                                                                                                 |
 | Tags at this commit | none                                                                                                                                                |
 | Working tree        | clean                                                                                                                                               |
@@ -3642,9 +3822,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/s3dol</code>                                                                  |
-| Run          | <a href="https://github.com/i2mint/s3dol/actions/runs/47425495837">47425495837</a>         |
+| Run          | <a href="https://github.com/i2mint/s3dol/actions/runs/47426771676">47426771676</a>         |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>30619e48d88aaa05c02f06728018d75f89082946</code> (in the history of the built commit) |
+| Event commit | <code>46827689a035d0213a92cd37c673dd6fd93f0612</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -3669,13 +3849,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/s3dol/1.0.13/">1.0.13</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/s3dol/1.0.15/">1.0.15</a>, newer than the documented version (1.0.14).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/s3dol && cd s3dol
-git checkout 30619e48d88aaa05c02f06728018d75f89082946
+git checkout 46827689a035d0213a92cd37c673dd6fd93f0612
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

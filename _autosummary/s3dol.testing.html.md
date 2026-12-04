@@ -34,8 +34,9 @@ an \`\`endpoint_is_fetchable\`\` capability”* (ADR-0008).
 
 ### Classes
 
-| [`FakeBucketHandles`](#s3dol.testing.FakeBucketHandles)(\*args[, backing])              |                                                              |
+| [`FakeBucketConfig`](#s3dol.testing.FakeBucketConfig)(\*args[, backing])               |                                                              |
 |----------------------------------------------------------------------------------------------------|--------------------------------------------------------------|
+| [`FakeBucketHandles`](#s3dol.testing.FakeBucketHandles)(\*args[, backing])              |                                                              |
 | [`FakeBucketInFlightUploads`](#s3dol.testing.FakeBucketInFlightUploads)(\*args[, backing])      |                                                              |
 | [`FakeBucketInfo`](#s3dol.testing.FakeBucketInfo)(\*args[, backing])                 |                                                              |
 | [`FakeBucketListedInfo`](#s3dol.testing.FakeBucketListedInfo)(\*args[, backing])           |                                                              |
@@ -45,6 +46,10 @@ an \`\`endpoint_is_fetchable\`\` capability”* (ADR-0008).
 | [`FakeBucketStore`](#s3dol.testing.FakeBucketStore)(\*args[, backing])                | The real `BucketStore` over a dict backend.                  |
 | [`FakeBucketUrls`](#s3dol.testing.FakeBucketUrls)(\*args[, backing])                 |                                                              |
 | [`FakeObjectHandle`](#s3dol.testing.FakeObjectHandle)(bucket, key, \*, backing[, ...]) | The fake's per-object escape hatch (mirrors `ObjectHandle`). |
+
+### *class* s3dol.testing.FakeBucketConfig(\*args, backing=None, \*\*kwargs)
+
+Bases: `_FakeOps`, [`BucketConfig`](s3dol.capabilities.html.md#s3dol.capabilities.BucketConfig)
 
 ### *class* s3dol.testing.FakeBucketHandles(\*args, backing=None, \*\*kwargs)
 

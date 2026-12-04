@@ -48,8 +48,9 @@ any wrapper depth”; only the sibling stores may claim that.
 
 ### Functions
 
-| [`delete_bucket`](#s3dol.capabilities.delete_bucket)(endpoint, name, \*[, force])     | Delete bucket `name`.                                                                                                                                                                                                   |
+| [`bucket_config`](#s3dol.capabilities.bucket_config)(store)                           | The store's bucket configuration as one mapping: `bucket_config(s)["lifecycle"]`, `["cors"]`, `["policy"]`, `["encryption"]`, .                                                                                         |
 |-------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`delete_bucket`](#s3dol.capabilities.delete_bucket)(endpoint, name, \*[, force])     | Delete bucket `name`.                                                                                                                                                                                                   |
 | [`delete_many`](#s3dol.capabilities.delete_many)(store, keys)                       | Bulk delete (ADR-0010 §2; a free function per ADR-0011 D4 — keyed + destructive + delegated is the census's data-destroying shape).                                                                                     |
 | [`handles`](#s3dol.capabilities.handles)(store)                                 | The sibling store of `ObjectHandle`s: `handles(s)[k]`.                                                                                                                                                                  |
 | [`in_flight_uploads`](#s3dol.capabilities.in_flight_uploads)(store)                       | The sibling mapping of in-flight multipart uploads: `in_flight_uploads(s)[(key, upload_id)]`, and `del` aborts one.                                                                                                     |
@@ -65,19 +66,27 @@ any wrapper depth”; only the sibling stores may claim that.
 
 ### Classes
 
-| [`BucketHandles`](#s3dol.capabilities.BucketHandles)(bucket, \*[, connection, ...])      | `k -> ObjectHandle` (key bound at construction; zero round-trips).              |
-|----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
-| [`BucketInFlightUploads`](#s3dol.capabilities.BucketInFlightUploads)(bucket, \*[, ...])          | In-flight multipart uploads as a mapping: `(key, upload_id) -> InFlightUpload`. |
-| [`BucketInfo`](#s3dol.capabilities.BucketInfo)(bucket, \*[, connection, prefix, ...]) | `k -> ObjectInfo` (one `HeadObject`).                                           |
-| [`BucketListedInfo`](#s3dol.capabilities.BucketListedInfo)(bucket, \*[, connection, ...])   | `k -> ObjectInfo` from the listing rows, not one `HeadObject` per key.          |
-| [`BucketObjectMetadata`](#s3dol.capabilities.BucketObjectMetadata)(bucket, \*[, ...])           | `key -> ObjectMetadata`: the object's user metadata as a mutable mapping.       |
-| [`BucketObjectTags`](#s3dol.capabilities.BucketObjectTags)(bucket, \*[, connection, ...])   | `key -> ObjectTags`: the object's tags as a mutable mapping.                    |
-| [`BucketObjectVersions`](#s3dol.capabilities.BucketObjectVersions)(\*args[, permanent_delete])  | Object versions and delete markers: `(key, version_id) -> ObjectVersion`.       |
-| [`BucketUrls`](#s3dol.capabilities.BucketUrls)(\*args[, expires_in, client_method])   | `k -> presigned URL` (zero object requests; `None` when anonymous).             |
-| [`InFlightUpload`](#s3dol.capabilities.InFlightUpload)(key, upload_id[, initiated, ...])  | One multipart upload that was started and not completed or aborted.             |
-| [`ObjectMetadata`](#s3dol.capabilities.ObjectMetadata)(owner, key)                        | One object's user metadata (`x-amz-meta-*`) as a `MutableMapping[str, str]`.    |
-| [`ObjectTags`](#s3dol.capabilities.ObjectTags)(owner, key)                            | One object's tags as a `MutableMapping[str, str]`, live against S3.             |
-| [`ObjectVersion`](#s3dol.capabilities.ObjectVersion)(key, version_id[, is_latest, ...])  | One version of an object, or a delete marker (`is_delete_marker`).              |
+| [`BucketConfig`](#s3dol.capabilities.BucketConfig)(\*args[, specs, put_extra, ...])     | `name -> configuration` for the bucket's sub-resources; see [`s3dol.subresources`](s3dol.subresources.html.md#module-s3dol.subresources).   |
+|----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`BucketHandles`](#s3dol.capabilities.BucketHandles)(bucket, \*[, connection, ...])      | `k -> ObjectHandle` (key bound at construction; zero round-trips).                                                                                           |
+| [`BucketInFlightUploads`](#s3dol.capabilities.BucketInFlightUploads)(bucket, \*[, ...])          | In-flight multipart uploads as a mapping: `(key, upload_id) -> InFlightUpload`.                                                                              |
+| [`BucketInfo`](#s3dol.capabilities.BucketInfo)(bucket, \*[, connection, prefix, ...]) | `k -> ObjectInfo` (one `HeadObject`).                                                                                                                        |
+| [`BucketListedInfo`](#s3dol.capabilities.BucketListedInfo)(bucket, \*[, connection, ...])   | `k -> ObjectInfo` from the listing rows, not one `HeadObject` per key.                                                                                       |
+| [`BucketObjectMetadata`](#s3dol.capabilities.BucketObjectMetadata)(bucket, \*[, ...])           | `key -> ObjectMetadata`: the object's user metadata as a mutable mapping.                                                                                    |
+| [`BucketObjectTags`](#s3dol.capabilities.BucketObjectTags)(bucket, \*[, connection, ...])   | `key -> ObjectTags`: the object's tags as a mutable mapping.                                                                                                 |
+| [`BucketObjectVersions`](#s3dol.capabilities.BucketObjectVersions)(\*args[, permanent_delete])  | Object versions and delete markers: `(key, version_id) -> ObjectVersion`.                                                                                    |
+| [`BucketUrls`](#s3dol.capabilities.BucketUrls)(\*args[, expires_in, client_method])   | `k -> presigned URL` (zero object requests; `None` when anonymous).                                                                                          |
+| [`InFlightUpload`](#s3dol.capabilities.InFlightUpload)(key, upload_id[, initiated, ...])  | One multipart upload that was started and not completed or aborted.                                                                                          |
+| [`ObjectMetadata`](#s3dol.capabilities.ObjectMetadata)(owner, key)                        | One object's user metadata (`x-amz-meta-*`) as a `MutableMapping[str, str]`.                                                                                 |
+| [`ObjectTags`](#s3dol.capabilities.ObjectTags)(owner, key)                            | One object's tags as a `MutableMapping[str, str]`, live against S3.                                                                                          |
+| [`ObjectVersion`](#s3dol.capabilities.ObjectVersion)(key, version_id[, is_latest, ...])  | One version of an object, or a delete marker (`is_delete_marker`).                                                                                           |
+
+### *class* s3dol.capabilities.BucketConfig(\*args, specs=(Subresource(name='lifecycle', get='get_bucket_lifecycle_configuration', put='put_bucket_lifecycle_configuration', put_param='LifecycleConfiguration', delete='delete_bucket_lifecycle', wrap=None, absent=frozenset({'NoSuchLifecycleConfiguration'}), put_extra=('TransitionDefaultMinimumObjectSize', ), put_drop=(), to_wire=None, from_wire=None), Subresource(name='cors', get='get_bucket_cors', put='put_bucket_cors', put_param='CORSConfiguration', delete='delete_bucket_cors', wrap=None, absent=frozenset({'NoSuchCORSConfiguration'}), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='policy', get='get_bucket_policy', put='put_bucket_policy', put_param='Policy', delete='delete_bucket_policy', wrap='Policy', absent=frozenset({'NoSuchBucketPolicy'}), put_extra=(), put_drop=(), to_wire=<function \_policy_to_wire>, from_wire=<function \_policy_from_wire>), Subresource(name='encryption', get='get_bucket_encryption', put='put_bucket_encryption', put_param='ServerSideEncryptionConfiguration', delete='delete_bucket_encryption', wrap='ServerSideEncryptionConfiguration', absent=frozenset({'ServerSideEncryptionConfigurationNotFoundError'}), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='tagging', get='get_bucket_tagging', put='put_bucket_tagging', put_param='Tagging', delete='delete_bucket_tagging', wrap=None, absent=frozenset({'NoSuchTagSet'}), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='website', get='get_bucket_website', put='put_bucket_website', put_param='WebsiteConfiguration', delete='delete_bucket_website', wrap=None, absent=frozenset({'NoSuchWebsiteConfiguration'}), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='public_access_block', get='get_public_access_block', put='put_public_access_block', put_param='PublicAccessBlockConfiguration', delete='delete_public_access_block', wrap='PublicAccessBlockConfiguration', absent=frozenset({'NoSuchPublicAccessBlockConfiguration'}), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='ownership_controls', get='get_bucket_ownership_controls', put='put_bucket_ownership_controls', put_param='OwnershipControls', delete='delete_bucket_ownership_controls', wrap='OwnershipControls', absent=frozenset({'OwnershipControlsNotFoundError'}), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='replication', get='get_bucket_replication', put='put_bucket_replication', put_param='ReplicationConfiguration', delete='delete_bucket_replication', wrap='ReplicationConfiguration', absent=frozenset({'ReplicationConfigurationNotFoundError'}), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='object_lock', get='get_object_lock_configuration', put='put_object_lock_configuration', put_param='ObjectLockConfiguration', delete=None, wrap='ObjectLockConfiguration', absent=frozenset({'ObjectLockConfigurationNotFoundError'}), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='versioning', get='get_bucket_versioning', put='put_bucket_versioning', put_param='VersioningConfiguration', delete=None, wrap=None, absent=frozenset(), put_extra=(), put_drop=('MFADelete', ), to_wire=None, from_wire=None), Subresource(name='logging', get='get_bucket_logging', put='put_bucket_logging', put_param='BucketLoggingStatus', delete=None, wrap=None, absent=frozenset(), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='accelerate', get='get_bucket_accelerate_configuration', put='put_bucket_accelerate_configuration', put_param='AccelerateConfiguration', delete=None, wrap=None, absent=frozenset(), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='request_payment', get='get_bucket_request_payment', put='put_bucket_request_payment', put_param='RequestPaymentConfiguration', delete=None, wrap=None, absent=frozenset(), put_extra=(), put_drop=(), to_wire=None, from_wire=None), Subresource(name='notification', get='get_bucket_notification_configuration', put='put_bucket_notification_configuration', put_param='NotificationConfiguration', delete=None, wrap=None, absent=frozenset(), put_extra=(), put_drop=(), to_wire=None, from_wire=None)), \*\*kwargs)
+
+Bases: `_BucketBase`, [`SubresourceMapping`](s3dol.subresources.html.md#s3dol.subresources.SubresourceMapping)
+
+`name -> configuration` for the bucket’s sub-resources; see
+[`s3dol.subresources`](s3dol.subresources.html.md#module-s3dol.subresources). Zero requests until read.
 
 ### *class* s3dol.capabilities.BucketHandles(bucket, , connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
 
@@ -263,6 +272,17 @@ In either case, this is followed by: for k, v in F.items(): D[k] = v
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One version of an object, or a delete marker (`is_delete_marker`).
+
+### s3dol.capabilities.bucket_config(store)
+
+The store’s bucket configuration as one mapping: `bucket_config(s)["lifecycle"]`,
+`["cors"]`, `["policy"]`, `["encryption"]`, … (see
+[`s3dol.subresources`](s3dol.subresources.html.md#module-s3dol.subresources)). Writes change the *bucket*, not an object: they
+need the matching `s3:Put...` permission and can lock you out (a bad policy)
+or expose data (a public policy); nothing here second-guesses them.
+
+* **Return type:**
+  [`BucketConfig`](#s3dol.capabilities.BucketConfig)
 
 ### s3dol.capabilities.delete_bucket(endpoint, name, , force=False)
 

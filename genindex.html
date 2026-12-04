@@ -209,6 +209,7 @@
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/s3dol.reads.html">s3dol.reads</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/s3dol.recipes.html">s3dol.recipes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/s3dol.store.html">s3dol.store</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/s3dol.subresources.html">s3dol.subresources</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/s3dol.testing.html">s3dol.testing</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/s3dol.uploads.html">s3dol.uploads</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/s3dol.values.html">s3dol.values</a></li>
@@ -296,12 +297,20 @@
           <li><a href="_autosummary/s3dol.presets.html#s3dol.presets.Preset.bound_endpoint">(s3dol.presets.Preset method)</a>
 </li>
         </ul></li>
+        <li><a href="_autosummary/s3dol.html#s3dol.bucket_config">bucket_config() (in module s3dol)</a>
+
+        <ul>
+          <li><a href="_autosummary/s3dol.capabilities.html#s3dol.capabilities.bucket_config">(in module s3dol.capabilities)</a>
+</li>
+        </ul></li>
         <li><a href="_autosummary/s3dol.html#s3dol.BucketCollection">BucketCollection (class in s3dol)</a>
 
         <ul>
           <li><a href="_autosummary/s3dol.base.html#s3dol.base.BucketCollection">(class in s3dol.base)</a>
 </li>
         </ul></li>
+        <li><a href="_autosummary/s3dol.capabilities.html#s3dol.capabilities.BucketConfig">BucketConfig (class in s3dol.capabilities)</a>
+</li>
         <li><a href="_autosummary/s3dol.html#s3dol.BucketHandles">BucketHandles (class in s3dol)</a>
 
         <ul>
@@ -316,14 +325,14 @@
           <li><a href="_autosummary/s3dol.capabilities.html#s3dol.capabilities.BucketInfo">(class in s3dol.capabilities)</a>
 </li>
         </ul></li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="_autosummary/s3dol.html#s3dol.BucketListedInfo">BucketListedInfo (class in s3dol)</a>
 
         <ul>
           <li><a href="_autosummary/s3dol.capabilities.html#s3dol.capabilities.BucketListedInfo">(class in s3dol.capabilities)</a>
 </li>
         </ul></li>
-    </ul></td>
-    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="_autosummary/s3dol.errors.html#s3dol.errors.BucketNotEmpty">BucketNotEmpty</a>, <a href="_autosummary/s3dol.html#s3dol.BucketNotEmpty">[1]</a>
 </li>
         <li><a href="_autosummary/s3dol.errors.html#s3dol.errors.BucketNotFound">BucketNotFound</a>, <a href="_autosummary/s3dol.html#s3dol.BucketNotFound">[1]</a>
@@ -402,6 +411,10 @@
           <li><a href="_autosummary/s3dol.html#s3dol.ObjectMetadata.clear">(s3dol.ObjectMetadata method)</a>
 </li>
           <li><a href="_autosummary/s3dol.html#s3dol.ObjectTags.clear">(s3dol.ObjectTags method)</a>
+</li>
+          <li><a href="_autosummary/s3dol.html#s3dol.SubresourceMapping.clear">(s3dol.SubresourceMapping method)</a>
+</li>
+          <li><a href="_autosummary/s3dol.subresources.html#s3dol.subresources.SubresourceMapping.clear">(s3dol.subresources.SubresourceMapping method)</a>
 </li>
         </ul></li>
     </ul></td>
@@ -534,6 +547,8 @@
           <li><a href="_autosummary/s3dol.html#s3dol.S3PartialFailure.failures">(s3dol.S3PartialFailure attribute)</a>
 </li>
         </ul></li>
+        <li><a href="_autosummary/s3dol.testing.html#s3dol.testing.FakeBucketConfig">FakeBucketConfig (class in s3dol.testing)</a>
+</li>
         <li><a href="_autosummary/s3dol.testing.html#s3dol.testing.FakeBucketHandles">FakeBucketHandles (class in s3dol.testing)</a>
 </li>
         <li><a href="_autosummary/s3dol.testing.html#s3dol.testing.FakeBucketInFlightUploads">FakeBucketInFlightUploads (class in s3dol.testing)</a>
@@ -542,10 +557,10 @@
 </li>
         <li><a href="_autosummary/s3dol.testing.html#s3dol.testing.FakeBucketListedInfo">FakeBucketListedInfo (class in s3dol.testing)</a>
 </li>
-        <li><a href="_autosummary/s3dol.testing.html#s3dol.testing.FakeBucketObjectMetadata">FakeBucketObjectMetadata (class in s3dol.testing)</a>
-</li>
     </ul></td>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="_autosummary/s3dol.testing.html#s3dol.testing.FakeBucketObjectMetadata">FakeBucketObjectMetadata (class in s3dol.testing)</a>
+</li>
         <li><a href="_autosummary/s3dol.testing.html#s3dol.testing.FakeBucketObjectTags">FakeBucketObjectTags (class in s3dol.testing)</a>
 </li>
         <li><a href="_autosummary/s3dol.testing.html#s3dol.testing.FakeBucketObjectVersions">FakeBucketObjectVersions (class in s3dol.testing)</a>
@@ -726,6 +741,8 @@
 </li>
           <li><a href="_autosummary/s3dol.store.html#module-s3dol.store">s3dol.store</a>
 </li>
+          <li><a href="_autosummary/s3dol.subresources.html#module-s3dol.subresources">s3dol.subresources</a>
+</li>
           <li><a href="_autosummary/s3dol.testing.html#module-s3dol.testing">s3dol.testing</a>
 </li>
           <li><a href="_autosummary/s3dol.uploads.html#module-s3dol.uploads">s3dol.uploads</a>
@@ -753,6 +770,8 @@
         </ul></li>
     </ul></td>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="_autosummary/s3dol.subresources.html#s3dol.subresources.NotSet">NotSet</a>
+</li>
         <li><a href="_autosummary/s3dol.errors.html#s3dol.errors.NotSupported">NotSupported</a>, <a href="_autosummary/s3dol.html#s3dol.NotSupported">[1]</a>
 </li>
     </ul></td>
@@ -1007,6 +1026,8 @@
   <h2>S</h2>
   <table style="width: 100%" class="indextable genindextable"><tr>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="_autosummary/s3dol.subresources.html#s3dol.subresources.S3_BUCKET_CONFIG">S3_BUCKET_CONFIG (in module s3dol.subresources)</a>
+</li>
         <li><a href="_autosummary/s3dol.html#s3dol.s3_store">s3_store() (in module s3dol)</a>
 
         <ul>
@@ -1082,6 +1103,13 @@
 
         <ul>
           <li><a href="_autosummary/s3dol.store.html#module-s3dol.store">module</a>
+</li>
+        </ul></li>
+        <li>
+    s3dol.subresources
+
+        <ul>
+          <li><a href="_autosummary/s3dol.subresources.html#module-s3dol.subresources">module</a>
 </li>
         </ul></li>
         <li>
@@ -1186,6 +1214,18 @@
 
         <ul>
           <li><a href="_autosummary/s3dol.capabilities.html#s3dol.capabilities.sub">(in module s3dol.capabilities)</a>
+</li>
+        </ul></li>
+        <li><a href="_autosummary/s3dol.html#s3dol.Subresource">Subresource (class in s3dol)</a>
+
+        <ul>
+          <li><a href="_autosummary/s3dol.subresources.html#s3dol.subresources.Subresource">(class in s3dol.subresources)</a>
+</li>
+        </ul></li>
+        <li><a href="_autosummary/s3dol.html#s3dol.SubresourceMapping">SubresourceMapping (class in s3dol)</a>
+
+        <ul>
+          <li><a href="_autosummary/s3dol.subresources.html#s3dol.subresources.SubresourceMapping">(class in s3dol.subresources)</a>
 </li>
         </ul></li>
         <li><a href="_autosummary/s3dol.errors.html#s3dol.errors.S3PartialFailure.succeeded">succeeded (s3dol.errors.S3PartialFailure attribute)</a>
@@ -1346,7 +1386,7 @@
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=96799639"></script>
+</div><script src="_static/documentation_options.js?v=7e5ad789"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>
