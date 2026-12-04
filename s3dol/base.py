@@ -288,6 +288,7 @@ class _BucketBase:
             "object_versions": _capabilities.BucketObjectVersions,
             "object_tags": _capabilities.BucketObjectTags,
             "object_metadata": _capabilities.BucketObjectMetadata,
+            "bucket_config": _capabilities.BucketConfig,
         }[kind]
         return sibling_class(**{**self._sibling_kwargs(), **options})
 
@@ -320,6 +321,10 @@ class _BucketBase:
         return paginator.paginate(
             Bucket=self.bucket, Prefix=self.prefix if prefix is None else prefix
         )
+
+    def _op_subresource(self, method: str, **kwargs) -> dict:
+        """One bucket sub-resource call (``get_bucket_cors``, ...), by client method name."""
+        return getattr(self.client, method)(Bucket=self.bucket, **kwargs)
 
     def _op_replace_metadata(
         self,
