@@ -375,6 +375,9 @@ DEFAULT_RULES: tuple[Rule, ...] = (
     ((None, "AllAccessDisabled", None), "access_denied"),
     ((None, "403", 403), "access_denied"),
     ((None, None, 403), "access_denied"),
+    # -- a provider that lacks the call (bucket sub-resources on MinIO, R2, ...)
+    ((None, "NotImplemented", None), "not_supported"),
+    ((None, None, 501), "not_supported"),
     # -- key validity that escaped the client-side check
     ((None, "KeyTooLongError", None), "invalid_key"),
     # -- throttling / transient: propagate, botocore retries

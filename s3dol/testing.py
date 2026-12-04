@@ -31,6 +31,7 @@ from urllib.parse import quote
 from s3dol.base import BucketStore, ObjectInfo, clamp_expires_in
 from s3dol.capabilities import (
     BucketHandles,
+    BucketConfig,
     BucketInFlightUploads,
     BucketInfo,
     BucketListedInfo,
@@ -66,6 +67,7 @@ class _FakeBackend:
     def __init__(self, data: Optional[dict] = None, *, bucket_exists: bool = True):
         self.data: dict = dict(data or {})
         self.uploads: dict = {}  # (key, upload_id) -> in-flight multipart upload row
+        self.config: dict = {}  # client method name of the Put -> wire value
         self.last_copy: Optional[dict] = None  # what the last self-copy carried
         self.metadata: dict = {}  # wire key -> user metadata
         self.tags: dict = {}  # wire key -> {tag: value}
@@ -255,6 +257,28 @@ class _FakeOps:
         ]
         yield {"Uploads": rows}
 
+    def _op_subresource(self, method, **kwargs):
+        """The bucket sub-resources, held per table row: a Put stores its value, a
+        Get answers it (or the row's 'absent' error, or an empty shape), a Delete clears it."""
+        from s3dol.subresources import S3_BUCKET_CONFIG
+
+        self._check_bucket(method)
+        for spec in S3_BUCKET_CONFIG:
+            if method == spec.put:
+                self._backing.config[spec.name] = kwargs[spec.put_param]
+                return {}
+            if method == spec.delete:
+                self._backing.config.pop(spec.name, None)
+                return {}
+            if method == spec.get:
+                if spec.name in self._backing.config:
+                    value = self._backing.config[spec.name]
+                    return {spec.wrap: value} if spec.wrap else dict(value)
+                if spec.absent:
+                    raise _client_error(sorted(spec.absent)[0], 404, method)
+                return {}
+        raise _client_error("NotImplemented", 501, method)
+
     def _op_replace_metadata(
         self, _id, metadata, carried, *, source_etag=None, source_version=None
     ):
@@ -324,6 +348,7 @@ class _FakeOps:
             "object_versions": FakeBucketObjectVersions,
             "object_tags": FakeBucketObjectTags,
             "object_metadata": FakeBucketObjectMetadata,
+            "bucket_config": FakeBucketConfig,
         }[kind]
         return sibling_class(
             **{**super()._sibling_kwargs(), **options}, backing=self._backing
@@ -463,6 +488,10 @@ class FakeBucketObjectVersions(_FakeOps, BucketObjectVersions):
 
 
 class FakeBucketObjectTags(_FakeOps, BucketObjectTags):
+    pass
+
+
+class FakeBucketConfig(_FakeOps, BucketConfig):
     pass
 
 

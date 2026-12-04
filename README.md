@@ -69,6 +69,8 @@ Interrupted large writes leave in-flight multipart uploads that S3 keeps billing
 
 `s3dol.object_metadata(s)[key]` is the object's user metadata (`x-amz-meta-*`) as a `MutableMapping[str, str]`. Reading is a `HeadObject`. **Writing copies the object onto itself** (S3's only way to change metadata): a copy's cost, objects of at most 5 GiB, a new `LastModified` (and, on a versioned bucket, a new version: storage grows with each edit), ACLs reset to the bucket default; the storage class, encryption (not SSE-C), object lock and the standard headers are carried over, and the copy is conditional on what was read, so a concurrent change is an `S3Error`, not a lost update. Keys are lower-cased by S3, values ASCII.
 
+`s3dol.bucket_config(s)` is the bucket's configuration as one `MutableMapping`: `cfg["lifecycle"]`, `["cors"]`, `["policy"]` (a dict here, JSON on the wire), `["encryption"]`, `["tagging"]`, `["versioning"]`, ... fifteen sub-resources, from a table (`s3dol.subresources.S3_BUCKET_CONFIG`), values in boto's own shapes. `cfg[name] = value` is the `Put`, `del` the `Delete` (`NotSupported` for ones S3 cannot remove, like versioning), a name that is not set is a `KeyError` and absent from `in` and iteration. These writes change the bucket, not an object: a bad policy can lock you out and a public one exposes data; nothing second-guesses them. Iterating makes one request per table row. The mapping layer (`SubresourceMapping`) takes any boto3 service's Get/Put/Delete triples.
+
 **Test without a cloud** — no network, no docker, no moto:
 
 ```python

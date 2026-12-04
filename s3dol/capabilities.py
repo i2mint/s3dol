@@ -52,6 +52,7 @@ from s3dol.base import (
     _EndpointBase,
     _presign,
 )
+from s3dol.subresources import S3_BUCKET_CONFIG, SubresourceMapping
 from s3dol.errors import (
     BucketNotEmpty,
     BucketNotFound,
@@ -468,6 +469,52 @@ class BucketObjectMetadata(BucketCollection, KvReader):
         self._mark_bucket_reachable()
 
 
+class BucketConfig(_BucketBase, SubresourceMapping):
+    """``name -> configuration`` for the bucket's sub-resources; see
+    :mod:`s3dol.subresources`. Zero requests until read."""
+
+    def __init__(self, *args, specs=S3_BUCKET_CONFIG, **kwargs):
+        _BucketBase.__init__(self, *args, **kwargs)
+        self._init_mapping(specs)
+
+    def _init_mapping(self, specs) -> None:
+        SubresourceMapping.__init__(
+            self,
+            specs,
+            self._op_subresource,
+            is_absent=self._error_means_absent,
+            guard_write=self._refuse_anonymous_write,
+            wrap_errors=lambda operation: translating_s3_errors(
+                self, operation=operation
+            ),
+        )
+
+    @staticmethod
+    def _error_means_absent(error, spec) -> bool:
+        return code_of(error) in spec.absent
+
+    _MAPPING_STATE = (
+        "_specs",
+        "_call_raw",
+        "_is_absent",
+        "_guard_write",
+        "_wrap_errors",
+    )
+
+    def __getstate__(self):
+        state = _BucketBase.__getstate__(self)
+        for name in self._MAPPING_STATE:
+            state.pop(name, None)  # closures over self: rebuilt on load
+        state["_cfg_specs"] = tuple(self._specs.values())
+        return state
+
+    def __setstate__(self, state):
+        state = dict(state)
+        specs = state.pop("_cfg_specs")
+        _BucketBase.__setstate__(self, state)
+        self._init_mapping(specs)
+
+
 #: S3's cap on tags per object.
 MAX_OBJECT_TAGS = 10
 
@@ -767,6 +814,15 @@ def in_flight_uploads(store) -> BucketInFlightUploads:
     """The sibling mapping of in-flight multipart uploads:
     ``in_flight_uploads(s)[(key, upload_id)]``, and ``del`` aborts one."""
     return _leaf_of(store, fn="in_flight_uploads")._make_sibling("in_flight_uploads")
+
+
+def bucket_config(store) -> "BucketConfig":
+    """The store's bucket configuration as one mapping: ``bucket_config(s)["lifecycle"]``,
+    ``["cors"]``, ``["policy"]``, ``["encryption"]``, ... (see
+    :mod:`s3dol.subresources`). Writes change the *bucket*, not an object: they
+    need the matching ``s3:Put...`` permission and can lock you out (a bad policy)
+    or expose data (a public policy); nothing here second-guesses them."""
+    return _leaf_of(store, fn="bucket_config")._make_sibling("bucket_config")
 
 
 def object_metadata(store) -> BucketObjectMetadata:
