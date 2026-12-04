@@ -113,6 +113,7 @@ class _FakeBackend:
     def record_write(self, key: str, value: bytes, writes) -> None:
         """Store ``value`` and the Content-Type the real strategy would send."""
         self.data[key] = value
+        self.tags.pop(key, None)  # an overwrite drops the tags, as on S3
         sent = resolve_content_type(getattr(writes, "content_type", None), key)
         if sent:
             self.content_types[key] = sent
@@ -230,6 +231,7 @@ class _FakeOps:
         deleted = []
         for _id in _ids:
             self._backing.data.pop(_id, None)
+            self._backing.tags.pop(_id, None)
             deleted.append(_id)  # absent keys report as Deleted, like S3
         return deleted, []
 
@@ -260,6 +262,8 @@ class _FakeOps:
 
     def _op_delete_tags(self, _id):
         self._check_bucket("DeleteObjectTagging")
+        if _id not in self._backing.data:
+            raise _client_error("NoSuchKey", 404, "DeleteObjectTagging")
         self._backing.tags.pop(_id, None)
 
     def _op_list_versions_pages(self, *, prefix=None):

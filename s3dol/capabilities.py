@@ -59,6 +59,7 @@ from s3dol.errors import (
     CredentialsError,
     NotSupported,
     ObjectNotFound,
+    S3Error,
     S3PartialFailure,
     code_of,
     is_precondition_failed,
@@ -297,7 +298,13 @@ class ObjectTags(MutableMapping):
     each write is a read-modify-write (``GetObjectTagging`` then
     ``PutObjectTagging``): **not atomic**, a concurrent writer's tag can be lost.
     ``update`` and ``replace`` do one read-modify-write for the whole batch, and
-    ``clear`` one ``DeleteObjectTagging``. At most ``MAX_OBJECT_TAGS`` (10) tags.
+    ``clear`` one ``DeleteObjectTagging``. At most ``MAX_OBJECT_TAGS`` (10) tags,
+    keys up to 128 and values up to 256 characters, none starting with ``aws:``.
+    Tags are those of the object's **latest version**.
+
+    An object that does not exist raises ``S3Error`` (not ``KeyError``), so
+    ``t.get(k)`` and ``t.pop(k, None)`` cannot mistake a missing object for a
+    missing tag.
     """
 
     def __init__(self, owner: "BucketObjectTags", key: str):
@@ -319,6 +326,13 @@ class ObjectTags(MutableMapping):
         for k, v in tags.items():
             if not (isinstance(k, str) and isinstance(v, str)):
                 raise TypeError(f"Tags are str -> str; got {k!r}: {v!r}.")
+            if not (1 <= len(k) <= 128 and len(v) <= 256) or k.lower().startswith(
+                "aws:"
+            ):
+                raise ConfigurationError(
+                    f"Invalid tag {k!r}: keys are 1-128 characters and may not start "
+                    f"with 'aws:'; values are at most 256 characters."
+                )
         return tags
 
     def __getitem__(self, k):
@@ -343,8 +357,10 @@ class ObjectTags(MutableMapping):
 
     def update(self, *args, **kwargs):
         tags = self._load()
+        before = dict(tags)
         tags.update(*args, **kwargs)
-        self.replace(tags)
+        if tags != before:
+            self.replace(tags)
 
     def replace(self, tags) -> None:
         """Make the object's tags exactly ``tags`` (one ``PutObjectTagging``)."""
@@ -373,8 +389,14 @@ class BucketObjectTags(BucketCollection, KvReader):
 
     def _get_tags(self, _id: str, key: str) -> dict:
         self._require_tagging("GetObjectTagging")
-        with translating_s3_errors(self, operation="GetObjectTagging", key=key):
-            tags = self._op_get_tags(_id)
+        # No ``key=``: ``s3:GetObjectTagging`` is its own permission, and
+        # deny_means_absent must not make an existing object look missing.
+        try:
+            with translating_s3_errors(self, operation="GetObjectTagging"):
+                tags = self._op_get_tags(_id)
+        except ObjectNotFound:
+            # not a KeyError: the Mapping defaults (get, pop) would swallow it
+            raise S3Error(f"GetObjectTagging: no object {key!r}") from None
         self._mark_bucket_reachable()
         return tags
 

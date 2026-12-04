@@ -60,13 +60,50 @@ def test_limits_and_types():
         t["a"] = 1
 
 
-def test_a_missing_object_is_a_keyerror_and_nothing_is_created():
+def test_a_missing_object_is_not_a_keyerror_so_defaults_cannot_hide_it():
     s = mock_s3()
     t = s3dol.object_tags(s)["nope"]
-    with pytest.raises(KeyError):
-        dict(t)
-    with pytest.raises(KeyError):
+    for call in (lambda: dict(t), lambda: t.get("a"), lambda: t.pop("a", None), lambda: "a" in t):
+        with pytest.raises(s3dol.S3Error):
+            call()
+    with pytest.raises(s3dol.S3Error):
         t["a"] = "b"
+
+
+def test_invalid_tags_are_refused_before_the_wire():
+    _, t = _tags()
+    for bad in ({"aws:x": "v"}, {"": "v"}, {"k" * 129: "v"}, {"k": "v" * 257}):
+        with pytest.raises(s3dol.ConfigurationError):
+            t.replace(bad)
+
+
+def test_a_noop_update_writes_nothing_and_an_overwrite_drops_tags():
+    s, t = _tags()
+    t["a"] = "1"
+    puts = []
+    real = t._owner._op_put_tags
+    t._owner._op_put_tags = lambda _id, tags: (puts.append(tags), real(_id, tags))[1]
+    t.update({"a": "1"})
+    assert puts == []
+    s["k"] = b"new"
+    assert dict(t) == {}
+
+
+def test_a_refused_read_is_never_a_missing_object(monkeypatch):
+    from botocore.exceptions import ClientError
+
+    s, t = _tags()
+
+    def refuse(_id):
+        raise ClientError(
+            {"Error": {"Code": "AccessDenied", "Message": "no"}, "ResponseMetadata": {"HTTPStatusCode": 403}},
+            "GetObjectTagging",
+        )
+
+    monkeypatch.setattr(t._owner, "_op_get_tags", refuse)
+    t._owner.connection = dataclasses.replace(t._owner.connection, deny_means_absent=True)
+    with pytest.raises(s3dol.AccessDenied):
+        dict(t)
 
 
 def test_anonymous_cannot_write_and_deleting_the_object_drops_its_tags():
@@ -134,5 +171,5 @@ def test_against_moto(monkeypatch):
         del tags["env"]
         tags.clear()
         assert dict(tags) == {}
-        with pytest.raises(KeyError):
+        with pytest.raises(s3dol.S3Error):
             dict(s3dol.object_tags(store)["missing"])
