@@ -70,7 +70,12 @@ class BucketHandles(BucketCollection, KvReader):
     """``k -> ObjectHandle`` (key bound at construction; zero round-trips)."""
 
     def __getitem__(self, k) -> ObjectHandle:
-        return ObjectHandle(self.bucket, self._id_of_key(k), connection=self.connection)
+        return ObjectHandle(
+            self.bucket,
+            self._id_of_key(k),
+            connection=self.connection,
+            writes=self.writes,
+        )
 
 
 class BucketUrls(BucketCollection, KvReader):

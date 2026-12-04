@@ -137,3 +137,23 @@ def test_the_fake_records_what_the_strategy_sends():
     assert s3dol.info(s3)["a.mp3"].content_type == "binary/octet-stream"
     s3dol.handles(s)["clip.mp4"].write(b"x")
     assert s3dol.info(s)["clip.mp4"].content_type == "video/mp4"
+
+
+def test_a_handle_writes_with_its_stores_strategy():
+    from s3dol.testing import mock_s3
+
+    s = mock_s3(writes=simple_writes(content_type="x/y"))
+    s3dol.handles(s)["a.mp3"].write(b"x")
+    assert s3dol.info(s)["a.mp3"].content_type == "x/y"
+
+
+def test_a_real_handle_sends_the_stores_strategy():
+    c = _Client()
+    h = s3dol.ObjectHandle("b", "a.mp3", writes=simple_writes(content_type=None))
+    h.connection = type("C", (), {"client": c, "anon": False})()
+    h.write(b"x")
+    assert "ContentType" not in c.calls[0][1]
+    default = s3dol.ObjectHandle("b", "a.mp3")
+    default.connection = h.connection
+    default.write(b"x")
+    assert c.calls[1][1]["ContentType"] == "audio/mpeg"
