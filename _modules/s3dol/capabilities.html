@@ -290,7 +290,7 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">ItemsView</span><span class="p">,</span> <span class="n">ValuesView</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">ItemsView</span><span class="p">,</span> <span class="n">MutableMapping</span><span class="p">,</span> <span class="n">ValuesView</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Iterator</span><span class="p">,</span> <span class="n">Optional</span>
@@ -312,6 +312,7 @@
     <span class="n">CredentialsError</span><span class="p">,</span>
     <span class="n">NotSupported</span><span class="p">,</span>
     <span class="n">ObjectNotFound</span><span class="p">,</span>
+    <span class="n">S3Error</span><span class="p">,</span>
     <span class="n">S3PartialFailure</span><span class="p">,</span>
     <span class="n">code_of</span><span class="p">,</span>
     <span class="n">is_precondition_failed</span><span class="p">,</span>
@@ -554,6 +555,146 @@
 
 
 
+<span class="c1">#: S3's cap on tags per object.</span>
+<span class="n">MAX_OBJECT_TAGS</span> <span class="o">=</span> <span class="mi">10</span>
+
+
+<div class="viewcode-block" id="ObjectTags">
+<a class="viewcode-back" href="../../_autosummary/s3dol.capabilities.html#s3dol.ObjectTags">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">ObjectTags</span><span class="p">(</span><span class="n">MutableMapping</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""One object's tags as a ``MutableMapping[str, str]``, live against S3.</span>
+
+<span class="sd">    Every read is a ``GetObjectTagging``. S3 only replaces the whole tag set, so</span>
+<span class="sd">    each write is a read-modify-write (``GetObjectTagging`` then</span>
+<span class="sd">    ``PutObjectTagging``): **not atomic**, a concurrent writer's tag can be lost.</span>
+<span class="sd">    ``update`` and ``replace`` do one read-modify-write for the whole batch, and</span>
+<span class="sd">    ``clear`` one ``DeleteObjectTagging``. At most ``MAX_OBJECT_TAGS`` (10) tags,</span>
+<span class="sd">    keys up to 128 and values up to 256 characters, none starting with ``aws:``.</span>
+<span class="sd">    Tags are those of the object's **latest version**.</span>
+
+<span class="sd">    An object that does not exist raises ``S3Error`` (not ``KeyError``), so</span>
+<span class="sd">    ``t.get(k)`` and ``t.pop(k, None)`` cannot mistake a missing object for a</span>
+<span class="sd">    missing tag.</span>
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">owner</span><span class="p">:</span> <span class="s2">"BucketObjectTags"</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_owner</span> <span class="o">=</span> <span class="n">owner</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_key</span> <span class="o">=</span> <span class="n">key</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_id</span> <span class="o">=</span> <span class="n">owner</span><span class="o">.</span><span class="n">_id_of_key</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">(</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_key</span><span class="si">!r}</span><span class="s2">)"</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_load</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_owner</span><span class="o">.</span><span class="n">_get_tags</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_id</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_key</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_check</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tags</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">tags</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">MAX_OBJECT_TAGS</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ConfigurationError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"An S3 object takes at most </span><span class="si">{</span><span class="n">MAX_OBJECT_TAGS</span><span class="si">}</span><span class="s2"> tags; got </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">tags</span><span class="p">)</span><span class="si">}</span><span class="s2">."</span>
+            <span class="p">)</span>
+        <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">tags</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">str</span><span class="p">)):</span>
+                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Tags are str -&gt; str; got </span><span class="si">{</span><span class="n">k</span><span class="si">!r}</span><span class="s2">: </span><span class="si">{</span><span class="n">v</span><span class="si">!r}</span><span class="s2">."</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="mi">1</span> <span class="o">&lt;=</span> <span class="nb">len</span><span class="p">(</span><span class="n">k</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mi">128</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mi">256</span><span class="p">)</span> <span class="ow">or</span> <span class="n">k</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span>
+                <span class="s2">"aws:"</span>
+            <span class="p">):</span>
+                <span class="k">raise</span> <span class="n">ConfigurationError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"Invalid tag </span><span class="si">{</span><span class="n">k</span><span class="si">!r}</span><span class="s2">: keys are 1-128 characters and may not start "</span>
+                    <span class="sa">f</span><span class="s2">"with 'aws:'; values are at most 256 characters."</span>
+                <span class="p">)</span>
+        <span class="k">return</span> <span class="n">tags</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__getitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">k</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_load</span><span class="p">()[</span><span class="n">k</span><span class="p">]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__iter__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">iter</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_load</span><span class="p">())</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__len__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_load</span><span class="p">())</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__contains__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">k</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">k</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_load</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__setitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span><span class="p">})</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__delitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">k</span><span class="p">):</span>
+        <span class="n">tags</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_load</span><span class="p">()</span>
+        <span class="k">del</span> <span class="n">tags</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">tags</span><span class="p">)</span>
+
+<div class="viewcode-block" id="ObjectTags.update">
+<a class="viewcode-back" href="../../_autosummary/s3dol.capabilities.html#s3dol.ObjectTags.update">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+        <span class="n">tags</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_load</span><span class="p">()</span>
+        <span class="n">before</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">tags</span><span class="p">)</span>
+        <span class="n">tags</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">tags</span> <span class="o">!=</span> <span class="n">before</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">tags</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="ObjectTags.replace">
+<a class="viewcode-back" href="../../_autosummary/s3dol.capabilities.html#s3dol.ObjectTags.replace">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">replace</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tags</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Make the object's tags exactly ``tags`` (one ``PutObjectTagging``)."""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_owner</span><span class="o">.</span><span class="n">_put_tags</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_id</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_check</span><span class="p">(</span><span class="nb">dict</span><span class="p">(</span><span class="n">tags</span><span class="p">)))</span></div>
+
+
+<div class="viewcode-block" id="ObjectTags.clear">
+<a class="viewcode-back" href="../../_autosummary/s3dol.capabilities.html#s3dol.ObjectTags.clear">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">clear</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_owner</span><span class="o">.</span><span class="n">_put_tags</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_id</span><span class="p">,</span> <span class="p">{})</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="BucketObjectTags">
+<a class="viewcode-back" href="../../_autosummary/s3dol.capabilities.html#s3dol.BucketObjectTags">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">BucketObjectTags</span><span class="p">(</span><span class="n">BucketCollection</span><span class="p">,</span> <span class="n">KvReader</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""``key -&gt; ObjectTags``: the object's tags as a mutable mapping.</span>
+
+<span class="sd">    Zero requests until the tags are read (the key is bound when you index).</span>
+<span class="sd">    Needs a provider with object tagging (``Capabilities.object_tagging``).</span>
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__getitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">k</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ObjectTags</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">ObjectTags</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">k</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_require_tagging</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">operation</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">row</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resolution</span><span class="p">()</span><span class="o">.</span><span class="n">preset</span>
+        <span class="k">if</span> <span class="n">row</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">row</span><span class="o">.</span><span class="n">capabilities</span><span class="o">.</span><span class="n">object_tagging</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">NotSupported</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">operation</span><span class="si">}</span><span class="s2">: this provider has no object tagging (preset </span><span class="si">{</span><span class="n">row</span><span class="o">.</span><span class="n">name</span><span class="si">!r}</span><span class="s2">)."</span>
+            <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_tags</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_require_tagging</span><span class="p">(</span><span class="s2">"GetObjectTagging"</span><span class="p">)</span>
+        <span class="c1"># No ``key=``: ``s3:GetObjectTagging`` is its own permission, and</span>
+        <span class="c1"># deny_means_absent must not make an existing object look missing.</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">with</span> <span class="n">translating_s3_errors</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">operation</span><span class="o">=</span><span class="s2">"GetObjectTagging"</span><span class="p">):</span>
+                <span class="n">tags</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_op_get_tags</span><span class="p">(</span><span class="n">_id</span><span class="p">)</span>
+        <span class="k">except</span> <span class="n">ObjectNotFound</span><span class="p">:</span>
+            <span class="c1"># not a KeyError: the Mapping defaults (get, pop) would swallow it</span>
+            <span class="k">raise</span> <span class="n">S3Error</span><span class="p">(</span><span class="sa">f</span><span class="s2">"GetObjectTagging: no object </span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_mark_bucket_reachable</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">tags</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_put_tags</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">tags</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_refuse_anonymous_write</span><span class="p">(</span><span class="s2">"PutObjectTagging"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_require_tagging</span><span class="p">(</span><span class="s2">"PutObjectTagging"</span><span class="p">)</span>
+        <span class="c1"># no ``key=``: a refused write must not read as an absent key (deny_means_absent)</span>
+        <span class="k">with</span> <span class="n">translating_s3_errors</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">operation</span><span class="o">=</span><span class="s2">"PutObjectTagging"</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">tags</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_op_put_tags</span><span class="p">(</span><span class="n">_id</span><span class="p">,</span> <span class="n">tags</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_op_delete_tags</span><span class="p">(</span><span class="n">_id</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_mark_bucket_reachable</span><span class="p">()</span></div>
+
+
+
 <div class="viewcode-block" id="ObjectVersion">
 <a class="viewcode-back" href="../../_autosummary/s3dol.capabilities.html#s3dol.ObjectVersion">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
@@ -748,6 +889,15 @@
 <span class="w">    </span><span class="sd">"""The sibling mapping of in-flight multipart uploads:</span>
 <span class="sd">    ``in_flight_uploads(s)[(key, upload_id)]``, and ``del`` aborts one."""</span>
     <span class="k">return</span> <span class="n">_leaf_of</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">fn</span><span class="o">=</span><span class="s2">"in_flight_uploads"</span><span class="p">)</span><span class="o">.</span><span class="n">_make_sibling</span><span class="p">(</span><span class="s2">"in_flight_uploads"</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="object_tags">
+<a class="viewcode-back" href="../../_autosummary/s3dol.capabilities.html#s3dol.object_tags">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">object_tags</span><span class="p">(</span><span class="n">store</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">BucketObjectTags</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The sibling store of object tags: ``object_tags(s)[key]`` is that object's</span>
+<span class="sd">    tags as a ``MutableMapping[str, str]``."""</span>
+    <span class="k">return</span> <span class="n">_leaf_of</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">fn</span><span class="o">=</span><span class="s2">"object_tags"</span><span class="p">)</span><span class="o">.</span><span class="n">_make_sibling</span><span class="p">(</span><span class="s2">"object_tags"</span><span class="p">)</span></div>
 
 
 
@@ -1121,7 +1271,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=1f8878b4"></script>
+</div><script src="../../_static/documentation_options.js?v=3f39e25f"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

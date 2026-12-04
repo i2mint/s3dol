@@ -39,6 +39,7 @@ an \`\`endpoint_is_fetchable\`\` capability”* (ADR-0008).
 | [`FakeBucketInFlightUploads`](#s3dol.testing.FakeBucketInFlightUploads)(\*args[, backing])      |                                                              |
 | [`FakeBucketInfo`](#s3dol.testing.FakeBucketInfo)(\*args[, backing])                 |                                                              |
 | [`FakeBucketListedInfo`](#s3dol.testing.FakeBucketListedInfo)(\*args[, backing])           |                                                              |
+| [`FakeBucketObjectTags`](#s3dol.testing.FakeBucketObjectTags)(\*args[, backing])           |                                                              |
 | [`FakeBucketObjectVersions`](#s3dol.testing.FakeBucketObjectVersions)(\*args[, backing])       |                                                              |
 | [`FakeBucketStore`](#s3dol.testing.FakeBucketStore)(\*args[, backing])                | The real `BucketStore` over a dict backend.                  |
 | [`FakeBucketUrls`](#s3dol.testing.FakeBucketUrls)(\*args[, backing])                 |                                                              |
@@ -59,6 +60,10 @@ Bases: `_FakeOps`, [`BucketInfo`](s3dol.capabilities.html.md#s3dol.capabilities.
 ### *class* s3dol.testing.FakeBucketListedInfo(\*args, backing=None, \*\*kwargs)
 
 Bases: `_FakeOps`, [`BucketListedInfo`](s3dol.capabilities.html.md#s3dol.capabilities.BucketListedInfo)
+
+### *class* s3dol.testing.FakeBucketObjectTags(\*args, backing=None, \*\*kwargs)
+
+Bases: `_FakeOps`, [`BucketObjectTags`](s3dol.capabilities.html.md#s3dol.capabilities.BucketObjectTags)
 
 ### *class* s3dol.testing.FakeBucketObjectVersions(\*args, backing=None, \*\*kwargs)
 

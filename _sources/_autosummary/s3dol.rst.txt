@@ -16,6 +16,7 @@
       in_flight_uploads
       info
       listed_info
+      object_tags
       object_versions
       prefixes
       presigned_upload
@@ -49,6 +50,7 @@
       InFlightUpload
       ObjectHandle
       ObjectInfo
+      ObjectTags
       ObjectVersion
       Preset
       ProfileCredentials

@@ -19,6 +19,7 @@ s3dol.urls(s)['k']       # presigned URL
 s3dol.info(s)['k']       # ObjectInfo (one HeadObject)
 s3dol.listed_info(s)['k']  # ObjectInfo from one LIST (a snapshot)
 s3dol.in_flight_uploads(s)   # (key, upload_id) -> InFlightUpload; `del` aborts
+s3dol.object_tags(s)['k']    # that object's tags, a MutableMapping[str, str]
 s3dol.object_versions(s)     # (key, version_id) -> ObjectVersion; `del` removes one
 ```
 
@@ -47,6 +48,7 @@ Everything here loads lazily (PEP 562): `import s3dol` does not import boto3.
 | [`in_flight_uploads`](#s3dol.in_flight_uploads)(store)                             | The sibling mapping of in-flight multipart uploads: `in_flight_uploads(s)[(key, upload_id)]`, and `del` aborts one.                                                                                                           |
 | [`info`](#s3dol.info)(store)                                          | The sibling store of [`ObjectInfo`](#s3dol.ObjectInfo): `info(s)[k]`.                                                                                                                               |
 | [`listed_info`](#s3dol.listed_info)(store)                                   | The sibling store of [`ObjectInfo`](#s3dol.ObjectInfo) built from one paginated LIST: `listed_info(s)[k]` (a lazy snapshot; see [`BucketListedInfo`](#s3dol.BucketListedInfo)). |
+| [`object_tags`](#s3dol.object_tags)(store)                                   | The sibling store of object tags: `object_tags(s)[key]` is that object's tags as a `MutableMapping[str, str]`.                                                                                                                |
 | [`object_versions`](#s3dol.object_versions)(store, \*[, permanent_delete])       | The sibling mapping of object versions and delete markers: `object_versions(s)[(key, version_id)]`.                                                                                                                           |
 | [`prefixes`](#s3dol.prefixes)(store)                                      | The 'directories' one level under the store's scope, \*\*relative to the caller's key space\*\* — one `ListObjectsV2(Delimiter='/')` reading `CommonPrefixes` (which v0 parsed and then called from nowhere; ADR-0009).       |
 | [`presigned_upload`](#s3dol.presigned_upload)(store, \*, key_prefix, ...)         | A presigned POST form for ONE new object under `key_prefix`.                                                                                                                                                                  |
@@ -79,6 +81,7 @@ Everything here loads lazily (PEP 562): `import s3dol` does not import boto3.
 | [`InFlightUpload`](#s3dol.InFlightUpload)(key, upload_id[, initiated, ...])   | One multipart upload that was started and not completed or aborted.                                                                                                                                                                           |
 | [`ObjectHandle`](#s3dol.ObjectHandle)(bucket, key, \*[, connection, ...])   | One object, key bound **at construction** — which is what makes it immune to the delegation trap (a key codec over the store cannot corrupt a key that was resolved before the handle existed; ADR-0011 D1, following `azuredol.BlobHandle`). |
 | [`ObjectInfo`](#s3dol.ObjectInfo)(key[, size, last_modified, etag, ...])  | Object metadata — from `HeadObject` or from a LIST row (which already carries size/mtime/etag/storage class that v0 threw away; ADR-0009).                                                                                                    |
+| [`ObjectTags`](#s3dol.ObjectTags)(owner, key)                             | One object's tags as a `MutableMapping[str, str]`, live against S3.                                                                                                                                                                           |
 | [`ObjectVersion`](#s3dol.ObjectVersion)(key, version_id[, is_latest, ...])   | One version of an object, or a delete marker (`is_delete_marker`).                                                                                                                                                                            |
 | [`Preset`](#s3dol.Preset)(name, addressing_style[, ...])              | One provider's facts.                                                                                                                                                                                                                         |
 | [`ProfileCredentials`](#s3dol.ProfileCredentials)(profile)                        | Credentials from a named profile — *credentials only*; the profile's other config is not selected by this (that is what `profile=` on the connection is for).                                                                                 |
@@ -468,6 +471,42 @@ Bases: [`S3Error`](s3dol.errors.html.md#s3dol.errors.S3Error), `_InformativeKeyE
 
 The object is absent. The Mapping contract’s `KeyError`.
 
+### *class* s3dol.ObjectTags(owner, key)
+
+Bases: [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)
+
+One object’s tags as a `MutableMapping[str, str]`, live against S3.
+
+Every read is a `GetObjectTagging`. S3 only replaces the whole tag set, so
+each write is a read-modify-write (`GetObjectTagging` then
+`PutObjectTagging`): **not atomic**, a concurrent writer’s tag can be lost.
+`update` and `replace` do one read-modify-write for the whole batch, and
+`clear` one `DeleteObjectTagging`. At most `MAX_OBJECT_TAGS` (10) tags,
+keys up to 128 and values up to 256 characters, none starting with `aws:`.
+Tags are those of the object’s **latest version**.
+
+An object that does not exist raises `S3Error` (not `KeyError`), so
+`t.get(k)` and `t.pop(k, None)` cannot mistake a missing object for a
+missing tag.
+
+#### clear()
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### replace(tags)
+
+Make the object’s tags exactly `tags` (one `PutObjectTagging`).
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### update(\*\*F) → None.  Update D from mapping/iterable E and F.
+
+If E present and has a .keys() method, does:     for k in E.keys(): D[k] = E[k]
+If E present and lacks .keys() method, does:     for (k, v) in E: D[k] = v
+In either case, this is followed by: for k, v in F.items(): D[k] = v
+
 ### *class* s3dol.ObjectVersion(key, version_id, is_latest=False, is_delete_marker=False, last_modified=None, size=None, etag=None, storage_class=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
@@ -849,6 +888,14 @@ The sibling store of [`ObjectInfo`](#s3dol.ObjectInfo) built from one paginated 
 
 * **Return type:**
   [`BucketListedInfo`](s3dol.capabilities.html.md#s3dol.capabilities.BucketListedInfo)
+
+### s3dol.object_tags(store)
+
+The sibling store of object tags: `object_tags(s)[key]` is that object’s
+tags as a `MutableMapping[str, str]`.
+
+* **Return type:**
+  [`BucketObjectTags`](s3dol.capabilities.html.md#s3dol.capabilities.BucketObjectTags)
 
 ### s3dol.object_versions(store, , permanent_delete=False)
 

@@ -4,6 +4,12 @@ s3dol.capabilities
 .. automodule:: s3dol.capabilities
 
    
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      MAX_OBJECT_TAGS
+   
    .. rubric:: Functions
 
    .. autosummary::
@@ -14,6 +20,7 @@ s3dol.capabilities
       in_flight_uploads
       info
       listed_info
+      object_tags
       object_versions
       prefixes
       put_if_absent
@@ -28,8 +35,10 @@ s3dol.capabilities
       BucketInFlightUploads
       BucketInfo
       BucketListedInfo
+      BucketObjectTags
       BucketObjectVersions
       BucketUrls
       InFlightUpload
+      ObjectTags
       ObjectVersion
    

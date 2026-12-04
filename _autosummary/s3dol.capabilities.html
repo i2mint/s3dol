@@ -293,6 +293,16 @@ no weakref registry is consulted). Per D3a they are <em>more</em> reliable than
 methods, not reliable: a hand-rolled non-<code class="docutils literal notranslate"><span class="pre">Store</span></code> passthrough layer in the
 chain can still defeat the resolution — no docstring here claims “correct at
 any wrapper depth”; only the sibling stores may claim that.</p>
+<p class="rubric">Module Attributes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.capabilities.MAX_OBJECT_TAGS" title="s3dol.capabilities.MAX_OBJECT_TAGS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MAX_OBJECT_TAGS</span></code></a></p></td>
+<td><p>S3's cap on tags per object.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
 <p class="rubric">Functions</p>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
@@ -315,19 +325,22 @@ any wrapper depth”; only the sibling stores may claim that.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#s3dol.capabilities.listed_info" title="s3dol.capabilities.listed_info"><code class="xref py py-obj docutils literal notranslate"><span class="pre">listed_info</span></code></a>(store)</p></td>
 <td><p>The sibling store of <code class="xref py py-class docutils literal notranslate"><span class="pre">ObjectInfo</span></code> built from one paginated LIST: <code class="docutils literal notranslate"><span class="pre">listed_info(s)[k]</span></code> (a lazy snapshot; see <a class="reference internal" href="#s3dol.capabilities.BucketListedInfo" title="s3dol.capabilities.BucketListedInfo"><code class="xref py py-class docutils literal notranslate"><span class="pre">BucketListedInfo</span></code></a>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.capabilities.object_versions" title="s3dol.capabilities.object_versions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">object_versions</span></code></a>(store, *[, permanent_delete])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.capabilities.object_tags" title="s3dol.capabilities.object_tags"><code class="xref py py-obj docutils literal notranslate"><span class="pre">object_tags</span></code></a>(store)</p></td>
+<td><p>The sibling store of object tags: <code class="docutils literal notranslate"><span class="pre">object_tags(s)[key]</span></code> is that object's tags as a <code class="docutils literal notranslate"><span class="pre">MutableMapping[str,</span> <span class="pre">str]</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.capabilities.object_versions" title="s3dol.capabilities.object_versions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">object_versions</span></code></a>(store, *[, permanent_delete])</p></td>
 <td><p>The sibling mapping of object versions and delete markers: <code class="docutils literal notranslate"><span class="pre">object_versions(s)[(key,</span> <span class="pre">version_id)]</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.capabilities.prefixes" title="s3dol.capabilities.prefixes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">prefixes</span></code></a>(store)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.capabilities.prefixes" title="s3dol.capabilities.prefixes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">prefixes</span></code></a>(store)</p></td>
 <td><p>The 'directories' one level under the store's scope, **relative to the caller's key space** — one <code class="docutils literal notranslate"><span class="pre">ListObjectsV2(Delimiter='/')</span></code> reading <code class="docutils literal notranslate"><span class="pre">CommonPrefixes</span></code> (which v0 parsed and then called from nowhere; ADR-0009).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.capabilities.put_if_absent" title="s3dol.capabilities.put_if_absent"><code class="xref py py-obj docutils literal notranslate"><span class="pre">put_if_absent</span></code></a>(store, key, value)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.capabilities.put_if_absent" title="s3dol.capabilities.put_if_absent"><code class="xref py py-obj docutils literal notranslate"><span class="pre">put_if_absent</span></code></a>(store, key, value)</p></td>
 <td><p>Write <code class="docutils literal notranslate"><span class="pre">value</span></code> at <code class="docutils literal notranslate"><span class="pre">key</span></code> only if nothing is there: <code class="docutils literal notranslate"><span class="pre">True</span></code> if written, <code class="docutils literal notranslate"><span class="pre">False</span></code> if the key already existed (S3's <code class="docutils literal notranslate"><span class="pre">412</span></code> to <code class="docutils literal notranslate"><span class="pre">If-None-Match:</span> <span class="pre">*</span></code>).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.capabilities.sub" title="s3dol.capabilities.sub"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sub</span></code></a>(store, prefix)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.capabilities.sub" title="s3dol.capabilities.sub"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sub</span></code></a>(store, prefix)</p></td>
 <td><p>A store scoped to <code class="docutils literal notranslate"><span class="pre">prefix</span></code>, <strong>in the caller's key space</strong> (D3).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.capabilities.urls" title="s3dol.capabilities.urls"><code class="xref py py-obj docutils literal notranslate"><span class="pre">urls</span></code></a>(store, *[, expires_in, client_method])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.capabilities.urls" title="s3dol.capabilities.urls"><code class="xref py py-obj docutils literal notranslate"><span class="pre">urls</span></code></a>(store, *[, expires_in, client_method])</p></td>
 <td><p>The sibling store of presigned URLs: <code class="docutils literal notranslate"><span class="pre">urls(s)[k]</span></code>.</p></td>
 </tr>
 </tbody>
@@ -349,14 +362,20 @@ any wrapper depth”; only the sibling stores may claim that.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#s3dol.capabilities.BucketListedInfo" title="s3dol.capabilities.BucketListedInfo"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BucketListedInfo</span></code></a>(bucket, *[, connection, ...])</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">k</span> <span class="pre">-&gt;</span> <span class="pre">ObjectInfo</span></code> from the listing rows, not one <code class="docutils literal notranslate"><span class="pre">HeadObject</span></code> per key.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.capabilities.BucketObjectVersions" title="s3dol.capabilities.BucketObjectVersions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BucketObjectVersions</span></code></a>(*args[, permanent_delete])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.capabilities.BucketObjectTags" title="s3dol.capabilities.BucketObjectTags"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BucketObjectTags</span></code></a>(bucket, *[, connection, ...])</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">key</span> <span class="pre">-&gt;</span> <span class="pre">ObjectTags</span></code>: the object's tags as a mutable mapping.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.capabilities.BucketObjectVersions" title="s3dol.capabilities.BucketObjectVersions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BucketObjectVersions</span></code></a>(*args[, permanent_delete])</p></td>
 <td><p>Object versions and delete markers: <code class="docutils literal notranslate"><span class="pre">(key,</span> <span class="pre">version_id)</span> <span class="pre">-&gt;</span> <span class="pre">ObjectVersion</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.capabilities.BucketUrls" title="s3dol.capabilities.BucketUrls"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BucketUrls</span></code></a>(*args[, expires_in, client_method])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.capabilities.BucketUrls" title="s3dol.capabilities.BucketUrls"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BucketUrls</span></code></a>(*args[, expires_in, client_method])</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">k</span> <span class="pre">-&gt;</span> <span class="pre">presigned</span> <span class="pre">URL</span></code> (zero object requests; <code class="docutils literal notranslate"><span class="pre">None</span></code> when anonymous).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.capabilities.InFlightUpload" title="s3dol.capabilities.InFlightUpload"><code class="xref py py-obj docutils literal notranslate"><span class="pre">InFlightUpload</span></code></a>(key, upload_id[, initiated, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.capabilities.InFlightUpload" title="s3dol.capabilities.InFlightUpload"><code class="xref py py-obj docutils literal notranslate"><span class="pre">InFlightUpload</span></code></a>(key, upload_id[, initiated, ...])</p></td>
 <td><p>One multipart upload that was started and not completed or aborted.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.capabilities.ObjectTags" title="s3dol.capabilities.ObjectTags"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ObjectTags</span></code></a>(owner, key)</p></td>
+<td><p>One object's tags as a <code class="docutils literal notranslate"><span class="pre">MutableMapping[str,</span> <span class="pre">str]</span></code>, live against S3.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#s3dol.capabilities.ObjectVersion" title="s3dol.capabilities.ObjectVersion"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ObjectVersion</span></code></a>(key, version_id[, is_latest, ...])</p></td>
 <td><p>One version of an object, or a delete marker (<code class="docutils literal notranslate"><span class="pre">is_delete_marker</span></code>).</p></td>
@@ -415,6 +434,17 @@ one LIST per 1000 keys.</p>
 </dd></dl>
 
 <dl class="py class">
+<dt class="sig sig-object py" id="s3dol.capabilities.BucketObjectTags">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">s3dol.capabilities.</span></span><span class="sig-name descname"><span class="pre">BucketObjectTags</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bucket</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">connection</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prefix</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delimiter</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'/'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reads</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">writes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">on_missing_bucket</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'assume'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">strict_delete</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/capabilities.html#BucketObjectTags"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.capabilities.BucketObjectTags" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference internal" href="s3dol.base.html#s3dol.base.BucketCollection" title="s3dol.base.BucketCollection"><code class="xref py py-class docutils literal notranslate"><span class="pre">BucketCollection</span></code></a>, <code class="xref py py-class docutils literal notranslate"><span class="pre">KvReader</span></code></p>
+<p><code class="docutils literal notranslate"><span class="pre">key</span> <span class="pre">-&gt;</span> <span class="pre">ObjectTags</span></code>: the object’s tags as a mutable mapping.</p>
+<p>Zero requests until the tags are read (the key is bound when you index).
+Needs a provider with object tagging (<code class="docutils literal notranslate"><span class="pre">Capabilities.object_tagging</span></code>).</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py class">
 <dt class="sig sig-object py" id="s3dol.capabilities.BucketObjectVersions">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">s3dol.capabilities.</span></span><span class="sig-name descname"><span class="pre">BucketObjectVersions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">permanent_delete</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/capabilities.html#BucketObjectVersions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.capabilities.BucketObjectVersions" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">_PairKeyedListing</span></code></p>
@@ -453,6 +483,60 @@ The canonical spelling of what <code class="docutils literal notranslate"><span 
 <p>One multipart upload that was started and not completed or aborted.</p>
 <dl class="field-list simple">
 </dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="s3dol.capabilities.MAX_OBJECT_TAGS">
+<span class="sig-prename descclassname"><span class="pre">s3dol.capabilities.</span></span><span class="sig-name descname"><span class="pre">MAX_OBJECT_TAGS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">10</span></span><a class="headerlink" href="#s3dol.capabilities.MAX_OBJECT_TAGS" title="Link to this definition">¶</a></dt>
+<dd><p>S3’s cap on tags per object.</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="s3dol.capabilities.ObjectTags">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">s3dol.capabilities.</span></span><span class="sig-name descname"><span class="pre">ObjectTags</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">owner</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/capabilities.html#ObjectTags"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.capabilities.ObjectTags" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">MutableMapping</span></code></a></p>
+<p>One object’s tags as a <code class="docutils literal notranslate"><span class="pre">MutableMapping[str,</span> <span class="pre">str]</span></code>, live against S3.</p>
+<p>Every read is a <code class="docutils literal notranslate"><span class="pre">GetObjectTagging</span></code>. S3 only replaces the whole tag set, so
+each write is a read-modify-write (<code class="docutils literal notranslate"><span class="pre">GetObjectTagging</span></code> then
+<code class="docutils literal notranslate"><span class="pre">PutObjectTagging</span></code>): <strong>not atomic</strong>, a concurrent writer’s tag can be lost.
+<code class="docutils literal notranslate"><span class="pre">update</span></code> and <code class="docutils literal notranslate"><span class="pre">replace</span></code> do one read-modify-write for the whole batch, and
+<code class="docutils literal notranslate"><span class="pre">clear</span></code> one <code class="docutils literal notranslate"><span class="pre">DeleteObjectTagging</span></code>. At most <code class="docutils literal notranslate"><span class="pre">MAX_OBJECT_TAGS</span></code> (10) tags,
+keys up to 128 and values up to 256 characters, none starting with <code class="docutils literal notranslate"><span class="pre">aws:</span></code>.
+Tags are those of the object’s <strong>latest version</strong>.</p>
+<p>An object that does not exist raises <code class="docutils literal notranslate"><span class="pre">S3Error</span></code> (not <code class="docutils literal notranslate"><span class="pre">KeyError</span></code>), so
+<code class="docutils literal notranslate"><span class="pre">t.get(k)</span></code> and <code class="docutils literal notranslate"><span class="pre">t.pop(k,</span> <span class="pre">None)</span></code> cannot mistake a missing object for a
+missing tag.</p>
+<dl class="field-list simple">
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="s3dol.capabilities.ObjectTags.clear">
+<span class="sig-name descname"><span class="pre">clear</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/capabilities.html#ObjectTags.clear"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.capabilities.ObjectTags.clear" title="Link to this definition">¶</a></dt>
+<dd><dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="s3dol.capabilities.ObjectTags.replace">
+<span class="sig-name descname"><span class="pre">replace</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tags</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/capabilities.html#ObjectTags.replace"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.capabilities.ObjectTags.replace" title="Link to this definition">¶</a></dt>
+<dd><p>Make the object’s tags exactly <code class="docutils literal notranslate"><span class="pre">tags</span></code> (one <code class="docutils literal notranslate"><span class="pre">PutObjectTagging</span></code>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="s3dol.capabilities.ObjectTags.update">
+<span class="sig-name descname"><span class="pre">update</span></span><span class="sig-paren">(</span><span class="optional">[</span><em class="sig-param"><span class="n"><span class="pre">E</span></span></em>, <span class="optional">]</span><em class="sig-param"><span class="n"><span class="pre">**F</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None.</span>&#160; <span class="pre">Update</span> <span class="pre">D</span> <span class="pre">from</span> <span class="pre">mapping/iterable</span> <span class="pre">E</span> <span class="pre">and</span> <span class="pre">F.</span></span></span><a class="reference internal" href="../_modules/s3dol/capabilities.html#ObjectTags.update"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.capabilities.ObjectTags.update" title="Link to this definition">¶</a></dt>
+<dd><p>If E present and has a .keys() method, does:     for k in E.keys(): D[k] = E[k]
+If E present and lacks .keys() method, does:     for (k, v) in E: D[k] = v
+In either case, this is followed by: for k, v in F.items(): D[k] = v</p>
+</dd></dl>
+
 </dd></dl>
 
 <dl class="py class">
@@ -541,6 +625,18 @@ s3dol store or a dol wrapper over one.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#s3dol.capabilities.BucketListedInfo" title="s3dol.capabilities.BucketListedInfo"><code class="xref py py-class docutils literal notranslate"><span class="pre">BucketListedInfo</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="s3dol.capabilities.object_tags">
+<span class="sig-prename descclassname"><span class="pre">s3dol.capabilities.</span></span><span class="sig-name descname"><span class="pre">object_tags</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">store</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/capabilities.html#object_tags"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.capabilities.object_tags" title="Link to this definition">¶</a></dt>
+<dd><p>The sibling store of object tags: <code class="docutils literal notranslate"><span class="pre">object_tags(s)[key]</span></code> is that object’s
+tags as a <code class="docutils literal notranslate"><span class="pre">MutableMapping[str,</span> <span class="pre">str]</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#s3dol.capabilities.BucketObjectTags" title="s3dol.capabilities.BucketObjectTags"><code class="xref py py-class docutils literal notranslate"><span class="pre">BucketObjectTags</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -685,9 +781,17 @@ cheap path is the unwrapped branch) and returns a different type.</p></li>
 <li><a class="reference internal" href="#s3dol.capabilities.BucketInFlightUploads"><code class="docutils literal notranslate"><span class="pre">BucketInFlightUploads</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.capabilities.BucketInfo"><code class="docutils literal notranslate"><span class="pre">BucketInfo</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.capabilities.BucketListedInfo"><code class="docutils literal notranslate"><span class="pre">BucketListedInfo</span></code></a></li>
+<li><a class="reference internal" href="#s3dol.capabilities.BucketObjectTags"><code class="docutils literal notranslate"><span class="pre">BucketObjectTags</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.capabilities.BucketObjectVersions"><code class="docutils literal notranslate"><span class="pre">BucketObjectVersions</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.capabilities.BucketUrls"><code class="docutils literal notranslate"><span class="pre">BucketUrls</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.capabilities.InFlightUpload"><code class="docutils literal notranslate"><span class="pre">InFlightUpload</span></code></a></li>
+<li><a class="reference internal" href="#s3dol.capabilities.MAX_OBJECT_TAGS"><code class="docutils literal notranslate"><span class="pre">MAX_OBJECT_TAGS</span></code></a></li>
+<li><a class="reference internal" href="#s3dol.capabilities.ObjectTags"><code class="docutils literal notranslate"><span class="pre">ObjectTags</span></code></a><ul>
+<li><a class="reference internal" href="#s3dol.capabilities.ObjectTags.clear"><code class="docutils literal notranslate"><span class="pre">ObjectTags.clear()</span></code></a></li>
+<li><a class="reference internal" href="#s3dol.capabilities.ObjectTags.replace"><code class="docutils literal notranslate"><span class="pre">ObjectTags.replace()</span></code></a></li>
+<li><a class="reference internal" href="#s3dol.capabilities.ObjectTags.update"><code class="docutils literal notranslate"><span class="pre">ObjectTags.update()</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#s3dol.capabilities.ObjectVersion"><code class="docutils literal notranslate"><span class="pre">ObjectVersion</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.capabilities.delete_bucket"><code class="docutils literal notranslate"><span class="pre">delete_bucket()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.capabilities.delete_many"><code class="docutils literal notranslate"><span class="pre">delete_many()</span></code></a></li>
@@ -695,6 +799,7 @@ cheap path is the unwrapped branch) and returns a different type.</p></li>
 <li><a class="reference internal" href="#s3dol.capabilities.in_flight_uploads"><code class="docutils literal notranslate"><span class="pre">in_flight_uploads()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.capabilities.info"><code class="docutils literal notranslate"><span class="pre">info()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.capabilities.listed_info"><code class="docutils literal notranslate"><span class="pre">listed_info()</span></code></a></li>
+<li><a class="reference internal" href="#s3dol.capabilities.object_tags"><code class="docutils literal notranslate"><span class="pre">object_tags()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.capabilities.object_versions"><code class="docutils literal notranslate"><span class="pre">object_versions()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.capabilities.prefixes"><code class="docutils literal notranslate"><span class="pre">prefixes()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.capabilities.put_if_absent"><code class="docutils literal notranslate"><span class="pre">put_if_absent()</span></code></a></li>
@@ -711,7 +816,7 @@ cheap path is the unwrapped branch) and returns a different type.</p></li>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=1f8878b4"></script>
+</div><script src="../_static/documentation_options.js?v=3f39e25f"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
