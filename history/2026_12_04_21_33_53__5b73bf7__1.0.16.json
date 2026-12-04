@@ -1,0 +1,47 @@
+{
+  "collection_duration_seconds": 9.566570520401001,
+  "commit_message": "s3dol.fs: to_fsspec / from_fsspec (#12, item 6) (#46)\n\n* feat: s3dol.fs: to_fsspec(store) and from_fsspec(fs, root) (#12 item 6)\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\n\n* s3dol.fs review fixes: failed writes upload nothing, transactions commit, ranges past the end are empty, cp_file/mv, folder markers, rm and create-mode semantics, cache args\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\n\n* s3dol.fs: add fsspec to the dev extra (CI installs it) and keep doctest collection working without it\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+  "commit_sha": "5b73bf72ba887749aa98d06d098dcf6c9970e2b1",
+  "metrics": {
+    "coverage": {
+      "branch_coverage": 0.0,
+      "error": "No coverage file found",
+      "line_coverage": 0.0,
+      "statements_covered": 0,
+      "statements_total": 0
+    },
+    "umpyre_stats": {
+      "comment_lines": 31972,
+      "comment_lines_ratio": 0.033786218579038636,
+      "docs_lines": 56958,
+      "empty_lines": 100532,
+      "empty_lines_ratio": 0.10623658595608383,
+      "files_analyzed": 2526,
+      "function_lines": 486202,
+      "function_lines_ratio": 0.5137910373315946,
+      "mean_lines_per_function": 13.655825188181103,
+      "num_classes": 7326,
+      "num_functions": 35604,
+      "pypi_version": "1.0.16",
+      "total_lines": 946303
+    },
+    "wily": {
+      "cyclomatic_avg": 0.0,
+      "error": "wily report failed: Usage: wily report [OPTIONS] FILE [METRICS]...\nTry 'wily report --help' for help.\n\nError: Invalid value for '-f' / '--format': 'json' is not one of 'CONSOLE', 'HTML'.\n",
+      "files_analyzed": 0,
+      "maintainability_index": 0.0,
+      "total_loc": 0
+    },
+    "workflow_status": {
+      "last_run_status": "success",
+      "last_success_timestamp": "2026-12-04T21:33:20Z",
+      "recent_failure_count": 4,
+      "run_url": "https://github.com/i2mint/s3dol/actions/runs/47429623728",
+      "total_runs_analyzed": 10
+    }
+  },
+  "python_version": "3.10",
+  "schema_version": "1.0",
+  "timestamp": "2026-12-04T21:33:52.931595Z",
+  "workflow_status": {}
+}
