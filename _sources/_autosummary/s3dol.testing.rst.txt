@@ -22,6 +22,7 @@ s3dol.testing
       FakeBucketInFlightUploads
       FakeBucketInfo
       FakeBucketListedInfo
+      FakeBucketObjectAnnotations
       FakeBucketObjectMetadata
       FakeBucketObjectTags
       FakeBucketObjectVersions

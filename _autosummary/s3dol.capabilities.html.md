@@ -44,6 +44,7 @@ any wrapper depth”; only the sibling stores may claim that.
 
 | [`MAX_USER_METADATA_BYTES`](#s3dol.capabilities.MAX_USER_METADATA_BYTES)   | S3's cap on the user metadata of one object, and on a single `CopyObject` source.   |
 |----------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
+| [`MAX_ANNOTATION_BYTES`](#s3dol.capabilities.MAX_ANNOTATION_BYTES)      | S3's bounds on one annotation payload.                                              |
 | [`MAX_OBJECT_TAGS`](#s3dol.capabilities.MAX_OBJECT_TAGS)           | S3's cap on tags per object.                                                        |
 
 ### Functions
@@ -56,6 +57,7 @@ any wrapper depth”; only the sibling stores may claim that.
 | [`in_flight_uploads`](#s3dol.capabilities.in_flight_uploads)(store)                       | The sibling mapping of in-flight multipart uploads: `in_flight_uploads(s)[(key, upload_id)]`, and `del` aborts one.                                                                                                     |
 | [`info`](#s3dol.capabilities.info)(store)                                    | The sibling store of `ObjectInfo`: `info(s)[k]`.                                                                                                                                                                        |
 | [`listed_info`](#s3dol.capabilities.listed_info)(store)                             | The sibling store of `ObjectInfo` built from one paginated LIST: `listed_info(s)[k]` (a lazy snapshot; see [`BucketListedInfo`](#s3dol.capabilities.BucketListedInfo)).                                          |
+| [`object_annotations`](#s3dol.capabilities.object_annotations)(store)                      | Per-object annotations: `object_annotations(s)[key]` is a `MutableMapping[str, bytes]` of named payloads (1 byte to 1 MiB of \*\*UTF-8 text\*\*, up to 1,000 per object) attached to the object.                        |
 | [`object_metadata`](#s3dol.capabilities.object_metadata)(store)                         | The sibling store of user metadata (`x-amz-meta-*`): `object_metadata(s)[key]` is that object's metadata as a `MutableMapping[str, str]`.                                                                               |
 | [`object_tags`](#s3dol.capabilities.object_tags)(store)                             | The sibling store of object tags: `object_tags(s)[key]` is that object's tags as a `MutableMapping[str, str]`.                                                                                                          |
 | [`object_versions`](#s3dol.capabilities.object_versions)(store, \*[, permanent_delete]) | The sibling mapping of object versions and delete markers: `object_versions(s)[(key, version_id)]`.                                                                                                                     |
@@ -72,11 +74,13 @@ any wrapper depth”; only the sibling stores may claim that.
 | [`BucketInFlightUploads`](#s3dol.capabilities.BucketInFlightUploads)(bucket, \*[, ...])          | In-flight multipart uploads as a mapping: `(key, upload_id) -> InFlightUpload`.                                                                              |
 | [`BucketInfo`](#s3dol.capabilities.BucketInfo)(bucket, \*[, connection, prefix, ...]) | `k -> ObjectInfo` (one `HeadObject`).                                                                                                                        |
 | [`BucketListedInfo`](#s3dol.capabilities.BucketListedInfo)(bucket, \*[, connection, ...])   | `k -> ObjectInfo` from the listing rows, not one `HeadObject` per key.                                                                                       |
+| [`BucketObjectAnnotations`](#s3dol.capabilities.BucketObjectAnnotations)(bucket, \*[, ...])        | `key -> ObjectAnnotations`.                                                                                                                                  |
 | [`BucketObjectMetadata`](#s3dol.capabilities.BucketObjectMetadata)(bucket, \*[, ...])           | `key -> ObjectMetadata`: the object's user metadata as a mutable mapping.                                                                                    |
 | [`BucketObjectTags`](#s3dol.capabilities.BucketObjectTags)(bucket, \*[, connection, ...])   | `key -> ObjectTags`: the object's tags as a mutable mapping.                                                                                                 |
 | [`BucketObjectVersions`](#s3dol.capabilities.BucketObjectVersions)(\*args[, permanent_delete])  | Object versions and delete markers: `(key, version_id) -> ObjectVersion`.                                                                                    |
 | [`BucketUrls`](#s3dol.capabilities.BucketUrls)(\*args[, expires_in, client_method])   | `k -> presigned URL` (zero object requests; `None` when anonymous).                                                                                          |
 | [`InFlightUpload`](#s3dol.capabilities.InFlightUpload)(key, upload_id[, initiated, ...])  | One multipart upload that was started and not completed or aborted.                                                                                          |
+| [`ObjectAnnotations`](#s3dol.capabilities.ObjectAnnotations)(owner, key)                     | One object's annotations as a `MutableMapping[str, bytes]`, live against S3.                                                                                 |
 | [`ObjectMetadata`](#s3dol.capabilities.ObjectMetadata)(owner, key)                        | One object's user metadata (`x-amz-meta-*`) as a `MutableMapping[str, str]`.                                                                                 |
 | [`ObjectTags`](#s3dol.capabilities.ObjectTags)(owner, key)                            | One object's tags as a `MutableMapping[str, str]`, live against S3.                                                                                          |
 | [`ObjectVersion`](#s3dol.capabilities.ObjectVersion)(key, version_id[, is_latest, ...])  | One version of an object, or a delete marker (`is_delete_marker`).                                                                                           |
@@ -128,6 +132,13 @@ once and keeps `{key: ObjectInfo}` (`size`, `last_modified`, `etag`,
 new `listed_info(store)` to refresh. A whole-bucket ETag comparison costs
 one LIST per 1000 keys.
 
+### *class* s3dol.capabilities.BucketObjectAnnotations(bucket, , connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
+
+Bases: [`BucketCollection`](s3dol.base.html.md#s3dol.base.BucketCollection), `KvReader`
+
+`key -> ObjectAnnotations`. Zero requests until read. AWS only: gated on
+`Capabilities.object_annotations` and on the client knowing the calls.
+
 ### *class* s3dol.capabilities.BucketObjectMetadata(bucket, , connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
 
 Bases: [`BucketCollection`](s3dol.base.html.md#s3dol.base.BucketCollection), `KvReader`
@@ -178,6 +189,10 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One multipart upload that was started and not completed or aborted.
 
+### s3dol.capabilities.MAX_ANNOTATION_BYTES *= 1048576*
+
+S3’s bounds on one annotation payload.
+
 ### s3dol.capabilities.MAX_OBJECT_TAGS *= 10*
 
 S3’s cap on tags per object.
@@ -185,6 +200,38 @@ S3’s cap on tags per object.
 ### s3dol.capabilities.MAX_USER_METADATA_BYTES *= 2048*
 
 S3’s cap on the user metadata of one object, and on a single `CopyObject` source.
+
+### *class* s3dol.capabilities.ObjectAnnotations(owner, key)
+
+Bases: [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)
+
+One object’s annotations as a `MutableMapping[str, bytes]`, live against S3.
+
+The first S3 feature that is a *nested store*: `annotations[key][name]` is the
+named payload attached to `key`, so `store` stays the blobs and this is
+what hangs off them (an embedding, a thumbnail, a transcript):
+
+```default
+ann = s3dol.object_annotations(store)["song.mp3"]
+ann["embedding"] = vector_bytes
+ann["embedding"]; list(ann); del ann["embedding"]
+```
+
+Each write is one `PutObjectAnnotation` (an atomic replace of that name; no
+read-modify-write), a read of a name one `GetObjectAnnotation`, iteration
+`ListObjectAnnotations` (all pages; `list(a)` also calls `len`, so it lists
+twice: iterate with a loop to pay once). Payloads are 1 byte to 1 MiB, so an
+empty payload is refused. A missing *annotation* is a `KeyError`; a missing
+*object* is `S3Error` (so `.get` cannot hide it). Annotations are those of
+the object’s latest version, and overwriting the object does not carry them over
+in the fake (check your provider’s semantics before relying on it).
+
+Annotations are new in S3 (botocore 1.44) and exist on AWS only (not on
+directory buckets or Outposts; objects under SSE-C cannot carry them). S3 stores
+**UTF-8 text** only (it answers 415 otherwise): the payload is checked here, and
+binary data must be encoded first (Base64 is what AWS recommends). Names are 1 to
+512 bytes and may not start with `aws` or `s3`. `VersionId` is not exposed:
+these are the latest version’s annotations.
 
 ### *class* s3dol.capabilities.ObjectMetadata(owner, key)
 
@@ -342,6 +389,17 @@ The sibling store of `ObjectInfo` built from one paginated LIST:
 
 * **Return type:**
   [`BucketListedInfo`](#s3dol.capabilities.BucketListedInfo)
+
+### s3dol.capabilities.object_annotations(store)
+
+Per-object annotations: `object_annotations(s)[key]` is a
+`MutableMapping[str, bytes]` of named payloads (1 byte to 1 MiB of \*\*UTF-8
+text\*\*, up to 1,000 per object) attached to the object. **AWS only** today (no S3-compatible
+provider has them) and it needs a botocore that knows the calls; otherwise
+`NotSupported`, with the reason.
+
+* **Return type:**
+  [`BucketObjectAnnotations`](#s3dol.capabilities.BucketObjectAnnotations)
 
 ### s3dol.capabilities.object_metadata(store)
 

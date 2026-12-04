@@ -17,6 +17,7 @@
       in_flight_uploads
       info
       listed_info
+      object_annotations
       object_metadata
       object_tags
       object_versions
@@ -50,6 +51,7 @@
       EndpointStore
       Filepath
       InFlightUpload
+      ObjectAnnotations
       ObjectHandle
       ObjectInfo
       ObjectMetadata

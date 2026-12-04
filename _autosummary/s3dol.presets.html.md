@@ -56,7 +56,7 @@ until a row earns evidence (ADR-0012 D4).
 excluded — a preset must not be able to smuggle a credential-bearing proxy
 URL (ADR-0012 D4).
 
-### *class* s3dol.presets.Capabilities(list_objects_v2=True, batch_delete=True, presigned_post=True, multipart=True, max_multipart_parts=10000, min_part_size=5242880, object_tagging=True, versioning=True, conditional_writes=True, consistency='strong')
+### *class* s3dol.presets.Capabilities(list_objects_v2=True, batch_delete=True, presigned_post=True, multipart=True, max_multipart_parts=10000, min_part_size=5242880, object_tagging=True, object_annotations=False, versioning=True, conditional_writes=True, consistency='strong')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -67,7 +67,14 @@ per-capability: emulate when exact (batch delete -> loop), substitute when
 equivalent (ListObjectsV2 -> V1), raise `NotSupported` when there is no
 honest fallback. Never silently degrade correctness.
 
-### *class* s3dol.presets.Preset(name, addressing_style, endpoint_url=None, region_name=None, checksum=None, payload_signing_enabled=None, capabilities=Capabilities(list_objects_v2=True, batch_delete=True, presigned_post=True, multipart=True, max_multipart_parts=10000, min_part_size=5242880, object_tagging=True, versioning=True, conditional_writes=True, consistency='strong'), presign_endpoint_url=None, presign_addressing_style=None, params=(), host_patterns=(), requires_endpoint=False, soft=False, config_kwargs=(), error_overrides=(), verified=False)
+#### object_annotations *: [bool](https://docs.python.org/3/builtins/functions.html#bool)* *= False*
+
+AWS only, as of botocore 1.44.
+
+* **Type:**
+  Per-object annotations (`PutObjectAnnotation`)
+
+### *class* s3dol.presets.Preset(name, addressing_style, endpoint_url=None, region_name=None, checksum=None, payload_signing_enabled=None, capabilities=Capabilities(list_objects_v2=True, batch_delete=True, presigned_post=True, multipart=True, max_multipart_parts=10000, min_part_size=5242880, object_tagging=True, object_annotations=False, versioning=True, conditional_writes=True, consistency='strong'), presign_endpoint_url=None, presign_addressing_style=None, params=(), host_patterns=(), requires_endpoint=False, soft=False, config_kwargs=(), error_overrides=(), verified=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 

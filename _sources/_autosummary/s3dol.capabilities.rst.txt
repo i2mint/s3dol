@@ -9,6 +9,7 @@ s3dol.capabilities
    .. autosummary::
    
       MAX_USER_METADATA_BYTES
+      MAX_ANNOTATION_BYTES
       MAX_OBJECT_TAGS
    
    .. rubric:: Functions
@@ -22,6 +23,7 @@ s3dol.capabilities
       in_flight_uploads
       info
       listed_info
+      object_annotations
       object_metadata
       object_tags
       object_versions
@@ -39,11 +41,13 @@ s3dol.capabilities
       BucketInFlightUploads
       BucketInfo
       BucketListedInfo
+      BucketObjectAnnotations
       BucketObjectMetadata
       BucketObjectTags
       BucketObjectVersions
       BucketUrls
       InFlightUpload
+      ObjectAnnotations
       ObjectMetadata
       ObjectTags
       ObjectVersion

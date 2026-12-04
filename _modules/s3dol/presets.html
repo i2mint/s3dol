@@ -317,6 +317,8 @@
     <span class="n">max_multipart_parts</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10_000</span>
     <span class="n">min_part_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">5</span> <span class="o">*</span> <span class="mi">2</span><span class="o">**</span><span class="mi">20</span>
     <span class="n">object_tagging</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="c1">#: Per-object annotations (``PutObjectAnnotation``): AWS only, as of botocore 1.44.</span>
+    <span class="n">object_annotations</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="n">versioning</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
     <span class="n">conditional_writes</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
     <span class="n">consistency</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"strong"</span><span class="p">,</span> <span class="s2">"read-after-write"</span><span class="p">,</span> <span class="s2">"eventual"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"strong"</span></div>
@@ -652,6 +654,7 @@
     <span class="n">Preset</span><span class="p">(</span>
         <span class="n">name</span><span class="o">=</span><span class="s2">"aws"</span><span class="p">,</span>
         <span class="n">addressing_style</span><span class="o">=</span><span class="s2">"virtual"</span><span class="p">,</span>
+        <span class="n">capabilities</span><span class="o">=</span><span class="n">replace</span><span class="p">(</span><span class="n">DEFAULT_CAPABILITIES</span><span class="p">,</span> <span class="n">object_annotations</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
         <span class="n">soft</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
         <span class="n">host_patterns</span><span class="o">=</span><span class="p">(</span><span class="s2">"*.amazonaws.com"</span><span class="p">,),</span>
     <span class="p">),</span>
@@ -781,7 +784,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=7e5ad789"></script>
+</div><script src="../../_static/documentation_options.js?v=d71aa3ef"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
