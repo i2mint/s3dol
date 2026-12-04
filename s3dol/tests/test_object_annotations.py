@@ -133,7 +133,7 @@ def test_wire_shapes_are_validated_by_botocore_and_pages_are_followed():
 
     owner, stubber = _stubbed(setup)
     a = owner["k"]
-    assert [*a] == ["a", "b"]
+    assert [n for n in a] == ["a", "b"]  # a comprehension: list(a) would also call len()
     assert a["a"] == b"payload"
     a["a"] = b"z"
     stubber.assert_no_pending_responses()

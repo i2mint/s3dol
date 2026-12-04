@@ -488,7 +488,8 @@ class ObjectAnnotations(MutableMapping):
 
     Each write is one ``PutObjectAnnotation`` (an atomic replace of that name; no
     read-modify-write), a read of a name one ``GetObjectAnnotation``, iteration
-    ``ListObjectAnnotations`` (all pages). Payloads are 1 byte to 1 MiB, so an
+    ``ListObjectAnnotations`` (all pages; ``list(a)`` also calls ``len``, so it lists
+    twice: iterate with a loop to pay once). Payloads are 1 byte to 1 MiB, so an
     empty payload is refused. A missing *annotation* is a ``KeyError``; a missing
     *object* is ``S3Error`` (so ``.get`` cannot hide it). Annotations are those of
     the object's latest version, and overwriting the object does not carry them over
