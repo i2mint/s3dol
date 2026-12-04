@@ -1,7 +1,7 @@
 {
-  "collection_duration_seconds": 8.203214645385742,
-  "commit_message": "Merge 58b1ed3b15b50d1a46e11522f353047e00067a5e into 9eed08686b3d77c811b38944d24fb11d50fda3c0",
-  "commit_sha": "33ee5f34d7df592ce4c15f0bf90d04ca5c2fb73a",
+  "collection_duration_seconds": 9.83273959159851,
+  "commit_message": "bucket_config review fixes: lifecycle Get/Put round trip, no endless clear, empty always-set rows are not set, MFADelete dropped, in and iteration agree\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>",
+  "commit_sha": "58b1ed3b15b50d1a46e11522f353047e00067a5e",
   "metrics": {
     "coverage": {
       "branch_coverage": 0.0,
@@ -22,7 +22,7 @@
       "mean_lines_per_function": 13.625587162654996,
       "num_classes": 7156,
       "num_functions": 34275,
-      "pypi_version": "1.0.14",
+      "pypi_version": "1.0.13",
       "total_lines": 919403
     },
     "wily": {
@@ -42,6 +42,6 @@
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-04T21:14:45.562416Z",
+  "timestamp": "2026-12-04T21:14:52.760335Z",
   "workflow_status": {}
 }
