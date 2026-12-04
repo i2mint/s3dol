@@ -61,6 +61,8 @@ s3dol.put_if_absent(s, "k", b"v")  # True if written, False if "k" already exist
 
 Writes send a `Content-Type` guessed from the key (`song.mp3` lands as `audio/mpeg`, so browsers and Safari play it from a presigned URL). Choose otherwise per store with `writes=s3dol.transfer_writes(content_type=...)` (also `simple_writes`, `put_if_absent_writes`): `"guess"` (default; never guesses browser-active types such as html or svg, which stay downloads, and labels `.gz` as `application/gzip`), `None` (send none, S3 stores `binary/octet-stream`), a fixed MIME string, or a module-level `callable(key)`.
 
+Interrupted large writes leave in-flight multipart uploads that S3 keeps billing for. `s3dol.in_flight_uploads(s)` is a mapping of them, `(key, upload_id) -> InFlightUpload`, and `del` aborts one (a gone upload is a `KeyError`). Clearing them all is `for k in list(uploads): del uploads[k]`. Iteration lists the live state; there is no `len`, since a length is a full listing.
+
 **Test without a cloud** — no network, no docker, no moto:
 
 ```python

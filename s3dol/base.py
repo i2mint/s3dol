@@ -284,6 +284,7 @@ class _BucketBase:
             "urls": _capabilities.BucketUrls,
             "info": _capabilities.BucketInfo,
             "listed_info": _capabilities.BucketListedInfo,
+            "in_flight_uploads": _capabilities.BucketInFlightUploads,
         }[kind]
         return sibling_class(**{**self._sibling_kwargs(), **options})
 
@@ -309,6 +310,18 @@ class _BucketBase:
         if delimiter:
             kwargs["Delimiter"] = delimiter
         return paginator.paginate(**kwargs)
+
+    def _op_list_uploads_pages(self, *, prefix: Optional[str] = None):
+        """Pages of ``ListMultipartUploads`` (``Uploads`` rows) under the prefix."""
+        paginator = self.client.get_paginator("list_multipart_uploads")
+        return paginator.paginate(
+            Bucket=self.bucket, Prefix=self.prefix if prefix is None else prefix
+        )
+
+    def _op_abort_upload(self, _id: str, upload_id: str) -> None:
+        self.client.abort_multipart_upload(
+            Bucket=self.bucket, Key=_id, UploadId=upload_id
+        )
 
     def _op_head_object(self, _id: str) -> dict:
         return self.client.head_object(Bucket=self.bucket, Key=_id)

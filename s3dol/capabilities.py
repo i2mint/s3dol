@@ -37,6 +37,9 @@ any wrapper depth"; only the sibling stores may claim that.
 
 from __future__ import annotations
 
+from collections.abc import ItemsView, ValuesView
+from dataclasses import dataclass
+from datetime import datetime
 from typing import Iterable, Iterator, Optional
 
 from dol.base import KvReader, Store as DolStore
@@ -51,8 +54,10 @@ from s3dol.base import (
 )
 from s3dol.errors import (
     BucketNotEmpty,
+    BucketNotFound,
     ConfigurationError,
     CredentialsError,
+    NotSupported,
     ObjectNotFound,
     S3PartialFailure,
     code_of,
@@ -117,6 +122,122 @@ class BucketInfo(BucketCollection, KvReader):
             restore_status=head.get("Restore"),
             version_id=head.get("VersionId"),
         )
+
+
+@dataclass(frozen=True)
+class InFlightUpload:
+    """One multipart upload that was started and not completed or aborted."""
+
+    key: str
+    upload_id: str
+    initiated: Optional[datetime] = None
+    storage_class: Optional[str] = None
+
+
+class _InFlightItems(ItemsView):
+    """``items()`` from one listing (the inherited view would list again per key)."""
+
+    def __iter__(self):
+        for u in self._mapping._uploads():
+            yield (u.key, u.upload_id), u
+
+
+class _InFlightValues(ValuesView):
+    def __iter__(self):
+        return iter(self._mapping._uploads())
+
+
+class BucketInFlightUploads(BucketCollection, KvReader):
+    """In-flight multipart uploads as a mapping: ``(key, upload_id) -> InFlightUpload``.
+
+    ``ListMultipartUploads`` is the iteration and ``AbortMultipartUpload`` is
+    ``del``, so cleaning up orphaned uploads (the classic silent S3 bill) is
+    ``for k in list(uploads): del uploads[k]``. Keys are relative to the store's
+    prefix, like the store's own. A read-only mapping plus ``del``: an upload is
+    started by writing a large value to the store, not by assignment here.
+
+    Iteration lists the live state each time (nothing is cached). A lookup lists
+    the uploads under that key (S3 has no get-one call), so keep it for a few
+    keys; ``items()`` and ``values()`` are one listing. ``del`` of an upload that
+    is gone (completed or already aborted) raises ``KeyError``; a refused abort
+    (no ``s3:AbortMultipartUpload`` permission) raises ``AccessDenied``, never
+    ``KeyError``, so a cleanup loop cannot mistake it for done.
+    """
+
+    def __iter__(self) -> Iterator[tuple]:
+        for upload in self._uploads():
+            yield (upload.key, upload.upload_id)
+
+    def _require_multipart(self, operation: str) -> None:
+        row = self._resolution().preset
+        if row is not None and not row.capabilities.multipart:
+            raise NotSupported(
+                f"{operation}: this provider has no multipart uploads "
+                f"(preset {row.name!r}), so there are none to list or abort."
+            )
+
+    def _uploads(self, *, key: Optional[str] = None) -> Iterator[InFlightUpload]:
+        self._require_multipart("ListMultipartUploads")
+        prefix = self.prefix if key is None else self._id_of_key(key)
+        with translating_s3_errors(self, operation="ListMultipartUploads"):
+            for page in self._op_list_uploads_pages(prefix=prefix):
+                self._mark_bucket_reachable()
+                for row in page.get("Uploads", ()):
+                    _id = row["Key"]
+                    if key is not None and _id != prefix:
+                        continue  # a prefix match, not this key
+                    if _id == self.prefix:
+                        continue  # the exact-prefix marker; see BucketCollection
+                    yield InFlightUpload(
+                        key=self._key_of_id(_id),
+                        upload_id=row["UploadId"],
+                        initiated=row.get("Initiated"),
+                        storage_class=row.get("StorageClass"),
+                    )
+
+    @staticmethod
+    def _split(k) -> tuple:
+        if not (
+            isinstance(k, tuple) and len(k) == 2 and all(isinstance(x, str) for x in k)
+        ):
+            raise KeyError(
+                f"in-flight upload keys are (key, upload_id) pairs; got {k!r}"
+            )
+        return k
+
+    def __getitem__(self, k) -> InFlightUpload:
+        key, upload_id = self._split(k)
+        for upload in self._uploads(key=key):
+            if upload.upload_id == upload_id:
+                return upload
+        raise KeyError(k)
+
+    def __contains__(self, k) -> bool:
+        try:
+            self[k]
+        except BucketNotFound:
+            raise  # never a silent False (ADR-0004)
+        except KeyError:
+            return False
+        return True
+
+    def items(self):
+        return _InFlightItems(self)
+
+    def values(self):
+        return _InFlightValues(self)
+
+    def __delitem__(self, k) -> None:
+        key, upload_id = self._split(k)
+        self._refuse_anonymous_write("abort upload")
+        self._require_multipart("AbortMultipartUpload")
+        # No ``key=``: the deny-means-absent conversion must never turn a refused
+        # abort into a KeyError (the upload would stay, and keep billing).
+        try:
+            with translating_s3_errors(self, operation="AbortMultipartUpload"):
+                self._op_abort_upload(self._id_of_key(key), upload_id)
+        except ObjectNotFound:
+            raise KeyError(k) from None
 
 
 # --------------------------------------------------------------------------- #
@@ -212,6 +333,12 @@ def urls(
 def info(store) -> BucketInfo:
     """The sibling store of :class:`ObjectInfo`: ``info(s)[k]``."""
     return _leaf_of(store, fn="info")._make_sibling("info")
+
+
+def in_flight_uploads(store) -> BucketInFlightUploads:
+    """The sibling mapping of in-flight multipart uploads:
+    ``in_flight_uploads(s)[(key, upload_id)]``, and ``del`` aborts one."""
+    return _leaf_of(store, fn="in_flight_uploads")._make_sibling("in_flight_uploads")
 
 
 def listed_info(store) -> BucketListedInfo:
