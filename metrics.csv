@@ -1,22 +1,22 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-04T20:52:01.447757Z
-commit_sha,4f77fb1baab0231dbb0c1b2675aaa809d9e738e6
-commit_message,Merge 72202c7cb9cc70ad11870cb3143943b8b62c4bf7 into 9eef3d10d76d51dbabf0f5751464d009e5ba740e
+timestamp,2026-12-04T20:52:16.928451Z
+commit_sha,72202c7cb9cc70ad11870cb3143943b8b62c4bf7
+commit_message,"object_versions review fixes: permanent delete is opt-in, per-class id names, documented fake and idempotence limits"
 python_version,3.10
-metrics.umpyre_stats.num_functions,34453
-metrics.umpyre_stats.num_classes,7197
-metrics.umpyre_stats.total_lines,923745
-metrics.umpyre_stats.empty_lines,97272
-metrics.umpyre_stats.comment_lines,31094
-metrics.umpyre_stats.docs_lines,53290
-metrics.umpyre_stats.function_lines,470110
-metrics.umpyre_stats.empty_lines_ratio,0.10530178783105727
-metrics.umpyre_stats.comment_lines_ratio,0.0336608046592945
-metrics.umpyre_stats.function_lines_ratio,0.5089175042896037
-metrics.umpyre_stats.mean_lines_per_function,13.644965605317388
-metrics.umpyre_stats.files_analyzed,2474
-metrics.umpyre_stats.pypi_version,1.0.11
+metrics.umpyre_stats.num_functions,34206
+metrics.umpyre_stats.num_classes,7145
+metrics.umpyre_stats.total_lines,918557
+metrics.umpyre_stats.empty_lines,96324
+metrics.umpyre_stats.comment_lines,30803
+metrics.umpyre_stats.docs_lines,52465
+metrics.umpyre_stats.function_lines,466572
+metrics.umpyre_stats.empty_lines_ratio,0.10486447765353701
+metrics.umpyre_stats.comment_lines_ratio,0.03353411927621258
+metrics.umpyre_stats.function_lines_ratio,0.5079401713774976
+metrics.umpyre_stats.mean_lines_per_function,13.640063146816347
+metrics.umpyre_stats.files_analyzed,2463
+metrics.umpyre_stats.pypi_version,1.0.10
 metrics.workflow_status.last_run_status,success
 metrics.workflow_status.last_success_timestamp,2026-12-04T20:49:59Z
 metrics.workflow_status.recent_failure_count,0
@@ -36,4 +36,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,6.517202854156494
+collection_duration_seconds,9.263039827346802

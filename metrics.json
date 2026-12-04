@@ -1,7 +1,7 @@
 {
-  "collection_duration_seconds": 6.517202854156494,
-  "commit_message": "Merge 72202c7cb9cc70ad11870cb3143943b8b62c4bf7 into 9eef3d10d76d51dbabf0f5751464d009e5ba740e",
-  "commit_sha": "4f77fb1baab0231dbb0c1b2675aaa809d9e738e6",
+  "collection_duration_seconds": 9.263039827346802,
+  "commit_message": "object_versions review fixes: permanent delete is opt-in, per-class id names, documented fake and idempotence limits",
+  "commit_sha": "72202c7cb9cc70ad11870cb3143943b8b62c4bf7",
   "metrics": {
     "coverage": {
       "branch_coverage": 0.0,
@@ -11,19 +11,19 @@
       "statements_total": 0
     },
     "umpyre_stats": {
-      "comment_lines": 31094,
-      "comment_lines_ratio": 0.0336608046592945,
-      "docs_lines": 53290,
-      "empty_lines": 97272,
-      "empty_lines_ratio": 0.10530178783105727,
-      "files_analyzed": 2474,
-      "function_lines": 470110,
-      "function_lines_ratio": 0.5089175042896037,
-      "mean_lines_per_function": 13.644965605317388,
-      "num_classes": 7197,
-      "num_functions": 34453,
-      "pypi_version": "1.0.11",
-      "total_lines": 923745
+      "comment_lines": 30803,
+      "comment_lines_ratio": 0.03353411927621258,
+      "docs_lines": 52465,
+      "empty_lines": 96324,
+      "empty_lines_ratio": 0.10486447765353701,
+      "files_analyzed": 2463,
+      "function_lines": 466572,
+      "function_lines_ratio": 0.5079401713774976,
+      "mean_lines_per_function": 13.640063146816347,
+      "num_classes": 7145,
+      "num_functions": 34206,
+      "pypi_version": "1.0.10",
+      "total_lines": 918557
     },
     "wily": {
       "cyclomatic_avg": 0.0,
@@ -42,6 +42,6 @@
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-04T20:52:01.447757Z",
+  "timestamp": "2026-12-04T20:52:16.928451Z",
   "workflow_status": {}
 }
