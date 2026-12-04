@@ -1,10 +1,20 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-04T21:14:52.760335Z
-commit_sha,58b1ed3b15b50d1a46e11522f353047e00067a5e
-commit_message,"bucket_config review fixes: lifecycle Get/Put round trip, no endless clear, empty always-set rows are not set, MFADelete dropped, in and iteration agree
+timestamp,2026-12-04T21:16:24.742805Z
+commit_sha,46827689a035d0213a92cd37c673dd6fd93f0612
+commit_message,"bucket_config: bucket sub-resources as one table-driven mapping (#12, item 4) (#44)
 
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+* feat: bucket_config(store): bucket sub-resources as one table-driven mapping (#12 item 4)
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+* bucket_config review fixes: lifecycle Get/Put round trip, no endless clear, empty always-set rows are not set, MFADelete dropped, in and iteration agree
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+---------
+
+Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>"
 python_version,3.10
 metrics.umpyre_stats.num_functions,34275
 metrics.umpyre_stats.num_classes,7156
@@ -18,11 +28,11 @@ metrics.umpyre_stats.comment_lines_ratio,0.03351848971560893
 metrics.umpyre_stats.function_lines_ratio,0.5079567937020001
 metrics.umpyre_stats.mean_lines_per_function,13.625587162654996
 metrics.umpyre_stats.files_analyzed,2464
-metrics.umpyre_stats.pypi_version,1.0.13
+metrics.umpyre_stats.pypi_version,1.0.14
 metrics.workflow_status.last_run_status,success
-metrics.workflow_status.last_success_timestamp,2026-12-04T21:12:03Z
+metrics.workflow_status.last_success_timestamp,2026-12-04T21:14:55Z
 metrics.workflow_status.recent_failure_count,0
-metrics.workflow_status.run_url,https://github.com/i2mint/s3dol/actions/runs/47425958118
+metrics.workflow_status.run_url,https://github.com/i2mint/s3dol/actions/runs/47426480178
 metrics.workflow_status.total_runs_analyzed,10
 metrics.wily.cyclomatic_avg,0.0
 metrics.wily.maintainability_index,0.0
@@ -38,4 +48,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,9.83273959159851
+collection_duration_seconds,6.491150856018066
