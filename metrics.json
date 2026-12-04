@@ -1,5 +1,5 @@
 {
-  "collection_duration_seconds": 7.8318023681640625,
+  "collection_duration_seconds": 7.88991117477417,
   "commit_message": "object_metadata: user metadata as a MutableMapping, writes self-copy (#12, item 3) (#43)\n\n* feat: object_metadata(store)[key]: user metadata as a MutableMapping, writes self-copy (#12 item 3)\n\n* object_metadata review fixes: carry storage class, encryption, object lock; conditional copy; own HeadObject error seam; limits before the wire",
   "commit_sha": "30619e48d88aaa05c02f06728018d75f89082946",
   "metrics": {
@@ -11,19 +11,19 @@
       "statements_total": 0
     },
     "umpyre_stats": {
-      "comment_lines": 30811,
-      "comment_lines_ratio": 0.03352760796279329,
-      "docs_lines": 52516,
-      "empty_lines": 96394,
-      "empty_lines_ratio": 0.10489306552742515,
-      "files_analyzed": 2463,
-      "function_lines": 466841,
-      "function_lines_ratio": 0.50800240267951,
-      "mean_lines_per_function": 13.630394160583942,
-      "num_classes": 7151,
-      "num_functions": 34250,
+      "comment_lines": 31102,
+      "comment_lines_ratio": 0.03365427273573248,
+      "docs_lines": 53341,
+      "empty_lines": 97342,
+      "empty_lines_ratio": 0.10533001789729507,
+      "files_analyzed": 2474,
+      "function_lines": 470379,
+      "function_lines_ratio": 0.5089789452498588,
+      "mean_lines_per_function": 13.635359596486651,
+      "num_classes": 7203,
+      "num_functions": 34497,
       "pypi_version": "1.0.13",
-      "total_lines": 918974
+      "total_lines": 924162
     },
     "wily": {
       "cyclomatic_avg": 0.0,
@@ -42,6 +42,6 @@
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-04T21:09:00.121493Z",
+  "timestamp": "2026-12-04T21:09:07.264588Z",
   "workflow_status": {}
 }
