@@ -66,6 +66,7 @@ class _FakeBackend:
     def __init__(self, data: Optional[dict] = None, *, bucket_exists: bool = True):
         self.data: dict = dict(data or {})
         self.uploads: dict = {}  # (key, upload_id) -> in-flight multipart upload row
+        self.last_copy: Optional[dict] = None  # what the last self-copy carried
         self.metadata: dict = {}  # wire key -> user metadata
         self.tags: dict = {}  # wire key -> {tag: value}
         self.versions: dict = {}  # (key, version_id) -> ListObjectVersions row
@@ -254,10 +255,13 @@ class _FakeOps:
         ]
         yield {"Uploads": rows}
 
-    def _op_replace_metadata(self, _id, metadata, carried):
+    def _op_replace_metadata(
+        self, _id, metadata, carried, *, source_etag=None, source_version=None
+    ):
         self._check_bucket("CopyObject")
         if _id not in self._backing.data:
             raise _client_error("NoSuchKey", 404, "CopyObject")
+        self._backing.last_copy = dict(carried=carried, etag=source_etag)
         self._backing.metadata[_id] = dict(metadata)
 
     def _op_get_tags(self, _id):
