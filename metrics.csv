@@ -1,8 +1,12 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-04T20:52:16.928451Z
-commit_sha,72202c7cb9cc70ad11870cb3143943b8b62c4bf7
-commit_message,"object_versions review fixes: permanent delete is opt-in, per-class id names, documented fake and idempotence limits"
+timestamp,2026-12-04T20:53:56.617548Z
+commit_sha,a399886e75fe25ef2d387ffc0f65924be4280e89
+commit_message,"object_versions: versions and delete markers as a mapping (#12, item 2) (#41)
+
+* feat: object_versions(store): versions and delete markers as a mapping (#12 item 2); shared pair-keyed listing base
+
+* object_versions review fixes: permanent delete is opt-in, per-class id names, documented fake and idempotence limits"
 python_version,3.10
 metrics.umpyre_stats.num_functions,34206
 metrics.umpyre_stats.num_classes,7145
@@ -16,11 +20,11 @@ metrics.umpyre_stats.comment_lines_ratio,0.03353411927621258
 metrics.umpyre_stats.function_lines_ratio,0.5079401713774976
 metrics.umpyre_stats.mean_lines_per_function,13.640063146816347
 metrics.umpyre_stats.files_analyzed,2463
-metrics.umpyre_stats.pypi_version,1.0.10
+metrics.umpyre_stats.pypi_version,1.0.11
 metrics.workflow_status.last_run_status,success
-metrics.workflow_status.last_success_timestamp,2026-12-04T20:49:59Z
+metrics.workflow_status.last_success_timestamp,2026-12-04T20:52:14Z
 metrics.workflow_status.recent_failure_count,0
-metrics.workflow_status.run_url,https://github.com/i2mint/s3dol/actions/runs/47422501943
+metrics.workflow_status.run_url,https://github.com/i2mint/s3dol/actions/runs/47422716142
 metrics.workflow_status.total_runs_analyzed,10
 metrics.wily.cyclomatic_avg,0.0
 metrics.wily.maintainability_index,0.0
@@ -36,4 +40,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,9.263039827346802
+collection_duration_seconds,7.236670017242432
