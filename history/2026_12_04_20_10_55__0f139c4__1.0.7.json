@@ -1,0 +1,47 @@
+{
+  "collection_duration_seconds": 8.206758499145508,
+  "commit_message": "Fix put_if_absent content-type test",
+  "commit_sha": "0f139c4a5194ab4db14926ce5612352f49b98fff",
+  "metrics": {
+    "coverage": {
+      "branch_coverage": 0.0,
+      "error": "No coverage file found",
+      "line_coverage": 0.0,
+      "statements_covered": 0,
+      "statements_total": 0
+    },
+    "umpyre_stats": {
+      "comment_lines": 30801,
+      "comment_lines_ratio": 0.03354706184112932,
+      "docs_lines": 52403,
+      "empty_lines": 96249,
+      "empty_lines_ratio": 0.1048300754893301,
+      "files_analyzed": 2463,
+      "function_lines": 466323,
+      "function_lines_ratio": 0.5078980071731746,
+      "mean_lines_per_function": 13.649543378995434,
+      "num_classes": 7136,
+      "num_functions": 34164,
+      "pypi_version": "1.0.7",
+      "total_lines": 918143
+    },
+    "wily": {
+      "cyclomatic_avg": 0.0,
+      "error": "wily build failed: \u001b[31mFailed to setup archiver: 'Dirty repository, make sure you commit/stash files first'\u001b[0m\n",
+      "files_analyzed": 0,
+      "maintainability_index": 0.0,
+      "total_loc": 0
+    },
+    "workflow_status": {
+      "last_run_status": "failure",
+      "last_success_timestamp": "2026-12-04T20:08:59Z",
+      "recent_failure_count": 2,
+      "run_url": "https://github.com/i2mint/s3dol/actions/runs/47415654474",
+      "total_runs_analyzed": 10
+    }
+  },
+  "python_version": "3.10",
+  "schema_version": "1.0",
+  "timestamp": "2026-12-04T20:10:55.254520Z",
+  "workflow_status": {}
+}
