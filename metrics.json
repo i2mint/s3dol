@@ -1,5 +1,5 @@
 {
-  "collection_duration_seconds": 7.874572992324829,
+  "collection_duration_seconds": 9.715134620666504,
   "commit_message": "feat: s3dol.aio: an awaitable view of any store, with bounded concurrent bulk calls (#12 item 8)\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>",
   "commit_sha": "ef421ce8718ae4004a81473ef4111a1690fcfac8",
   "metrics": {
@@ -11,19 +11,19 @@
       "statements_total": 0
     },
     "umpyre_stats": {
-      "comment_lines": 31685,
-      "comment_lines_ratio": 0.033661252111464056,
-      "docs_lines": 56139,
-      "empty_lines": 99625,
-      "empty_lines_ratio": 0.10583879569526926,
-      "files_analyzed": 2516,
-      "function_lines": 482703,
-      "function_lines_ratio": 0.5128100797841261,
-      "mean_lines_per_function": 13.649944857619547,
-      "num_classes": 7275,
-      "num_functions": 35363,
+      "comment_lines": 31976,
+      "comment_lines_ratio": 0.0337841978366111,
+      "docs_lines": 56964,
+      "empty_lines": 100573,
+      "empty_lines_ratio": 0.10626026172821766,
+      "files_analyzed": 2527,
+      "function_lines": 486241,
+      "function_lines_ratio": 0.5137372448171009,
+      "mean_lines_per_function": 13.65461948890761,
+      "num_classes": 7327,
+      "num_functions": 35610,
       "pypi_version": "1.0.16",
-      "total_lines": 941290
+      "total_lines": 946478
     },
     "wily": {
       "cyclomatic_avg": 0.0,
@@ -42,6 +42,6 @@
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-04T21:35:17.470088Z",
+  "timestamp": "2026-12-04T21:35:19.015851Z",
   "workflow_status": {}
 }
