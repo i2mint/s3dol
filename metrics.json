@@ -1,7 +1,7 @@
 {
-  "collection_duration_seconds": 6.491150856018066,
-  "commit_message": "bucket_config: bucket sub-resources as one table-driven mapping (#12, item 4) (#44)\n\n* feat: bucket_config(store): bucket sub-resources as one table-driven mapping (#12 item 4)\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\n\n* bucket_config review fixes: lifecycle Get/Put round trip, no endless clear, empty always-set rows are not set, MFADelete dropped, in and iteration agree\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
-  "commit_sha": "46827689a035d0213a92cd37c673dd6fd93f0612",
+  "collection_duration_seconds": 6.242385387420654,
+  "commit_message": "feat: object_annotations(store)[key]: per-object annotations as a MutableMapping[str, bytes] (#12 item 5)\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>",
+  "commit_sha": "c9e4a8fdc5e1bf4597c327355f5a0675324f33ce",
   "metrics": {
     "coverage": {
       "branch_coverage": 0.0,
@@ -11,19 +11,19 @@
       "statements_total": 0
     },
     "umpyre_stats": {
-      "comment_lines": 30817,
-      "comment_lines_ratio": 0.03351848971560893,
-      "docs_lines": 52550,
-      "empty_lines": 96451,
-      "empty_lines_ratio": 0.10490611842684873,
+      "comment_lines": 30820,
+      "comment_lines_ratio": 0.03351289517923201,
+      "docs_lines": 52582,
+      "empty_lines": 96496,
+      "empty_lines_ratio": 0.10492733073378235,
       "files_analyzed": 2464,
-      "function_lines": 467017,
-      "function_lines_ratio": 0.5079567937020001,
-      "mean_lines_per_function": 13.625587162654996,
-      "num_classes": 7156,
-      "num_functions": 34275,
+      "function_lines": 467190,
+      "function_lines_ratio": 0.5080106910702596,
+      "mean_lines_per_function": 13.619111473880597,
+      "num_classes": 7160,
+      "num_functions": 34304,
       "pypi_version": "1.0.14",
-      "total_lines": 919403
+      "total_lines": 919646
     },
     "wily": {
       "cyclomatic_avg": 0.0,
@@ -34,14 +34,14 @@
     },
     "workflow_status": {
       "last_run_status": "success",
-      "last_success_timestamp": "2026-12-04T21:14:55Z",
+      "last_success_timestamp": "2026-12-04T21:17:32Z",
       "recent_failure_count": 0,
-      "run_url": "https://github.com/i2mint/s3dol/actions/runs/47426480178",
+      "run_url": "https://github.com/i2mint/s3dol/actions/runs/47427080702",
       "total_runs_analyzed": 10
     }
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-04T21:16:24.742805Z",
+  "timestamp": "2026-12-04T21:18:11.897149Z",
   "workflow_status": {}
 }

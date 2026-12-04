@@ -1,0 +1,47 @@
+{
+  "collection_duration_seconds": 6.242385387420654,
+  "commit_message": "feat: object_annotations(store)[key]: per-object annotations as a MutableMapping[str, bytes] (#12 item 5)\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>",
+  "commit_sha": "c9e4a8fdc5e1bf4597c327355f5a0675324f33ce",
+  "metrics": {
+    "coverage": {
+      "branch_coverage": 0.0,
+      "error": "No coverage file found",
+      "line_coverage": 0.0,
+      "statements_covered": 0,
+      "statements_total": 0
+    },
+    "umpyre_stats": {
+      "comment_lines": 30820,
+      "comment_lines_ratio": 0.03351289517923201,
+      "docs_lines": 52582,
+      "empty_lines": 96496,
+      "empty_lines_ratio": 0.10492733073378235,
+      "files_analyzed": 2464,
+      "function_lines": 467190,
+      "function_lines_ratio": 0.5080106910702596,
+      "mean_lines_per_function": 13.619111473880597,
+      "num_classes": 7160,
+      "num_functions": 34304,
+      "pypi_version": "1.0.14",
+      "total_lines": 919646
+    },
+    "wily": {
+      "cyclomatic_avg": 0.0,
+      "error": "wily report failed: Usage: wily report [OPTIONS] FILE [METRICS]...\nTry 'wily report --help' for help.\n\nError: Invalid value for '-f' / '--format': 'json' is not one of 'CONSOLE', 'HTML'.\n",
+      "files_analyzed": 0,
+      "maintainability_index": 0.0,
+      "total_loc": 0
+    },
+    "workflow_status": {
+      "last_run_status": "success",
+      "last_success_timestamp": "2026-12-04T21:17:32Z",
+      "recent_failure_count": 0,
+      "run_url": "https://github.com/i2mint/s3dol/actions/runs/47427080702",
+      "total_runs_analyzed": 10
+    }
+  },
+  "python_version": "3.10",
+  "schema_version": "1.0",
+  "timestamp": "2026-12-04T21:18:11.897149Z",
+  "workflow_status": {}
+}
