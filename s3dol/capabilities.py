@@ -134,82 +134,88 @@ class InFlightUpload:
     storage_class: Optional[str] = None
 
 
-class _InFlightItems(ItemsView):
+class _PairItems(ItemsView):
     """``items()`` from one listing (the inherited view would list again per key)."""
 
     def __iter__(self):
-        for u in self._mapping._uploads():
-            yield (u.key, u.upload_id), u
+        for record in self._mapping._records():
+            yield self._mapping._pair_of(record), record
 
 
-class _InFlightValues(ValuesView):
+class _PairValues(ValuesView):
     def __iter__(self):
-        return iter(self._mapping._uploads())
+        return iter(self._mapping._records())
 
 
-class BucketInFlightUploads(BucketCollection, KvReader):
-    """In-flight multipart uploads as a mapping: ``(key, upload_id) -> InFlightUpload``.
+class _PairKeyedListing(BucketCollection, KvReader):
+    """A listing keyed by ``(key, id)`` pairs, read from one paginated S3 listing.
 
-    ``ListMultipartUploads`` is the iteration and ``AbortMultipartUpload`` is
-    ``del``, so cleaning up orphaned uploads (the classic silent S3 bill) is
-    ``for k in list(uploads): del uploads[k]``. Keys are relative to the store's
-    prefix, like the store's own. A read-only mapping plus ``del``: an upload is
-    started by writing a large value to the store, not by assignment here.
-
-    Iteration lists the live state each time (nothing is cached). A lookup lists
-    the uploads under that key (S3 has no get-one call), so keep it for a few
-    keys; ``items()`` and ``values()`` are one listing. ``del`` of an upload that
-    is gone (completed or already aborted) raises ``KeyError``; a refused abort
-    (no ``s3:AbortMultipartUpload`` permission) raises ``AccessDenied``, never
-    ``KeyError``, so a cleanup loop cannot mistake it for done.
+    The shared body of :class:`BucketInFlightUploads` and
+    :class:`BucketObjectVersions`; a subclass names the S3 operation
+    (``_operation``), the capability it needs (``_capability``), where its pages
+    come from (``_op_pages``) and how a page row becomes a record
+    (``_rows``/``_pair_of``). Keys are relative to the store's prefix. Iteration
+    lists the live state each time. A lookup lists the rows under that key (the
+    listing is the one call that returns every record kind), so keep it for a few keys; ``items()`` and ``values()``
+    are one listing. No ``__len__``: a length is a full listing.
     """
 
-    def __iter__(self) -> Iterator[tuple]:
-        for upload in self._uploads():
-            yield (upload.key, upload.upload_id)
+    _operation: str
+    _capability: str
+    _noun: str
+    _id_name = "id"
 
-    def _require_multipart(self, operation: str) -> None:
+    def _op_pages(self, prefix: str):
+        raise NotImplementedError
+
+    def _rows(self, page: dict):
+        """``(wire key, record-builder kwargs)`` for each row of a page."""
+        raise NotImplementedError
+
+    def _build(self, key: str, row: dict):
+        raise NotImplementedError
+
+    def _pair_of(self, record) -> tuple:
+        raise NotImplementedError
+
+    def _require_capability(self, operation: str) -> None:
         row = self._resolution().preset
-        if row is not None and not row.capabilities.multipart:
+        if row is not None and not getattr(row.capabilities, self._capability):
             raise NotSupported(
-                f"{operation}: this provider has no multipart uploads "
-                f"(preset {row.name!r}), so there are none to list or abort."
+                f"{operation}: this provider has no {self._noun} "
+                f"(preset {row.name!r}), so there is nothing to list or change."
             )
 
-    def _uploads(self, *, key: Optional[str] = None) -> Iterator[InFlightUpload]:
-        self._require_multipart("ListMultipartUploads")
+    def _records(self, *, key: Optional[str] = None) -> Iterator:
+        self._require_capability(self._operation)
         prefix = self.prefix if key is None else self._id_of_key(key)
-        with translating_s3_errors(self, operation="ListMultipartUploads"):
-            for page in self._op_list_uploads_pages(prefix=prefix):
+        with translating_s3_errors(self, operation=self._operation):
+            for page in self._op_pages(prefix):
                 self._mark_bucket_reachable()
-                for row in page.get("Uploads", ()):
-                    _id = row["Key"]
+                for _id, row in self._rows(page):
                     if key is not None and _id != prefix:
                         continue  # a prefix match, not this key
                     if _id == self.prefix:
                         continue  # the exact-prefix marker; see BucketCollection
-                    yield InFlightUpload(
-                        key=self._key_of_id(_id),
-                        upload_id=row["UploadId"],
-                        initiated=row.get("Initiated"),
-                        storage_class=row.get("StorageClass"),
-                    )
+                    yield self._build(self._key_of_id(_id), row)
 
-    @staticmethod
-    def _split(k) -> tuple:
+    def __iter__(self) -> Iterator[tuple]:
+        for record in self._records():
+            yield self._pair_of(record)
+
+    @classmethod
+    def _split(cls, k) -> tuple:
         if not (
             isinstance(k, tuple) and len(k) == 2 and all(isinstance(x, str) for x in k)
         ):
-            raise KeyError(
-                f"in-flight upload keys are (key, upload_id) pairs; got {k!r}"
-            )
+            raise KeyError(f"keys are (key, {cls._id_name}) pairs; got {k!r}")
         return k
 
-    def __getitem__(self, k) -> InFlightUpload:
-        key, upload_id = self._split(k)
-        for upload in self._uploads(key=key):
-            if upload.upload_id == upload_id:
-                return upload
+    def __getitem__(self, k):
+        key, ident = self._split(k)
+        for record in self._records(key=key):
+            if self._pair_of(record)[1] == ident:
+                return record
         raise KeyError(k)
 
     def __contains__(self, k) -> bool:
@@ -222,22 +228,137 @@ class BucketInFlightUploads(BucketCollection, KvReader):
         return True
 
     def items(self):
-        return _InFlightItems(self)
+        return _PairItems(self)
 
     def values(self):
-        return _InFlightValues(self)
+        return _PairValues(self)
 
-    def __delitem__(self, k) -> None:
-        key, upload_id = self._split(k)
-        self._refuse_anonymous_write("abort upload")
-        self._require_multipart("AbortMultipartUpload")
-        # No ``key=``: the deny-means-absent conversion must never turn a refused
-        # abort into a KeyError (the upload would stay, and keep billing).
+    def _delete(self, k, operation: str, call) -> None:
+        """Shared ``del``: anonymous refused, capability checked, and no ``key=`` on
+        the error seam, so a 403 is never turned into a KeyError by
+        ``deny_means_absent`` (the item would stay, and keep billing)."""
+        key, ident = self._split(k)
+        self._refuse_anonymous_write(operation)
+        self._require_capability(operation)
         try:
-            with translating_s3_errors(self, operation="AbortMultipartUpload"):
-                self._op_abort_upload(self._id_of_key(key), upload_id)
+            with translating_s3_errors(self, operation=operation):
+                call(self._id_of_key(key), ident)
         except ObjectNotFound:
             raise KeyError(k) from None
+
+
+class BucketInFlightUploads(_PairKeyedListing):
+    """In-flight multipart uploads as a mapping: ``(key, upload_id) -> InFlightUpload``.
+
+    ``ListMultipartUploads`` is the iteration and ``AbortMultipartUpload`` is
+    ``del``, so cleaning up orphaned uploads (the classic silent S3 bill) is
+    ``for k in list(uploads): del uploads[k]``. A read-only mapping plus ``del``:
+    an upload is started by writing a large value to the store, not by assignment
+    here. ``del`` of an upload that is gone (completed or already aborted) raises
+    ``KeyError``; a refused abort (no ``s3:AbortMultipartUpload`` permission)
+    raises ``AccessDenied``, never ``KeyError``, so a cleanup loop cannot mistake
+    it for done.
+    """
+
+    _operation = "ListMultipartUploads"
+    _capability = "multipart"
+    _noun = "multipart uploads"
+    _id_name = "upload_id"
+
+    def _op_pages(self, prefix):
+        return self._op_list_uploads_pages(prefix=prefix)
+
+    def _rows(self, page):
+        return ((row["Key"], row) for row in page.get("Uploads", ()))
+
+    def _build(self, key, row):
+        return InFlightUpload(
+            key=key,
+            upload_id=row["UploadId"],
+            initiated=row.get("Initiated"),
+            storage_class=row.get("StorageClass"),
+        )
+
+    def _pair_of(self, record):
+        return (record.key, record.upload_id)
+
+    def __delitem__(self, k) -> None:
+        self._delete(k, "AbortMultipartUpload", self._op_abort_upload)
+
+
+@dataclass(frozen=True)
+class ObjectVersion:
+    """One version of an object, or a delete marker (``is_delete_marker``)."""
+
+    key: str
+    version_id: str
+    is_latest: bool = False
+    is_delete_marker: bool = False
+    last_modified: Optional[datetime] = None
+    size: Optional[int] = None
+    etag: Optional[str] = None
+    storage_class: Optional[str] = None
+
+
+class BucketObjectVersions(_PairKeyedListing):
+    """Object versions and delete markers: ``(key, version_id) -> ObjectVersion``.
+
+    ``ListObjectVersions`` is the iteration; ``del`` is ``DeleteObject`` with that
+    ``VersionId``, which removes that version **permanently** (on a delete marker,
+    it brings the object back). Like the store's own ``del`` it is idempotent: S3
+    answers 204 for a version that is not there. Iteration is metadata only; read a
+    version's bytes with ``s3dol.handles(s)[key].client`` and ``VersionId``. Needs a
+    provider with versioning (a bucket without it lists each key once, with version
+    id ``"null"``).
+
+    **``del`` is permanent and off by default**: build the mapping with
+    ``object_versions(s, permanent_delete=True)`` to enable it (the cleanup loop
+    that is harmless for in-flight uploads would, here, erase every version of
+    every object). An absent version is not an error (S3 answers 204), unlike
+    in-flight uploads. Governance or MFA-delete protected versions come back as
+    ``AccessDenied``; there is no bypass option.
+    """
+
+    def __init__(self, *args, permanent_delete: bool = False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.permanent_delete = permanent_delete
+
+    _operation = "ListObjectVersions"
+    _capability = "versioning"
+    _noun = "object versions"
+    _id_name = "version_id"
+
+    def _op_pages(self, prefix):
+        return self._op_list_versions_pages(prefix=prefix)
+
+    def _rows(self, page):
+        for row in page.get("Versions", ()):
+            yield row["Key"], {**row, "_marker": False}
+        for row in page.get("DeleteMarkers", ()):
+            yield row["Key"], {**row, "_marker": True}
+
+    def _build(self, key, row):
+        return ObjectVersion(
+            key=key,
+            version_id=row["VersionId"],
+            is_latest=bool(row.get("IsLatest")),
+            is_delete_marker=row["_marker"],
+            last_modified=row.get("LastModified"),
+            size=row.get("Size"),
+            etag=row.get("ETag"),
+            storage_class=row.get("StorageClass"),
+        )
+
+    def _pair_of(self, record):
+        return (record.key, record.version_id)
+
+    def __delitem__(self, k) -> None:
+        if not self.permanent_delete:
+            raise NotSupported(
+                "Removing an object version is permanent: build the mapping with "
+                "s3dol.object_versions(store, permanent_delete=True) to allow it."
+            )
+        self._delete(k, "DeleteObject (VersionId)", self._op_delete_version)
 
 
 # --------------------------------------------------------------------------- #
@@ -339,6 +460,15 @@ def in_flight_uploads(store) -> BucketInFlightUploads:
     """The sibling mapping of in-flight multipart uploads:
     ``in_flight_uploads(s)[(key, upload_id)]``, and ``del`` aborts one."""
     return _leaf_of(store, fn="in_flight_uploads")._make_sibling("in_flight_uploads")
+
+
+def object_versions(store, *, permanent_delete: bool = False) -> BucketObjectVersions:
+    """The sibling mapping of object versions and delete markers:
+    ``object_versions(s)[(key, version_id)]``. ``del`` removes one version
+    permanently and is refused unless ``permanent_delete=True``."""
+    return _leaf_of(store, fn="object_versions")._make_sibling(
+        "object_versions", permanent_delete=permanent_delete
+    )
 
 
 def listed_info(store) -> BucketListedInfo:

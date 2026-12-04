@@ -34,6 +34,7 @@ from s3dol.capabilities import (
     BucketInFlightUploads,
     BucketInfo,
     BucketListedInfo,
+    BucketObjectVersions,
     BucketUrls,
 )
 from s3dol.errors import KeyNotValid, ObjectNotFound, S3Error
@@ -63,6 +64,7 @@ class _FakeBackend:
     def __init__(self, data: Optional[dict] = None, *, bucket_exists: bool = True):
         self.data: dict = dict(data or {})
         self.uploads: dict = {}  # (key, upload_id) -> in-flight multipart upload row
+        self.versions: dict = {}  # (key, version_id) -> ListObjectVersions row
         self.content_types: dict = {}  # key -> what the write sent (else the S3 default)
         self.bucket_exists = bucket_exists
 
@@ -77,6 +79,31 @@ class _FakeBackend:
             "StorageClass": "STANDARD",
         }
         return upload_id
+
+    def add_version(
+        self,
+        key: str,
+        version_id: str,
+        *,
+        size: int = 0,
+        is_latest: bool = False,
+        is_delete_marker: bool = False,
+    ) -> None:
+        """Record one version (or delete marker) of ``key``, as a versioned bucket would.
+
+        The fake keeps versions apart from its object data: a write to the store
+        adds no version, and removing a delete marker does not restore anything.
+        It is for exercising the mapping, not for simulating versioning."""
+        self.versions[(key, version_id)] = {
+            "Key": key,
+            "VersionId": version_id,
+            "IsLatest": is_latest,
+            "LastModified": datetime.now(timezone.utc),
+            "Size": size,
+            "ETag": '"fake"',
+            "StorageClass": "STANDARD",
+            "_marker": is_delete_marker,
+        }
 
     def content_type_of(self, key: str) -> str:
         return self.content_types.get(key, DEFAULT_CONTENT_TYPE)
@@ -216,6 +243,20 @@ class _FakeOps:
         ]
         yield {"Uploads": rows}
 
+    def _op_list_versions_pages(self, *, prefix=None):
+        self._check_bucket("ListObjectVersions")
+        base = self.prefix if prefix is None else prefix
+        versions, markers = [], []
+        for (key, _), row in sorted(self._backing.versions.items()):
+            if key.startswith(base):
+                row = dict(row)
+                (markers if row.pop("_marker") else versions).append(row)
+        yield {"Versions": versions, "DeleteMarkers": markers}
+
+    def _op_delete_version(self, _id, version_id):
+        self._check_bucket("DeleteObject")
+        self._backing.versions.pop((_id, version_id), None)  # idempotent, like S3
+
     def _op_abort_upload(self, _id, upload_id):
         self._check_bucket("AbortMultipartUpload")
         if self._backing.uploads.pop((_id, upload_id), None) is None:
@@ -241,6 +282,7 @@ class _FakeOps:
             "info": FakeBucketInfo,
             "listed_info": FakeBucketListedInfo,
             "in_flight_uploads": FakeBucketInFlightUploads,
+            "object_versions": FakeBucketObjectVersions,
         }[kind]
         return sibling_class(
             **{**super()._sibling_kwargs(), **options}, backing=self._backing
@@ -375,10 +417,20 @@ class FakeBucketInFlightUploads(_FakeOps, BucketInFlightUploads):
     pass
 
 
+class FakeBucketObjectVersions(_FakeOps, BucketObjectVersions):
+    pass
+
+
 def start_upload(store, key: str, upload_id: Optional[str] = None) -> str:
     """Leave an in-flight multipart upload for ``key`` on a ``mock_s3`` store, as an
     interrupted large write would; returns its id."""
     return store._backing.start_upload(store._id_of_key(key), upload_id)
+
+
+def add_version(store, key: str, version_id: str, **kwargs) -> None:
+    """Record a version (or, with ``is_delete_marker=True``, a delete marker) of
+    ``key`` on a ``mock_s3`` store, as a versioned bucket would hold it."""
+    store._backing.add_version(store._id_of_key(key), version_id, **kwargs)
 
 
 def mock_s3(
