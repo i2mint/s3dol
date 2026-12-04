@@ -174,7 +174,10 @@ class SimpleWrites:
             with as_fileobj(value) as fileobj:
                 value = fileobj.read()
         client.put_object(
-            Bucket=bucket, Key=key, Body=bytes(value), **_put_args(self.content_type, key)
+            Bucket=bucket,
+            Key=key,
+            Body=bytes(value),
+            **_put_args(self.content_type, key),
         )
 
 
