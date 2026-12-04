@@ -1,7 +1,7 @@
 {
-  "collection_duration_seconds": 7.809808731079102,
-  "commit_message": "object_metadata review fixes: carry storage class, encryption, object lock; conditional copy; own HeadObject error seam; limits before the wire",
-  "commit_sha": "8494271dc491707a304cf25c8e569627c007d111",
+  "collection_duration_seconds": 9.11916708946228,
+  "commit_message": "Merge 8494271dc491707a304cf25c8e569627c007d111 into f54d520cf4eb9d9337b4e71093107d84e8e965d7",
+  "commit_sha": "a299097b59bd3e85c1db4e9b7312f31fba51f734",
   "metrics": {
     "coverage": {
       "branch_coverage": 0.0,
@@ -11,19 +11,19 @@
       "statements_total": 0
     },
     "umpyre_stats": {
-      "comment_lines": 30811,
-      "comment_lines_ratio": 0.03352760796279329,
-      "docs_lines": 52516,
-      "empty_lines": 96394,
-      "empty_lines_ratio": 0.10489306552742515,
-      "files_analyzed": 2463,
-      "function_lines": 466841,
-      "function_lines_ratio": 0.50800240267951,
-      "mean_lines_per_function": 13.630394160583942,
-      "num_classes": 7151,
-      "num_functions": 34250,
-      "pypi_version": "1.0.12",
-      "total_lines": 918974
+      "comment_lines": 31102,
+      "comment_lines_ratio": 0.03365427273573248,
+      "docs_lines": 53341,
+      "empty_lines": 97342,
+      "empty_lines_ratio": 0.10533001789729507,
+      "files_analyzed": 2474,
+      "function_lines": 470379,
+      "function_lines_ratio": 0.5089789452498588,
+      "mean_lines_per_function": 13.635359596486651,
+      "num_classes": 7203,
+      "num_functions": 34497,
+      "pypi_version": "1.0.13",
+      "total_lines": 924162
     },
     "wily": {
       "cyclomatic_avg": 0.0,
@@ -42,6 +42,6 @@
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-04T21:07:05.823196Z",
+  "timestamp": "2026-12-04T21:07:12.595663Z",
   "workflow_status": {}
 }
