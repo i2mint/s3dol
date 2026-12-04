@@ -17,7 +17,8 @@ caller directly (they are not ``ClientError``s and the error seam does not —
 and must not — convert them to ``KeyError``).
 
 Every strategy takes ``content_type``: ``"guess"`` (the default: from the key's
-extension, so ``k.mp3`` lands as ``audio/mpeg``), ``None`` (send none, as before
+extension, so ``k.mp3`` lands as ``audio/mpeg``; browser-active types such as
+html/svg are never guessed), ``None`` (send none, as before
 1.1), a fixed MIME string, or a ``callable(key)``.
 
 >>> strategy = transfer_writes(multipart_threshold=16 * 2**20)
@@ -53,6 +54,10 @@ def resolve_content_type(spec: ContentTypeSpec, key: str) -> Union[str, None]:
     'audio/mpeg'
     >>> resolve_content_type("guess", "no_extension") is None
     True
+    >>> resolve_content_type("guess", "a.json.gz")
+    'application/gzip'
+    >>> resolve_content_type("guess", "page.html") is None
+    True
     >>> resolve_content_type(None, "a.mp3") is None
     True
     >>> resolve_content_type("text/csv", "a.mp3")
@@ -65,8 +70,37 @@ def resolve_content_type(spec: ContentTypeSpec, key: str) -> Union[str, None]:
     if callable(spec):
         return spec(key)
     if spec == GUESS:
-        return mimetypes.guess_type(key, strict=False)[0]
+        return _guess(key)
+    if "/" not in spec:
+        raise ValueError(
+            f"content_type must be 'guess', None, a MIME type like 'audio/mpeg', "
+            f"or a callable(key); got {spec!r}."
+        )
     return spec
+
+
+#: Types a browser renders *actively* (script can run). Never guessed: an
+#: uploaded ``x.html`` or ``x.svg`` must still download, not render inline, from
+#: a public bucket or presigned URL. Set them explicitly with a fixed or callable
+#: ``content_type`` if you mean it.
+_ACTIVE_TYPES = frozenset(
+    {
+        "text/html",
+        "application/xhtml+xml",
+        "image/svg+xml",
+        "text/javascript",
+        "application/javascript",
+        "text/xml",
+        "application/xml",
+    }
+)
+
+
+def _guess(key: str) -> Union[str, None]:
+    mime, encoding = mimetypes.guess_type(key, strict=False)
+    if encoding:  # ``a.json.gz``: the type describes the inside, not these bytes
+        return "application/gzip" if encoding == "gzip" else None
+    return None if mime in _ACTIVE_TYPES else mime
 
 
 def _put_args(spec: ContentTypeSpec, key: str) -> dict:

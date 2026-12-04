@@ -53,7 +53,7 @@ from s3dol.errors import (
     translating_s3_errors,
 )
 from s3dol.reads import DEFAULT_READS, ReadStrategy
-from s3dol.writes import DEFAULT_WRITES, IfAbsentWrites, WriteStrategy
+from s3dol.writes import DEFAULT_WRITES, GUESS, IfAbsentWrites, WriteStrategy
 
 #: S3's real limit is 1024 **UTF-8 bytes** (enforced client-side so moto and
 #: AWS agree — moto accepts longer keys; ADR-0006 §4).
@@ -324,7 +324,9 @@ class _BucketBase:
 
     def _op_write_if_absent(self, _id: str, value) -> None:
         """One conditional PutObject (``If-None-Match: *``), whatever ``writes`` is."""
-        IfAbsentWrites()(self.client, self.bucket, _id, value)
+        IfAbsentWrites(content_type=getattr(self.writes, "content_type", GUESS))(
+            self.client, self.bucket, _id, value
+        )
 
     def _op_delete(self, _id: str) -> None:
         self.client.delete_object(Bucket=self.bucket, Key=_id)
