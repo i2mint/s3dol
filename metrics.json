@@ -1,7 +1,7 @@
 {
-  "collection_duration_seconds": 9.087884187698364,
-  "commit_message": "feat: object_metadata(store)[key]: user metadata as a MutableMapping, writes self-copy (#12 item 3)",
-  "commit_sha": "399a9b93f02012689b2646f09f93178696590d63",
+  "collection_duration_seconds": 9.15646505355835,
+  "commit_message": "Merge 399a9b93f02012689b2646f09f93178696590d63 into 626cf7d5b033b0886766a8600d52865233c0bb3b",
+  "commit_sha": "5485b780fa8f1d69ca0840d2308bdff3b04d4864",
   "metrics": {
     "coverage": {
       "branch_coverage": 0.0,
@@ -34,14 +34,14 @@
     },
     "workflow_status": {
       "last_run_status": "success",
-      "last_success_timestamp": "2026-12-04T21:04:02Z",
+      "last_success_timestamp": "2026-12-04T21:04:23Z",
       "recent_failure_count": 0,
-      "run_url": "https://github.com/i2mint/s3dol/actions/runs/47424542195",
+      "run_url": "https://github.com/i2mint/s3dol/actions/runs/47424879112",
       "total_runs_analyzed": 10
     }
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-04T21:04:20.585545Z",
+  "timestamp": "2026-12-04T21:04:35.599463Z",
   "workflow_status": {}
 }
