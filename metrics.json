@@ -1,7 +1,7 @@
 {
-  "collection_duration_seconds": 7.415391445159912,
-  "commit_message": "feat: object_tags(store)[key]: an object's tags as a MutableMapping (#12 item 3)",
-  "commit_sha": "ed755c131a448944fcda71b0d212ca60a0793fe8",
+  "collection_duration_seconds": 8.261940479278564,
+  "commit_message": "Merge ed755c131a448944fcda71b0d212ca60a0793fe8 into 05dea668b88f6a5283cb062057f67dd5f67ae226",
+  "commit_sha": "1b13a6baab77877277724aa7ea501aefd3cc273a",
   "metrics": {
     "coverage": {
       "branch_coverage": 0.0,
@@ -11,19 +11,19 @@
       "statements_total": 0
     },
     "umpyre_stats": {
-      "comment_lines": 31096,
-      "comment_lines_ratio": 0.03365743151022246,
-      "docs_lines": 53304,
-      "empty_lines": 97307,
-      "empty_lines_ratio": 0.1053223465386293,
-      "files_analyzed": 2474,
-      "function_lines": 470206,
-      "function_lines_ratio": 0.5089376846120293,
-      "mean_lines_per_function": 13.638251588015198,
-      "num_classes": 7200,
-      "num_functions": 34477,
+      "comment_lines": 30805,
+      "comment_lines_ratio": 0.03353074803882405,
+      "docs_lines": 52479,
+      "empty_lines": 96359,
+      "empty_lines_ratio": 0.10488522481003233,
+      "files_analyzed": 2463,
+      "function_lines": 466668,
+      "function_lines_ratio": 0.5079606273586087,
+      "mean_lines_per_function": 13.63330411919369,
+      "num_classes": 7148,
+      "num_functions": 34230,
       "pypi_version": "1.0.12",
-      "total_lines": 923897
+      "total_lines": 918709
     },
     "wily": {
       "cyclomatic_avg": 0.0,
@@ -34,14 +34,14 @@
     },
     "workflow_status": {
       "last_run_status": "success",
-      "last_success_timestamp": "2026-12-04T20:55:20Z",
+      "last_success_timestamp": "2026-12-04T20:59:30Z",
       "recent_failure_count": 0,
-      "run_url": "https://github.com/i2mint/s3dol/actions/runs/47423352578",
+      "run_url": "https://github.com/i2mint/s3dol/actions/runs/47423894411",
       "total_runs_analyzed": 10
     }
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-04T20:59:21.087662Z",
+  "timestamp": "2026-12-04T20:59:37.311618Z",
   "workflow_status": {}
 }
