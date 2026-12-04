@@ -1,8 +1,16 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-04T20:11:02.267612Z
-commit_sha,c00801bb72f93312e35a09acc326795decce6189
-commit_message,Merge 0f139c4a5194ab4db14926ce5612352f49b98fff into 332d4851e654f4fd569af8afcb56ab5b10c70798
+timestamp,2026-12-04T20:13:37.705597Z
+commit_sha,1f77842c5444b5d6fc09c32e85fd1f786209404e
+commit_message,"Writes set Content-Type (guessed from the key by default) (#36)
+
+* feat: writes set Content-Type, guessed from the key by default (content_type seam on every write strategy)
+
+Closes #35
+
+* Content-Type: no active or compressed-mislabelled guesses, put_if_absent follows the store, validate spec (review fixes)
+
+* Fix put_if_absent content-type test"
 python_version,3.10
 metrics.umpyre_stats.num_functions,34411
 metrics.umpyre_stats.num_classes,7188
@@ -17,10 +25,10 @@ metrics.umpyre_stats.function_lines_ratio,0.5088760152101467
 metrics.umpyre_stats.mean_lines_per_function,13.654383772630844
 metrics.umpyre_stats.files_analyzed,2474
 metrics.umpyre_stats.pypi_version,1.0.7
-metrics.workflow_status.last_run_status,failure
-metrics.workflow_status.last_success_timestamp,2026-12-04T20:08:59Z
+metrics.workflow_status.last_run_status,success
+metrics.workflow_status.last_success_timestamp,2026-12-04T20:11:12Z
 metrics.workflow_status.recent_failure_count,2
-metrics.workflow_status.run_url,https://github.com/i2mint/s3dol/actions/runs/47415654474
+metrics.workflow_status.run_url,https://github.com/i2mint/s3dol/actions/runs/47415721679
 metrics.workflow_status.total_runs_analyzed,10
 metrics.wily.cyclomatic_avg,0.0
 metrics.wily.maintainability_index,0.0
@@ -33,4 +41,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,7.047039985656738
+collection_duration_seconds,5.336404800415039
