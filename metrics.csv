@@ -1,8 +1,8 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-04T20:44:21.081703Z
-commit_sha,41ef2925c8a95020525289409aaa79a12e09161a
-commit_message,"feat: in_flight_uploads(store): in-flight multipart uploads as a mapping, del aborts (#12 item 1)"
+timestamp,2026-12-04T20:44:27.817262Z
+commit_sha,2c2a7d887482323952376435db7085271afd9258
+commit_message,Merge 41ef2925c8a95020525289409aaa79a12e09161a into 301a8d0d5b349715c1f1ed812098405d119b23a5
 python_version,3.10
 metrics.umpyre_stats.num_functions,34179
 metrics.umpyre_stats.num_classes,7139
@@ -16,7 +16,7 @@ metrics.umpyre_stats.comment_lines_ratio,0.03354291986636408
 metrics.umpyre_stats.function_lines_ratio,0.5079286432992565
 metrics.umpyre_stats.mean_lines_per_function,13.646946955733052
 metrics.umpyre_stats.files_analyzed,2463
-metrics.umpyre_stats.pypi_version,1.0.9
+metrics.umpyre_stats.pypi_version,1.0.10
 metrics.workflow_status.last_run_status,success
 metrics.workflow_status.last_success_timestamp,2026-12-04T20:43:19Z
 metrics.workflow_status.recent_failure_count,0
@@ -36,4 +36,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,5.4936909675598145
+collection_duration_seconds,7.245317697525024
