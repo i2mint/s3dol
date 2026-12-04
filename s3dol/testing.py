@@ -34,6 +34,7 @@ from s3dol.capabilities import (
     BucketInFlightUploads,
     BucketInfo,
     BucketListedInfo,
+    BucketObjectTags,
     BucketObjectVersions,
     BucketUrls,
 )
@@ -64,6 +65,7 @@ class _FakeBackend:
     def __init__(self, data: Optional[dict] = None, *, bucket_exists: bool = True):
         self.data: dict = dict(data or {})
         self.uploads: dict = {}  # (key, upload_id) -> in-flight multipart upload row
+        self.tags: dict = {}  # wire key -> {tag: value}
         self.versions: dict = {}  # (key, version_id) -> ListObjectVersions row
         self.content_types: dict = {}  # key -> what the write sent (else the S3 default)
         self.bucket_exists = bucket_exists
@@ -221,6 +223,7 @@ class _FakeOps:
     def _op_delete(self, _id):
         self._check_bucket("DeleteObject")
         self._backing.data.pop(_id, None)  # idempotent, like the wire
+        self._backing.tags.pop(_id, None)
 
     def _op_bulk_delete(self, _ids):
         self._check_bucket("DeleteObjects")
@@ -242,6 +245,22 @@ class _FakeOps:
             if key.startswith(base)
         ]
         yield {"Uploads": rows}
+
+    def _op_get_tags(self, _id):
+        self._check_bucket("GetObjectTagging")
+        if _id not in self._backing.data:
+            raise _client_error("NoSuchKey", 404, "GetObjectTagging")
+        return dict(self._backing.tags.get(_id, {}))
+
+    def _op_put_tags(self, _id, tags):
+        self._check_bucket("PutObjectTagging")
+        if _id not in self._backing.data:
+            raise _client_error("NoSuchKey", 404, "PutObjectTagging")
+        self._backing.tags[_id] = dict(tags)
+
+    def _op_delete_tags(self, _id):
+        self._check_bucket("DeleteObjectTagging")
+        self._backing.tags.pop(_id, None)
 
     def _op_list_versions_pages(self, *, prefix=None):
         self._check_bucket("ListObjectVersions")
@@ -283,6 +302,7 @@ class _FakeOps:
             "listed_info": FakeBucketListedInfo,
             "in_flight_uploads": FakeBucketInFlightUploads,
             "object_versions": FakeBucketObjectVersions,
+            "object_tags": FakeBucketObjectTags,
         }[kind]
         return sibling_class(
             **{**super()._sibling_kwargs(), **options}, backing=self._backing
@@ -418,6 +438,10 @@ class FakeBucketInFlightUploads(_FakeOps, BucketInFlightUploads):
 
 
 class FakeBucketObjectVersions(_FakeOps, BucketObjectVersions):
+    pass
+
+
+class FakeBucketObjectTags(_FakeOps, BucketObjectTags):
     pass
 
 

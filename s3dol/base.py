@@ -286,6 +286,7 @@ class _BucketBase:
             "listed_info": _capabilities.BucketListedInfo,
             "in_flight_uploads": _capabilities.BucketInFlightUploads,
             "object_versions": _capabilities.BucketObjectVersions,
+            "object_tags": _capabilities.BucketObjectTags,
         }[kind]
         return sibling_class(**{**self._sibling_kwargs(), **options})
 
@@ -318,6 +319,20 @@ class _BucketBase:
         return paginator.paginate(
             Bucket=self.bucket, Prefix=self.prefix if prefix is None else prefix
         )
+
+    def _op_get_tags(self, _id: str) -> dict:
+        response = self.client.get_object_tagging(Bucket=self.bucket, Key=_id)
+        return {t["Key"]: t["Value"] for t in response.get("TagSet", ())}
+
+    def _op_put_tags(self, _id: str, tags: dict) -> None:
+        self.client.put_object_tagging(
+            Bucket=self.bucket,
+            Key=_id,
+            Tagging={"TagSet": [{"Key": k, "Value": v} for k, v in tags.items()]},
+        )
+
+    def _op_delete_tags(self, _id: str) -> None:
+        self.client.delete_object_tagging(Bucket=self.bucket, Key=_id)
 
     def _op_list_versions_pages(self, *, prefix: Optional[str] = None):
         """Pages of ``ListObjectVersions`` (``Versions`` and ``DeleteMarkers`` rows)."""

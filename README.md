@@ -65,6 +65,8 @@ Interrupted large writes leave in-flight multipart uploads that S3 keeps billing
 
 `s3dol.object_versions(s)` is the same shape for versioned buckets: `(key, version_id) -> ObjectVersion` (delete markers included, `is_delete_marker`), listing from `ListObjectVersions`, and `del` removes that one version **permanently** (on a delete marker, it brings the object back), so it is refused unless you ask: `s3dol.object_versions(s, permanent_delete=True)`. Metadata only: read a version's bytes through the handle's `client` with `VersionId`.
 
+`s3dol.object_tags(s)[key]` is that object's tags as a `MutableMapping[str, str]` (at most 10), live against S3: each read is a `GetObjectTagging`, and since S3 replaces the whole set, each write is a read-modify-write (not atomic; `update` and `.replace(d)` do one for the batch, `.clear()` deletes them all).
+
 **Test without a cloud** — no network, no docker, no moto:
 
 ```python
