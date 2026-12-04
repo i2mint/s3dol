@@ -1,6 +1,6 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-04T21:03:10.387887Z
+timestamp,2026-12-04T21:03:19.701081Z
 commit_sha,626cf7d5b033b0886766a8600d52865233c0bb3b
 commit_message,"object_tags: an object's tags as a MutableMapping (#12, item 3) (#42)
 
@@ -8,18 +8,18 @@ commit_message,"object_tags: an object's tags as a MutableMapping (#12, item 3) 
 
 * object_tags review fixes: missing object is not a KeyError, reads never deny-as-absent, client-side tag validation, fake matches S3 on overwrite and bulk delete"
 python_version,3.10
-metrics.umpyre_stats.num_functions,34477
-metrics.umpyre_stats.num_classes,7200
-metrics.umpyre_stats.total_lines,923923
-metrics.umpyre_stats.empty_lines,97308
-metrics.umpyre_stats.comment_lines,31099
-metrics.umpyre_stats.docs_lines,53310
-metrics.umpyre_stats.function_lines,470225
-metrics.umpyre_stats.empty_lines_ratio,0.1053204650171064
-metrics.umpyre_stats.comment_lines_ratio,0.033659731384541786
-metrics.umpyre_stats.function_lines_ratio,0.5089439271454439
-metrics.umpyre_stats.mean_lines_per_function,13.638802680047569
-metrics.umpyre_stats.files_analyzed,2474
+metrics.umpyre_stats.num_functions,34230
+metrics.umpyre_stats.num_classes,7148
+metrics.umpyre_stats.total_lines,918735
+metrics.umpyre_stats.empty_lines,96360
+metrics.umpyre_stats.comment_lines,30808
+metrics.umpyre_stats.docs_lines,52485
+metrics.umpyre_stats.function_lines,466687
+metrics.umpyre_stats.empty_lines_ratio,0.10488334503420464
+metrics.umpyre_stats.comment_lines_ratio,0.033533064485406563
+metrics.umpyre_stats.function_lines_ratio,0.5079669327934606
+metrics.umpyre_stats.mean_lines_per_function,13.633859187846918
+metrics.umpyre_stats.files_analyzed,2463
 metrics.umpyre_stats.pypi_version,1.0.12
 metrics.workflow_status.last_run_status,success
 metrics.workflow_status.last_success_timestamp,2026-12-04T21:01:42Z
@@ -40,4 +40,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,6.7695159912109375
+collection_duration_seconds,9.816572666168213

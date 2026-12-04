@@ -1,0 +1,47 @@
+{
+  "collection_duration_seconds": 9.816572666168213,
+  "commit_message": "object_tags: an object's tags as a MutableMapping (#12, item 3) (#42)\n\n* feat: object_tags(store)[key]: an object's tags as a MutableMapping (#12 item 3)\n\n* object_tags review fixes: missing object is not a KeyError, reads never deny-as-absent, client-side tag validation, fake matches S3 on overwrite and bulk delete",
+  "commit_sha": "626cf7d5b033b0886766a8600d52865233c0bb3b",
+  "metrics": {
+    "coverage": {
+      "branch_coverage": 0.0,
+      "error": "No coverage file found",
+      "line_coverage": 0.0,
+      "statements_covered": 0,
+      "statements_total": 0
+    },
+    "umpyre_stats": {
+      "comment_lines": 30808,
+      "comment_lines_ratio": 0.033533064485406563,
+      "docs_lines": 52485,
+      "empty_lines": 96360,
+      "empty_lines_ratio": 0.10488334503420464,
+      "files_analyzed": 2463,
+      "function_lines": 466687,
+      "function_lines_ratio": 0.5079669327934606,
+      "mean_lines_per_function": 13.633859187846918,
+      "num_classes": 7148,
+      "num_functions": 34230,
+      "pypi_version": "1.0.12",
+      "total_lines": 918735
+    },
+    "wily": {
+      "cyclomatic_avg": 0.0,
+      "error": "wily report failed: Usage: wily report [OPTIONS] FILE [METRICS]...\nTry 'wily report --help' for help.\n\nError: Invalid value for '-f' / '--format': 'json' is not one of 'CONSOLE', 'HTML'.\n",
+      "files_analyzed": 0,
+      "maintainability_index": 0.0,
+      "total_loc": 0
+    },
+    "workflow_status": {
+      "last_run_status": "success",
+      "last_success_timestamp": "2026-12-04T21:01:42Z",
+      "recent_failure_count": 0,
+      "run_url": "https://github.com/i2mint/s3dol/actions/runs/47424235956",
+      "total_runs_analyzed": 10
+    }
+  },
+  "python_version": "3.10",
+  "schema_version": "1.0",
+  "timestamp": "2026-12-04T21:03:19.701081Z",
+  "workflow_status": {}
+}
