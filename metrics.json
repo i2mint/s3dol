@@ -1,7 +1,7 @@
 {
-  "collection_duration_seconds": 9.992029666900635,
-  "commit_message": "Active-type pattern: whole-word xml, so Office files keep their type; PostScript too",
-  "commit_sha": "1dba8ce3bdb001ba8a4c69cb906e29a9661387fe",
+  "collection_duration_seconds": 7.886299133300781,
+  "commit_message": "Merge 1dba8ce3bdb001ba8a4c69cb906e29a9661387fe into 6169be5b4bcae744e4e399c0560e2c1f87904201",
+  "commit_sha": "06e6df0d9bc549a245812535d1d7c1a49812ba98",
   "metrics": {
     "coverage": {
       "branch_coverage": 0.0,
@@ -42,6 +42,6 @@
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-08T12:54:18.401779Z",
+  "timestamp": "2026-12-08T12:54:22.704720Z",
   "workflow_status": {}
 }
