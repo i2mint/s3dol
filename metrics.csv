@@ -1,38 +1,26 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-04T21:39:25.589329Z
-commit_sha,67c0520f9be186d83fd85fbdcc46fd12d7f79334
-commit_message,"s3dol.aio: an awaitable view of any store (#12, item 8) (#47)
-
-* feat: s3dol.aio: an awaitable view of any store, with bounded concurrent bulk calls (#12 item 8)
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
-
-* s3dol.aio review fixes: a dedicated pool caps calls across loops, bounded bulk workers, validated bulk writes, listing closed on break, honest run seam
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
-
----------
-
-Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>"
+timestamp,2026-12-08T12:47:39.226542Z
+commit_sha,1d5eb7e56ae4b391cc58a5e17922656dd5a8af29
+commit_message,Merge 192264e8402338b9d6fcb3c654237ad23864eb91 into 6169be5b4bcae744e4e399c0560e2c1f87904201
 python_version,3.10
-metrics.umpyre_stats.num_functions,35363
-metrics.umpyre_stats.num_classes,7275
-metrics.umpyre_stats.total_lines,941337
-metrics.umpyre_stats.empty_lines,99629
-metrics.umpyre_stats.comment_lines,31689
-metrics.umpyre_stats.docs_lines,56139
-metrics.umpyre_stats.function_lines,482710
-metrics.umpyre_stats.empty_lines_ratio,0.10583776054696671
-metrics.umpyre_stats.comment_lines_ratio,0.03366382071457937
-metrics.umpyre_stats.function_lines_ratio,0.5127919119295216
-metrics.umpyre_stats.mean_lines_per_function,13.650142804626304
-metrics.umpyre_stats.files_analyzed,2516
-metrics.umpyre_stats.pypi_version,1.0.17
+metrics.umpyre_stats.num_functions,35377
+metrics.umpyre_stats.num_classes,7304
+metrics.umpyre_stats.total_lines,957665
+metrics.umpyre_stats.empty_lines,99730
+metrics.umpyre_stats.comment_lines,31725
+metrics.umpyre_stats.docs_lines,56227
+metrics.umpyre_stats.function_lines,483361
+metrics.umpyre_stats.empty_lines_ratio,0.1041387123889878
+metrics.umpyre_stats.comment_lines_ratio,0.03312745062208601
+metrics.umpyre_stats.function_lines_ratio,0.5047286890509729
+metrics.umpyre_stats.mean_lines_per_function,13.663142719846228
+metrics.umpyre_stats.files_analyzed,2519
+metrics.umpyre_stats.pypi_version,1.0.18
 metrics.workflow_status.last_run_status,success
-metrics.workflow_status.last_success_timestamp,2026-12-04T21:37:41Z
+metrics.workflow_status.last_success_timestamp,2026-12-04T21:40:48Z
 metrics.workflow_status.recent_failure_count,0
-metrics.workflow_status.run_url,https://github.com/i2mint/s3dol/actions/runs/47430194637
+metrics.workflow_status.run_url,https://github.com/i2mint/s3dol/actions/runs/47430871184
 metrics.workflow_status.total_runs_analyzed,10
 metrics.wily.cyclomatic_avg,0.0
 metrics.wily.maintainability_index,0.0
@@ -48,4 +36,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,9.596035957336426
+collection_duration_seconds,6.644692897796631
