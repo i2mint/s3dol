@@ -86,8 +86,10 @@ def resolve_content_type(spec: ContentTypeSpec, key: str) -> Union[str, None]:
 #: or callable ``content_type`` if you mean it. A pattern, not a list: the guess
 #: comes from the host's ``mime.types`` files, which name many ``+xml`` types.
 _ACTIVE_TYPE = re.compile(
-    r"xml|html|script|xsl|svg|^message/|shockwave|x-component", re.IGNORECASE
-)
+    r"\bxml\b|html|(?:java|ecma|vb)script|\bscript\b|xsl|svg|^message/|shockwave"
+    r"|x-component",
+    re.IGNORECASE,
+)  # ``\bxml\b``: every ``+xml`` and ``text/xml``, not ``openxmlformats`` (Office files)
 
 
 def _guess(key: str) -> Union[str, None]:

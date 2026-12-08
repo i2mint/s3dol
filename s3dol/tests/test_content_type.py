@@ -185,3 +185,22 @@ def test_guess_never_gives_a_type_a_browser_runs_script_in(key, monkeypatch):
         lambda k, strict=False: (table[k.rsplit(".", 1)[1]], None),
     )
     assert writes.resolve_content_type("guess", key) is None
+
+
+@pytest.mark.parametrize(
+    "key, mime",
+    [
+        ("a.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
+        ("a.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+        ("a.pptx", "application/vnd.openxmlformats-officedocument.presentationml.presentation"),
+        ("a.epub", "application/epub+zip"),
+        ("a.ps", "application/postscript"),
+    ],
+)
+def test_types_browsers_only_download_keep_their_type(key, mime, monkeypatch):
+    """The active-type pattern must not catch Office files (``openxmlformats``), epub
+    or PostScript: browsers download them, and they had their type before."""
+    from s3dol import writes
+
+    monkeypatch.setattr(writes.mimetypes, "guess_type", lambda k, strict=False: (mime, None))
+    assert writes.resolve_content_type("guess", key) == mime
