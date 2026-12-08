@@ -284,6 +284,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">mimetypes</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Protocol</span><span class="p">,</span> <span class="n">Union</span>
 
@@ -341,27 +342,27 @@
 
 
 <span class="c1">#: Types a browser renders *actively* (script can run). Never guessed: an</span>
-<span class="c1">#: uploaded ``x.html`` or ``x.svg`` must still download, not render inline, from</span>
-<span class="c1">#: a public bucket or presigned URL. Set them explicitly with a fixed or callable</span>
-<span class="c1">#: ``content_type`` if you mean it.</span>
-<span class="n">_ACTIVE_TYPES</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
-    <span class="p">{</span>
-        <span class="s2">"text/html"</span><span class="p">,</span>
-        <span class="s2">"application/xhtml+xml"</span><span class="p">,</span>
-        <span class="s2">"image/svg+xml"</span><span class="p">,</span>
-        <span class="s2">"text/javascript"</span><span class="p">,</span>
-        <span class="s2">"application/javascript"</span><span class="p">,</span>
-        <span class="s2">"text/xml"</span><span class="p">,</span>
-        <span class="s2">"application/xml"</span><span class="p">,</span>
-    <span class="p">}</span>
-<span class="p">)</span>
+<span class="c1">#: uploaded ``x.html``, ``x.svg`` or ``x.rss`` must still download, not render</span>
+<span class="c1">#: inline, from a public bucket or presigned URL. Set them explicitly with a fixed</span>
+<span class="c1">#: or callable ``content_type`` if you mean it. A pattern, not a list: the guess</span>
+<span class="c1">#: comes from the host's ``mime.types`` files, which name many ``+xml`` types.</span>
+<span class="n">_ACTIVE_TYPE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+    <span class="sa">r</span><span class="s2">"\bxml\b|html|(?:java|ecma|vb)script|\bscript\b|xsl|svg|^message/|shockwave"</span>
+    <span class="sa">r</span><span class="s2">"|x-component"</span><span class="p">,</span>
+    <span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span><span class="p">,</span>
+<span class="p">)</span>  <span class="c1"># ``\bxml\b``: every ``+xml`` and ``text/xml``, not ``openxmlformats`` (Office files)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_guess</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="kc">None</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""The type of ``key`` from its extension, unless a browser would run script in it.</span>
+
+<span class="sd">    &gt;&gt;&gt; [_guess(k) for k in ("a.mp3", "a.html", "a.svg", "a.xml", "a.xhtml", "a.js")]</span>
+<span class="sd">    ['audio/mpeg', None, None, None, None, None]</span>
+<span class="sd">    """</span>
     <span class="n">mime</span><span class="p">,</span> <span class="n">encoding</span> <span class="o">=</span> <span class="n">mimetypes</span><span class="o">.</span><span class="n">guess_type</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">encoding</span><span class="p">:</span>  <span class="c1"># ``a.json.gz``: the type describes the inside, not these bytes</span>
         <span class="k">return</span> <span class="s2">"application/gzip"</span> <span class="k">if</span> <span class="n">encoding</span> <span class="o">==</span> <span class="s2">"gzip"</span> <span class="k">else</span> <span class="kc">None</span>
-    <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">mime</span> <span class="ow">in</span> <span class="n">_ACTIVE_TYPES</span> <span class="k">else</span> <span class="n">mime</span>
+    <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">mime</span> <span class="ow">and</span> <span class="n">_ACTIVE_TYPE</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">mime</span><span class="p">)</span> <span class="k">else</span> <span class="n">mime</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_put_args</span><span class="p">(</span><span class="n">spec</span><span class="p">:</span> <span class="n">ContentTypeSpec</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
@@ -536,7 +537,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=5eeb4d62"></script>
+</div><script src="../../_static/documentation_options.js?v=fc9cbc25"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

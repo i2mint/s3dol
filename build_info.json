@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-04T21:40:05Z",
+  "built_at": "2026-12-08T12:57:30Z",
   "package": {
     "name": "s3dol",
-    "version": "1.0.17",
+    "version": "1.0.18",
     "display_name": "s3dol",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "67c0520f9be186d83fd85fbdcc46fd12d7f79334",
-    "short_commit": "67c0520",
+    "commit": "dd3dc0c358fc766d1c25f4ca8f8286fedcfac3fe",
+    "short_commit": "dd3dc0c",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/s3dol",
-    "commit_url": "https://github.com/i2mint/s3dol/commit/67c0520f9be186d83fd85fbdcc46fd12d7f79334",
+    "commit_url": "https://github.com/i2mint/s3dol/commit/dd3dc0c358fc766d1c25f4ca8f8286fedcfac3fe",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/s3dol",
-    "sha": "67c0520f9be186d83fd85fbdcc46fd12d7f79334",
+    "sha": "dd3dc0c358fc766d1c25f4ca8f8286fedcfac3fe",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "47430493137",
-    "run_url": "https://github.com/i2mint/s3dol/actions/runs/47430493137",
+    "run_id": "48064643672",
+    "run_url": "https://github.com/i2mint/s3dol/actions/runs/48064643672",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,16 +60,16 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "1.0.18",
+    "latest": "1.0.19",
     "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/s3dol && cd s3dol\ngit checkout 67c0520f9be186d83fd85fbdcc46fd12d7f79334\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/s3dol && cd s3dol\ngit checkout dd3dc0c358fc766d1c25f4ca8f8286fedcfac3fe\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": false,
     "notes": [
-      "The documented version (1.0.17) is behind the latest release on PyPI (1.0.18): `pip install s3dol` gives newer code than these docs describe."
+      "The documented version (1.0.18) is behind the latest release on PyPI (1.0.19): `pip install s3dol` gives newer code than these docs describe."
     ]
   }
 }
