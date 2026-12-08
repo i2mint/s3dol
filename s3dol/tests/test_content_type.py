@@ -157,3 +157,31 @@ def test_a_real_handle_sends_the_stores_strategy():
     default.connection = h.connection
     default.write(b"x")
     assert c.calls[1][1]["ContentType"] == "audio/mpeg"
+
+
+@pytest.mark.parametrize(
+    "key",
+    ["feed.rss", "feed.atom", "a.xsl", "a.xslt", "a.mathml", "a.rdf", "a.xhtml", "a.mht"],
+)
+def test_guess_never_gives_a_type_a_browser_runs_script_in(key, monkeypatch):
+    """Every ``+xml`` type, XSL and ``message/*`` (mhtml) is left unset, so the object
+    downloads instead of rendering inline. The types are pinned here, since the host's
+    ``mime.types`` decides what a guess finds."""
+    from s3dol import writes
+
+    table = {
+        "rss": "application/rss+xml",
+        "atom": "application/atom+xml",
+        "xsl": "application/xslt+xml",
+        "xslt": "application/xslt+xml",
+        "mathml": "application/mathml+xml",
+        "rdf": "application/rdf+xml",
+        "xhtml": "application/xhtml+xml",
+        "mht": "message/rfc822",
+    }
+    monkeypatch.setattr(
+        writes.mimetypes,
+        "guess_type",
+        lambda k, strict=False: (table[k.rsplit(".", 1)[1]], None),
+    )
+    assert writes.resolve_content_type("guess", key) is None
