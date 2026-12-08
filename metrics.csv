@@ -1,26 +1,38 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-08T12:54:29.836619Z
-commit_sha,06e6df0d9bc549a245812535d1d7c1a49812ba98
-commit_message,Merge 1dba8ce3bdb001ba8a4c69cb906e29a9661387fe into 6169be5b4bcae744e4e399c0560e2c1f87904201
+timestamp,2026-12-08T12:56:50.054451Z
+commit_sha,dd3dc0c358fc766d1c25f4ca8f8286fedcfac3fe
+commit_message,"Guess never gives a type a browser runs script in (+xml, xsl, message/*) (#49)
+
+* Guess never gives a type a browser runs script in (+xml, xsl, message/*)
+
+The fixed _ACTIVE_TYPES list missed every +xml type the host's mime.types
+names (rss, atom, xslt, mathml, rdf...), so an uploaded x.rss holding XHTML
+script rendered inline from a public bucket. A pattern now refuses any guessed
+type with xml, html, script, xsl or svg in it, plus message/* (mhtml) and
+flash; those objects download, as before #36.
+
+Fixes #48
+
+* Active-type pattern: whole-word xml, so Office files keep their type; PostScript too"
 python_version,3.10
-metrics.umpyre_stats.num_functions,35624
-metrics.umpyre_stats.num_classes,7356
-metrics.umpyre_stats.total_lines,962861
-metrics.umpyre_stats.empty_lines,100678
-metrics.umpyre_stats.comment_lines,32016
-metrics.umpyre_stats.docs_lines,57051
-metrics.umpyre_stats.function_lines,486904
-metrics.umpyre_stats.empty_lines_ratio,0.1045613022024986
-metrics.umpyre_stats.comment_lines_ratio,0.033250905374711405
-metrics.umpyre_stats.function_lines_ratio,0.5056846211446927
-metrics.umpyre_stats.mean_lines_per_function,13.667864361104874
-metrics.umpyre_stats.files_analyzed,2530
+metrics.umpyre_stats.num_functions,35377
+metrics.umpyre_stats.num_classes,7304
+metrics.umpyre_stats.total_lines,957667
+metrics.umpyre_stats.empty_lines,99730
+metrics.umpyre_stats.comment_lines,31725
+metrics.umpyre_stats.docs_lines,56227
+metrics.umpyre_stats.function_lines,483361
+metrics.umpyre_stats.empty_lines_ratio,0.10413849490480512
+metrics.umpyre_stats.comment_lines_ratio,0.03312738143843319
+metrics.umpyre_stats.function_lines_ratio,0.5047276349712374
+metrics.umpyre_stats.mean_lines_per_function,13.663142719846228
+metrics.umpyre_stats.files_analyzed,2519
 metrics.umpyre_stats.pypi_version,1.0.18
 metrics.workflow_status.last_run_status,success
-metrics.workflow_status.last_success_timestamp,2026-12-08T12:54:25Z
+metrics.workflow_status.last_success_timestamp,2026-12-08T12:54:38Z
 metrics.workflow_status.recent_failure_count,0
-metrics.workflow_status.run_url,https://github.com/i2mint/s3dol/actions/runs/48064185483
+metrics.workflow_status.run_url,https://github.com/i2mint/s3dol/actions/runs/48064199992
 metrics.workflow_status.total_runs_analyzed,10
 metrics.wily.cyclomatic_avg,0.0
 metrics.wily.maintainability_index,0.0
@@ -36,4 +48,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,9.80431842803955
+collection_duration_seconds,8.50783395767212
