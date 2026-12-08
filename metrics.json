@@ -1,5 +1,5 @@
 {
-  "collection_duration_seconds": 6.644692897796631,
+  "collection_duration_seconds": 6.824880838394165,
   "commit_message": "Merge 192264e8402338b9d6fcb3c654237ad23864eb91 into 6169be5b4bcae744e4e399c0560e2c1f87904201",
   "commit_sha": "1d5eb7e56ae4b391cc58a5e17922656dd5a8af29",
   "metrics": {
@@ -11,19 +11,19 @@
       "statements_total": 0
     },
     "umpyre_stats": {
-      "comment_lines": 31725,
-      "comment_lines_ratio": 0.03312745062208601,
-      "docs_lines": 56227,
-      "empty_lines": 99730,
-      "empty_lines_ratio": 0.1041387123889878,
-      "files_analyzed": 2519,
-      "function_lines": 483361,
-      "function_lines_ratio": 0.5047286890509729,
-      "mean_lines_per_function": 13.663142719846228,
-      "num_classes": 7304,
-      "num_functions": 35377,
+      "comment_lines": 32016,
+      "comment_lines_ratio": 0.03325097444174069,
+      "docs_lines": 57051,
+      "empty_lines": 100678,
+      "empty_lines_ratio": 0.10456151939172817,
+      "files_analyzed": 2530,
+      "function_lines": 486904,
+      "function_lines_ratio": 0.5056856715261528,
+      "mean_lines_per_function": 13.667864361104874,
+      "num_classes": 7356,
+      "num_functions": 35624,
       "pypi_version": "1.0.18",
-      "total_lines": 957665
+      "total_lines": 962859
     },
     "wily": {
       "cyclomatic_avg": 0.0,
@@ -42,6 +42,6 @@
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-08T12:47:39.226542Z",
+  "timestamp": "2026-12-08T12:47:43.969285Z",
   "workflow_status": {}
 }
