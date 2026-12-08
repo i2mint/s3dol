@@ -1,21 +1,21 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-08T12:53:52.862740Z
+timestamp,2026-12-08T12:54:18.401779Z
 commit_sha,1dba8ce3bdb001ba8a4c69cb906e29a9661387fe
 commit_message,"Active-type pattern: whole-word xml, so Office files keep their type; PostScript too"
 python_version,3.10
-metrics.umpyre_stats.num_functions,35624
-metrics.umpyre_stats.num_classes,7356
-metrics.umpyre_stats.total_lines,962861
-metrics.umpyre_stats.empty_lines,100678
-metrics.umpyre_stats.comment_lines,32016
-metrics.umpyre_stats.docs_lines,57051
-metrics.umpyre_stats.function_lines,486904
-metrics.umpyre_stats.empty_lines_ratio,0.1045613022024986
-metrics.umpyre_stats.comment_lines_ratio,0.033250905374711405
-metrics.umpyre_stats.function_lines_ratio,0.5056846211446927
-metrics.umpyre_stats.mean_lines_per_function,13.667864361104874
-metrics.umpyre_stats.files_analyzed,2530
+metrics.umpyre_stats.num_functions,35377
+metrics.umpyre_stats.num_classes,7304
+metrics.umpyre_stats.total_lines,957667
+metrics.umpyre_stats.empty_lines,99730
+metrics.umpyre_stats.comment_lines,31725
+metrics.umpyre_stats.docs_lines,56227
+metrics.umpyre_stats.function_lines,483361
+metrics.umpyre_stats.empty_lines_ratio,0.10413849490480512
+metrics.umpyre_stats.comment_lines_ratio,0.03312738143843319
+metrics.umpyre_stats.function_lines_ratio,0.5047276349712374
+metrics.umpyre_stats.mean_lines_per_function,13.663142719846228
+metrics.umpyre_stats.files_analyzed,2519
 metrics.umpyre_stats.pypi_version,1.0.18
 metrics.workflow_status.last_run_status,success
 metrics.workflow_status.last_success_timestamp,2026-12-08T12:47:55Z
@@ -36,4 +36,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,6.567203521728516
+collection_duration_seconds,9.992029666900635

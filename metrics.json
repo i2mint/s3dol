@@ -1,5 +1,5 @@
 {
-  "collection_duration_seconds": 6.567203521728516,
+  "collection_duration_seconds": 9.992029666900635,
   "commit_message": "Active-type pattern: whole-word xml, so Office files keep their type; PostScript too",
   "commit_sha": "1dba8ce3bdb001ba8a4c69cb906e29a9661387fe",
   "metrics": {
@@ -11,19 +11,19 @@
       "statements_total": 0
     },
     "umpyre_stats": {
-      "comment_lines": 32016,
-      "comment_lines_ratio": 0.033250905374711405,
-      "docs_lines": 57051,
-      "empty_lines": 100678,
-      "empty_lines_ratio": 0.1045613022024986,
-      "files_analyzed": 2530,
-      "function_lines": 486904,
-      "function_lines_ratio": 0.5056846211446927,
-      "mean_lines_per_function": 13.667864361104874,
-      "num_classes": 7356,
-      "num_functions": 35624,
+      "comment_lines": 31725,
+      "comment_lines_ratio": 0.03312738143843319,
+      "docs_lines": 56227,
+      "empty_lines": 99730,
+      "empty_lines_ratio": 0.10413849490480512,
+      "files_analyzed": 2519,
+      "function_lines": 483361,
+      "function_lines_ratio": 0.5047276349712374,
+      "mean_lines_per_function": 13.663142719846228,
+      "num_classes": 7304,
+      "num_functions": 35377,
       "pypi_version": "1.0.18",
-      "total_lines": 962861
+      "total_lines": 957667
     },
     "wily": {
       "cyclomatic_avg": 0.0,
@@ -42,6 +42,6 @@
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-08T12:53:52.862740Z",
+  "timestamp": "2026-12-08T12:54:18.401779Z",
   "workflow_status": {}
 }
