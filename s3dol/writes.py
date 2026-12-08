@@ -29,6 +29,7 @@ True
 from __future__ import annotations
 
 import mimetypes
+import re
 from dataclasses import dataclass
 from typing import Any, Callable, Protocol, Union
 
@@ -80,27 +81,27 @@ def resolve_content_type(spec: ContentTypeSpec, key: str) -> Union[str, None]:
 
 
 #: Types a browser renders *actively* (script can run). Never guessed: an
-#: uploaded ``x.html`` or ``x.svg`` must still download, not render inline, from
-#: a public bucket or presigned URL. Set them explicitly with a fixed or callable
-#: ``content_type`` if you mean it.
-_ACTIVE_TYPES = frozenset(
-    {
-        "text/html",
-        "application/xhtml+xml",
-        "image/svg+xml",
-        "text/javascript",
-        "application/javascript",
-        "text/xml",
-        "application/xml",
-    }
-)
+#: uploaded ``x.html``, ``x.svg`` or ``x.rss`` must still download, not render
+#: inline, from a public bucket or presigned URL. Set them explicitly with a fixed
+#: or callable ``content_type`` if you mean it. A pattern, not a list: the guess
+#: comes from the host's ``mime.types`` files, which name many ``+xml`` types.
+_ACTIVE_TYPE = re.compile(
+    r"\bxml\b|html|(?:java|ecma|vb)script|\bscript\b|xsl|svg|^message/|shockwave"
+    r"|x-component",
+    re.IGNORECASE,
+)  # ``\bxml\b``: every ``+xml`` and ``text/xml``, not ``openxmlformats`` (Office files)
 
 
 def _guess(key: str) -> Union[str, None]:
+    """The type of ``key`` from its extension, unless a browser would run script in it.
+
+    >>> [_guess(k) for k in ("a.mp3", "a.html", "a.svg", "a.xml", "a.xhtml", "a.js")]
+    ['audio/mpeg', None, None, None, None, None]
+    """
     mime, encoding = mimetypes.guess_type(key, strict=False)
     if encoding:  # ``a.json.gz``: the type describes the inside, not these bytes
         return "application/gzip" if encoding == "gzip" else None
-    return None if mime in _ACTIVE_TYPES else mime
+    return None if mime and _ACTIVE_TYPE.search(mime) else mime
 
 
 def _put_args(spec: ContentTypeSpec, key: str) -> dict:
