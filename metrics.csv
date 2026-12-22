@@ -1,10 +1,8 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-22T19:50:47.693277Z
-commit_sha,af5ee9a830aebaf330410a0f5edf206ed7d435b2
-commit_message,"s3dol.trees: one rule for whether a local link is the manifest's
-
-Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+timestamp,2026-12-22T19:50:57.725141Z
+commit_sha,267a6391e756a68f832fe095a16970ad70a87e0a
+commit_message,Merge af5ee9a830aebaf330410a0f5edf206ed7d435b2 into 6a0f4fc503d8cc69a212bd42b5f2c45b5399e0c9
 python_version,3.10
 metrics.umpyre_stats.num_functions,35823
 metrics.umpyre_stats.num_classes,7374
@@ -38,4 +36,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,8.051158666610718
+collection_duration_seconds,6.598231077194214
