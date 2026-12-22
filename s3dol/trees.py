@@ -1,10 +1,12 @@
 """A local folder to a store and back: push, verify and pull a tree by its manifest.
 
 A *manifest* is a plain, JSON-able ``dict`` that says what the tree holds:
-``{"files": {relative path: {"size", "sha256"}}, "links": {relative path: target}}``.
-It is what makes the round trip checkable, and it carries the one thing an object
-store cannot hold: symbolic links (a Hugging Face cache is mostly links). Where the
-manifest is kept is the caller's choice (``s3dol.S3Jsons`` is a store for it).
+``{"version": 1, "files": {path: {"size", "sha256"}}, "links": {path: target}, "dirs": [path]}``
+(``dirs`` are the empty folders; an executable file has ``"executable": True``; other
+modes, owners and times are not kept). It is what makes the round trip checkable, and it
+carries what an object store cannot hold, above all symbolic links (a Hugging Face cache
+is mostly links). Where the manifest is kept is the caller's choice (``s3dol.S3Jsons`` is
+a store for it). Extra top-level keys are ignored.
 
 >>> import tempfile, pathlib
 >>> from s3dol.testing import mock_s3
@@ -27,7 +29,9 @@ manifest is kept is the caller's choice (``s3dol.S3Jsons`` is a store for it).
 >>> (back / "latest").read_bytes()
 b'data'
 
-Nothing here deletes anything, locally or in the store.
+What ``verify_tree`` finds wrong is sent again with ``push_tree(..., keys=problems)``.
+Nothing here deletes anything, locally or in the store, and ``pull_tree`` replaces a local
+file that differs only when asked to (``differing="replace"``).
 """
 
 from __future__ import annotations
@@ -35,18 +39,32 @@ from __future__ import annotations
 import hashlib
 import os
 import shutil
-import tempfile
-from collections.abc import Callable, Iterable, Mapping
-from concurrent.futures import ThreadPoolExecutor
+import stat
+import time
+import uuid
+from collections.abc import Callable, Iterable, Iterator, Mapping
+from concurrent.futures import FIRST_EXCEPTION, ThreadPoolExecutor, wait
 from fnmatch import fnmatch
 from pathlib import Path, PurePosixPath
 from typing import Optional
 
 from s3dol.values import Filepath
 
-#: Files moved at the same time (each large one is itself sent in parallel parts).
+MANIFEST_VERSION = 1
+#: Files moved at the same time.
 DFLT_MAX_WORKERS = 8
-_CHUNK_BYTES = 8 * 2**20
+#: Reads of one part of an object before its error is final (waits 1, 2, 4... s between).
+DFLT_ATTEMPTS = 4
+#: What :func:`pull_tree` may do with a local file that is not the manifest's.
+DIFFERING = ("raise", "keep", "replace")
+#: A file above this is uploaded alone: it is itself sent in parallel parts.
+_LARGE_BYTES = 64 * 2**20
+#: Objects are read in ranges of this size, so a cut connection costs one range.
+_RANGE_BYTES = 16 * 2**20
+
+
+def _silent(message: str) -> None:
+    """The default ``log``."""
 
 
 def tree_manifest(
@@ -56,7 +74,7 @@ def tree_manifest(
     sha256_of: Optional[Callable[[Path], str]] = None,
     max_workers: int = DFLT_MAX_WORKERS,
 ) -> dict:
-    """The files (size, sha256) and symbolic links of the folder ``root``.
+    """The files (size, sha256), symbolic links and empty folders of the folder ``root``.
 
     Args:
         root: The folder.
@@ -66,36 +84,43 @@ def tree_manifest(
             digests already computed.
         max_workers: Files hashed at the same time.
 
-    A link must point inside ``root`` at something that exists, else ``ValueError``:
-    a link nobody can restore would be a silent loss.
+    Raises:
+        ValueError: for what could not be restored, which would be a silent loss: a
+            link that is broken or points outside ``root`` or at something excluded,
+            a socket, pipe or device.
     """
     root = Path(root)
     if not root.is_dir():
         raise NotADirectoryError(str(root))
-    exclude = tuple(exclude)
-    files, links = [], {}
+    exclude = _as_list(exclude)
+    files, links, dirs = [], {}, []
     for folder, dirnames, filenames in os.walk(root, onerror=_raise):
+        if not dirnames and not filenames and Path(folder) != root:
+            rel = Path(folder).relative_to(root).as_posix()
+            if not _matches(rel, exclude):
+                dirs.append(rel)
         for name in dirnames + filenames:
             path = Path(folder, name)
             rel = path.relative_to(root).as_posix()
-            if any(fnmatch(rel, pattern) for pattern in exclude):
+            if _matches(rel, exclude):
                 continue
             if path.is_symlink():
                 links[rel] = _link_target(path, root)
             elif path.is_file():
                 files.append(rel)
+            elif not path.is_dir():
+                raise ValueError(f"{rel!r} is not a file, a folder or a link")
     with ThreadPoolExecutor(max_workers) as pool:
-        digests = list(
-            pool.map(sha256_of or _sha256_of_file, (root / f for f in files))
-        )
-    entries = {
-        rel: {"size": (root / rel).stat().st_size, "sha256": digest}
-        for rel, digest in zip(files, digests)
-    }
+        digests = pool.map(sha256_of or _sha256_of_file, (root / f for f in files))
+        entries = {rel: _entry(root / rel, sha) for rel, sha in zip(files, digests)}
     manifest = {
+        "version": MANIFEST_VERSION,
         "files": dict(sorted(entries.items())),
         "links": dict(sorted(links.items())),
+        "dirs": sorted(dirs),
     }
+    for rel in _paths(manifest):
+        _inside(root, rel)
     for rel, target in manifest["links"].items():
         if not _at_or_under(manifest, target):
             raise ValueError(f"The link {rel!r} points at {target!r}, not in the tree")
@@ -108,32 +133,43 @@ def push_tree(
     manifest: Mapping,
     *,
     previous: Optional[Mapping] = None,
+    keys: Optional[Iterable[str]] = None,
     max_workers: int = DFLT_MAX_WORKERS,
-    log: Callable[[str], object] = lambda message: None,
+    log: Callable[[str], object] = _silent,
 ) -> list[str]:
     """Upload the manifest's files that ``store`` does not have; return their keys.
 
     A file is skipped when the store holds an object of its size, unless
     ``previous`` (the manifest of the last push) gives it another sha256. An equal
-    size proves nothing about the content, so call :func:`verify_tree` afterwards.
+    size proves nothing about the content, so call :func:`verify_tree` afterwards, and
+    give what it found to ``keys``: those files are sent whatever the store holds.
     """
     from s3dol.capabilities import listed_info
 
     files = manifest["files"]
-    before = (previous or {}).get("files", {})
-    there = {key: info.size for key, info in listed_info(store).items()}
+    if keys is not None:
+        todo = _as_list(keys)
+    else:
+        before = (previous or {}).get("files", {})
+        there = {key: info.size for key, info in listed_info(store).items()}
 
-    def is_there(rel) -> bool:
-        same = before.get(rel, files[rel])["sha256"] == files[rel]["sha256"]
-        return same and there.get(rel) == files[rel]["size"]
+        def is_there(rel) -> bool:
+            same = before.get(rel, files[rel])["sha256"] == files[rel]["sha256"]
+            return same and there.get(rel) == files[rel]["size"]
 
-    todo = [rel for rel in files if not is_there(rel)]
+        todo = [rel for rel in files if not is_there(rel)]
 
     def push(rel):
         store[rel] = Filepath(str(_inside(root, rel)))
         log(f"pushed {rel} ({files[rel]['size']} bytes)")
 
-    _for_each(push, todo, max_workers=max_workers)
+    # Parallel files, or parallel parts of one file: both at once would hold a
+    # gigabyte in memory and ask for more connections than the client keeps.
+    small = [rel for rel in todo if files[rel]["size"] <= _LARGE_BYTES]
+    _for_each(push, small, max_workers=max_workers)
+    for rel in todo:
+        if files[rel]["size"] > _LARGE_BYTES:
+            push(rel)
     return todo
 
 
@@ -143,31 +179,41 @@ def verify_tree(
     *,
     keys: Optional[Iterable[str]] = None,
     max_workers: int = DFLT_MAX_WORKERS,
-    log: Callable[[str], object] = lambda message: None,
+    attempts: int = DFLT_ATTEMPTS,
+    log: Callable[[str], object] = _silent,
 ) -> dict[str, str]:
     """Read every file back from ``store`` and compare its sha256: ``{key: problem}``.
 
-    Streams (nothing is written to disk). ``keys`` limits the check, for instance to
-    the ones just pushed again.
+    Nothing is written to disk. ``keys`` limits the check, for instance to the ones just
+    pushed again. A read that keeps failing is that key's problem, not an exception.
     """
-    from s3dol.capabilities import handles
-    from s3dol.errors import ObjectNotFound
+    from s3dol.capabilities import handles, listed_info
 
+    files = manifest["files"]
     objects = handles(store)
+    there = {key: info.size for key, info in listed_info(store).items()}
 
     def problem(rel):
+        size = files[rel]["size"]
+        if rel not in there:
+            return "missing"
+        if there[rel] != size:
+            return f"{there[rel]} bytes, not {size}"
         digest = hashlib.sha256()
         try:
-            for chunk in objects[rel].stream(chunk_size=_CHUNK_BYTES):
+            for chunk in _read(objects[rel], size, attempts=attempts):
                 digest.update(chunk)
-        except ObjectNotFound:
-            return "missing"
-        matches = digest.hexdigest() == manifest["files"][rel]["sha256"]
-        log(f"{'verified' if matches else 'MISMATCH'} {rel}")
-        return None if matches else "sha256 differs"
+        except Exception as error:
+            return f"could not be read: {type(error).__name__}: {error}"
+        return None if digest.hexdigest() == files[rel]["sha256"] else "sha256 differs"
 
-    keys = list(manifest["files"] if keys is None else keys)
-    results = _for_each(problem, keys, max_workers=max_workers)
+    def check(rel):
+        found = problem(rel)
+        log(f"PROBLEM {rel}: {found}" if found else f"verified {rel}")
+        return found
+
+    keys = list(files) if keys is None else _as_list(keys)
+    results = _for_each(check, keys, max_workers=max_workers)
     return {rel: found for rel, found in zip(keys, results) if found}
 
 
@@ -177,78 +223,99 @@ def pull_tree(
     manifest: Mapping,
     *,
     only: Optional[Iterable[str]] = None,
+    check: str = "size",
+    differing: str = "raise",
     max_workers: int = DFLT_MAX_WORKERS,
-    log: Callable[[str], object] = lambda message: None,
+    attempts: int = DFLT_ATTEMPTS,
+    log: Callable[[str], object] = _silent,
 ) -> list[str]:
     """Bring the tree (or part of it) back under ``root``; return what was created.
 
-    A local file of the manifest's size is kept, and so is any existing link, so a
-    second call costs no request. A download gets its name only once its sha256 matches.
+    What is already there is not downloaded, so a second call costs no request. A
+    download gets its name only once its sha256 matches, so several processes may pull
+    the same tree at once. An existing path where the manifest has a link is kept if it
+    can be read, and a broken link is replaced.
 
     Args:
         only: Relative paths, files or folders; the targets of links under them are
             included. Default: everything. A path the manifest does not know is a ``KeyError``.
+        check: How a local file is compared with the manifest: ``"size"``, or
+            ``"sha256"`` (reads it).
+        differing: What to do with a local file that differs: ``"raise"`` before anything
+            is downloaded, ``"keep"`` it (it may be newer work), or ``"replace"`` it.
 
     Raises:
+        FileExistsError: a local file differs, and ``differing="raise"``.
         OSError: before downloading, when the disk has no room for it.
         ValueError: a download differs from the manifest, or the manifest names a
             path outside ``root``.
     """
     from s3dol.capabilities import handles
 
+    if check not in ("size", "sha256") or differing not in DIFFERING:
+        raise ValueError(f"check={check!r}, differing={differing!r}: see the docstring")
     root = Path(root)
     files, links = manifest["files"], manifest.get("links", {})
     wanted = _with_link_targets(manifest, only)
-    for rel in wanted:  # before anything is written
-        _inside(root, rel)
-        if rel in links:
-            _inside(root, links[rel])
+    for rel in [*wanted, *(links[rel] for rel in wanted if rel in links)]:
+        _inside(root, rel)  # all of them, before anything is written
 
-    def is_here(rel) -> bool:
-        path = root / rel
-        return path.is_file() and path.stat().st_size == files[rel]["size"]
+    def is_same(rel) -> bool:
+        path, entry = root / rel, files[rel]
+        if not path.is_file() or path.stat().st_size != entry["size"]:
+            return False
+        return check == "size" or _sha256_of_file(path) == entry["sha256"]
 
-    todo = [rel for rel in wanted if rel in files and not is_here(rel)]
-    if todo:
-        root.mkdir(parents=True, exist_ok=True)
-        need, free = (
-            sum(files[rel]["size"] for rel in todo),
-            shutil.disk_usage(root).free,
-        )
-        if need > free:
-            raise OSError(f"{need} bytes to download under {root}, {free} bytes free")
+    todo = [rel for rel in wanted if rel in files and not is_same(rel)]
+    if differ := [rel for rel in todo if (root / rel).exists()]:
+        if differing == "raise":
+            raise FileExistsError(
+                f"{len(differ)} local file(s) under {root} differ from the manifest, "
+                f"e.g. {differ[0]!r}: pass differing='keep' or 'replace'"
+            )
+        if differing == "keep":
+            log(f"kept {len(differ)} local file(s) that differ, e.g. {differ[0]}")
+            todo = [rel for rel in todo if rel not in set(differ)]
+    root.mkdir(parents=True, exist_ok=True)
+    need, free = sum(files[rel]["size"] for rel in todo), shutil.disk_usage(root).free
+    if need > free:
+        raise OSError(f"{need} bytes to download under {root}, {free} bytes free")
     objects = handles(store) if todo else {}
 
     def pull(rel):
-        path = root / rel
-        path.parent.mkdir(parents=True, exist_ok=True)
-        fd, part = tempfile.mkstemp(dir=path.parent, prefix=".", suffix=".part")
+        entry = files[rel]
+        path = _parent_made(root, rel)
+        part = path.with_name(f".{uuid.uuid4().hex}.part")
         try:
             digest = hashlib.sha256()
-            with os.fdopen(fd, "wb") as f:
-                for chunk in objects[rel].stream(chunk_size=_CHUNK_BYTES):
+            with open(part, "xb") as f:
+                for chunk in _read(objects[rel], entry["size"], attempts=attempts):
                     digest.update(chunk)
                     f.write(chunk)
-            if digest.hexdigest() != files[rel]["sha256"]:
+            if digest.hexdigest() != entry["sha256"]:
                 raise ValueError(
                     f"{rel!r}: the download's sha256 is not the manifest's"
                 )
-            os.chmod(part, 0o644)  # mkstemp makes it private to this user
+            if entry.get("executable"):
+                mode = part.stat().st_mode
+                part.chmod(mode | (mode & 0o444) >> 2)  # x for whoever may read
             os.replace(part, path)
         except BaseException:
-            Path(part).unlink(missing_ok=True)
+            part.unlink(missing_ok=True)
             raise
-        log(f"pulled {rel} ({files[rel]['size']} bytes)")
+        log(f"pulled {rel} ({entry['size']} bytes)")
 
     _for_each(pull, todo, max_workers=max_workers)
     created = list(todo)
-    for rel in (r for r in wanted if r in links):
-        path = root / rel
-        if not os.path.lexists(path):
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.symlink_to(os.path.relpath(root / links[rel], path.parent))
+    for rel in manifest.get("dirs", ()):
+        if rel in wanted and not (root / rel).is_dir():
+            _parent_made(root, rel).mkdir(exist_ok=True)
             created.append(rel)
-    return created
+    # Which links to make is decided before making any: a chain is broken until its end is.
+    missing = [rel for rel in wanted if rel in links and not (root / rel).exists()]
+    for rel in missing:
+        _make_link(_parent_made(root, rel), root / links[rel])
+    return created + missing
 
 
 # helpers ------------------------------------------------------------------------
@@ -258,33 +325,114 @@ def _raise(error):
     raise error
 
 
+def _as_list(strings: Iterable[str]) -> list[str]:
+    """A list, also of one bare string (iterating it would give its characters).
+
+    >>> _as_list("ab"), _as_list(("a", "b"))
+    (['ab'], ['a', 'b'])
+    """
+    return [strings] if isinstance(strings, str) else list(strings)
+
+
+def _matches(rel: str, patterns: Iterable[str]) -> bool:
+    return any(fnmatch(rel, pattern) for pattern in patterns)
+
+
 def _for_each(func, items, *, max_workers: int) -> list:
     """``func`` of each item in a thread pool; on an error, the rest is not started."""
     with ThreadPoolExecutor(max_workers) as pool:
         futures = [pool.submit(func, item) for item in items]
         try:
+            done, _ = wait(futures, return_when=FIRST_EXCEPTION)
+            for future in done:
+                future.result()  # raises the first error found
             return [future.result() for future in futures]
         except BaseException:
             pool.shutdown(wait=False, cancel_futures=True)
             raise
 
 
+def _read(handle, size: int, *, attempts: int) -> Iterator[bytes]:
+    """The object's first ``size`` bytes, one range at a time, each one retried.
+
+    A connection cut in the middle of a body is not retried by boto3.
+    """
+    from botocore.exceptions import ClientError
+
+    from s3dol.errors import S3Error
+
+    for offset in range(0, size, _RANGE_BYTES):
+        length = min(_RANGE_BYTES, size - offset)
+        for attempt in range(1, attempts + 1):
+            try:
+                chunk = handle.read(offset=offset, length=length)
+                break
+            except (S3Error, ClientError):  # an answer from S3 (boto3 retried it)
+                raise
+            except Exception:
+                if attempt == attempts:
+                    raise
+                time.sleep(2 ** (attempt - 1))
+        yield chunk
+
+
 def _sha256_of_file(path: Path) -> str:
     digest = hashlib.sha256()
     with open(path, "rb") as f:
-        while chunk := f.read(_CHUNK_BYTES):
+        while chunk := f.read(_RANGE_BYTES):
             digest.update(chunk)
     return digest.hexdigest()
 
 
+def _entry(path: Path, sha256: str) -> dict:
+    info = path.stat()
+    entry = {"size": info.st_size, "sha256": sha256}
+    if info.st_mode & stat.S_IXUSR and os.name != "nt":
+        entry["executable"] = True
+    return entry
+
+
 def _link_target(path: Path, root: Path) -> str:
-    """Where the link ``path`` points, relative to ``root`` (one step, not resolved)."""
-    target = os.path.normpath(os.path.join(path.parent, os.readlink(path)))
-    for base in (os.path.abspath(root), os.path.realpath(root)):
-        rel = os.path.relpath(os.path.abspath(target), base)
-        if rel.split(os.sep)[0] != os.pardir:
-            return Path(rel).as_posix()
-    raise ValueError(f"The link {str(path)!r} points outside the tree, at {target!r}")
+    """Where the link ``path`` points, relative to ``root``: one step along a chain of
+    links, its folder resolved as the system does (``..`` after a linked folder)."""
+    if not path.exists():
+        raise ValueError(f"The link {str(path)!r} is broken")
+    target = os.path.join(os.path.realpath(path.parent), os.readlink(path))
+    folder, name = os.path.split(target)
+    if name in ("", os.curdir, os.pardir):
+        target = os.path.realpath(target)
+    else:
+        target = os.path.join(os.path.realpath(folder), name)
+    try:
+        return Path(target).relative_to(os.path.realpath(root)).as_posix()
+    except ValueError:
+        raise ValueError(
+            f"The link {str(path)!r} points outside the tree, at {target!r}"
+        ) from None
+
+
+def _make_link(path: Path, target: Path) -> None:
+    """Make ``path`` a relative link to ``target``, in one step (others may be doing it)."""
+    part = path.with_name(f".{uuid.uuid4().hex}.part")
+    part.symlink_to(
+        os.path.relpath(target, path.parent), target_is_directory=target.is_dir()
+    )
+    try:
+        os.replace(part, path)
+    except BaseException:
+        part.unlink(missing_ok=True)
+        raise
+
+
+def _parent_made(root: Path, rel: str) -> Path:
+    """``root / rel``, its folder made; refused if a local link leads that folder outside."""
+    path = root / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if not Path(os.path.realpath(path.parent)).is_relative_to(os.path.realpath(root)):
+        raise ValueError(
+            f"{str(path.parent)!r} is a link that leads outside {str(root)!r}"
+        )
+    return path
 
 
 def _inside(root, rel: str) -> Path:
@@ -298,45 +446,35 @@ def _inside(root, rel: str) -> Path:
     ValueError: Not a path inside the tree: '../b'
     """
     parts = PurePosixPath(rel).parts
-    if (
-        not parts
-        or rel.startswith("/")
-        or ".." in parts
-        or "\\" in rel
-        or ":" in parts[0]
-    ):
+    windows_path = os.name == "nt" and ("\\" in rel or ":" in rel)
+    if not parts or rel.startswith("/") or ".." in parts or windows_path:
         raise ValueError(f"Not a path inside the tree: {rel!r}")
     return Path(root).joinpath(*parts)
 
 
+def _paths(manifest: Mapping) -> list[str]:
+    """Every path the manifest names: files, links, empty folders."""
+    return [p for kind in ("files", "links", "dirs") for p in manifest.get(kind, ())]
+
+
 def _at_or_under(manifest: Mapping, path: str) -> list[str]:
-    """The manifest's files and links that are ``path`` or in the folder ``path``."""
+    """The manifest's paths that are ``path`` or in the folder ``path``."""
     folder = path.rstrip("/") + "/"
-    return [
-        rel
-        for kind in ("files", "links")
-        for rel in manifest.get(kind, {})
-        if rel == path or rel.startswith(folder)
-    ]
+    return [p for p in _paths(manifest) if p == path or p.startswith(folder)]
 
 
 def _with_link_targets(manifest: Mapping, only: Optional[Iterable[str]]) -> list[str]:
     """The entries under ``only``, and what their links point at, and so on."""
     links = manifest.get("links", {})
     if only is None:
-        return [*manifest["files"], *links]
-    if isinstance(only, str):
-        only = [only]
-    found: dict[str, None] = {}
-    todo = list(only)
+        return _paths(manifest)
+    found: set[str] = set()
+    todo = _as_list(only)
     while todo:
         path = todo.pop()
         entries = _at_or_under(manifest, path)
         if not entries:
             raise KeyError(f"{path!r} is not in the manifest")
-        for rel in entries:
-            if rel not in found:
-                found[rel] = None
-                if rel in links:
-                    todo.append(links[rel])
+        todo += [links[p] for p in entries if p in links and p not in found]
+        found.update(entries)
     return sorted(found)

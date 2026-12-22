@@ -2,6 +2,8 @@
 
 import json
 import os
+import sys
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -82,6 +84,9 @@ def test_verify_names_the_missing_and_the_corrupt(hub):
         "blobs/aa/w": "sha256 differs",
         "m2/empty": "missing",
     }
+    problems = s3dol.verify_tree(store, manifest)
+    s3dol.push_tree(store, hub, manifest, keys=problems)
+    assert s3dol.verify_tree(store, manifest) == {}
 
 
 def test_a_corrupt_download_leaves_no_file(hub, tmp_path):
@@ -102,7 +107,7 @@ def test_pull_checks_the_disk_first(hub, tmp_path):
         s3dol.pull_tree(mock_s3(), tmp_path / "back", manifest)
 
 
-@pytest.mark.parametrize("bad", ["../x", "/etc/x", "a/../../x", "a\\..\\x", "C:/x", ""])
+@pytest.mark.parametrize("bad", ["../x", "/etc/x", "a/../../x", "", "."])
 def test_a_manifest_cannot_write_outside_the_root(bad, tmp_path):
     entry = {"size": 1, "sha256": "0"}
     with pytest.raises(ValueError, match="inside the tree"):
@@ -122,7 +127,7 @@ def test_links_that_cannot_be_restored_are_refused(tmp_path):
         s3dol.tree_manifest(root)
     (root / "l").unlink()
     (root / "l").symlink_to("gone")
-    with pytest.raises(ValueError, match="not in the tree"):
+    with pytest.raises(ValueError, match="broken"):
         s3dol.tree_manifest(root)
 
 
@@ -147,3 +152,163 @@ def test_round_trip_through_boto3(hub, tmp_path, monkeypatch):
         assert s3dol.verify_tree(store, manifest) == {}
         s3dol.pull_tree(store, tmp_path / "back", manifest)
     assert s3dol.tree_manifest(tmp_path / "back") == manifest
+
+
+# -- what an adversarial review broke in the first version
+
+
+def _round_trip(root, back, **pull):
+    store, manifest = mock_s3(), s3dol.tree_manifest(root)
+    s3dol.push_tree(store, root, manifest)
+    assert s3dol.verify_tree(store, manifest) == {}
+    s3dol.pull_tree(store, back, manifest, **pull)
+    assert s3dol.tree_manifest(back) == manifest
+
+
+def test_a_bare_string_is_one_pattern_not_its_characters(hub):
+    manifest = s3dol.tree_manifest(hub, exclude="*.lock")
+    assert "blobs/aa/w" in manifest["files"] and "ab/x.lock" not in manifest["files"]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="names Windows does not allow")
+def test_odd_names_empty_folders_and_executables_come_back(tmp_path):
+    root = tmp_path / "root"
+    (root / "empty/inner").mkdir(parents=True)
+    for name in ("back\\slash", "co:lon", "sp ace", "é", "run.sh"):
+        (root / name).write_text(name)
+    (root / "run.sh").chmod(0o755)
+    (root / "model:latest").symlink_to("co:lon")
+    _round_trip(root, tmp_path / "back")
+    assert os.access(tmp_path / "back/run.sh", os.X_OK)
+    assert not os.access(tmp_path / "back/sp ace", os.X_OK)
+
+
+def test_links_through_linked_folders_reach_the_same_file(tmp_path):
+    root = tmp_path / "root"
+    (root / "deep/dir").mkdir(parents=True)
+    (root / "a").mkdir()
+    (root / "deep/x").write_text("RIGHT")
+    (root / "deep/dir/y").write_text("y")
+    (root / "a/x").write_text("WRONG")
+    (root / "a/d").symlink_to("../deep/dir")
+    (root / "a/l").symlink_to("d/../x")  # the system goes to deep/x, not a/x
+    (root / "a/m").symlink_to("d/y")
+    store, manifest = mock_s3(), s3dol.tree_manifest(root)
+    s3dol.push_tree(store, root, manifest)
+    s3dol.pull_tree(store, tmp_path / "back", manifest)
+    assert (tmp_path / "back/a/l").read_text() == "RIGHT"
+    assert (tmp_path / "back/a/m").read_text() == "y"
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="no named pipes here")
+def test_a_pipe_or_a_loop_is_refused_not_skipped(tmp_path):
+    os.mkfifo(tmp_path / "pipe")
+    with pytest.raises(ValueError, match="pipe"):
+        s3dol.tree_manifest(tmp_path)
+    loop = tmp_path / "loop"
+    loop.mkdir()
+    (loop / "a").symlink_to("b")
+    (loop / "b").symlink_to("a")
+    with pytest.raises(ValueError, match="broken"):
+        s3dol.tree_manifest(loop)
+
+
+def test_concurrent_pulls_of_one_tree(hub, tmp_path):
+    for i in range(100):
+        (hub / f"m2/l{i}").symlink_to("empty")
+    manifest = s3dol.tree_manifest(hub)
+    store = mock_s3()
+    s3dol.push_tree(store, hub, manifest)
+    for i in range(5):
+        back = tmp_path / f"back{i}"
+        with ThreadPoolExecutor(8) as pool:
+            jobs = [
+                pool.submit(s3dol.pull_tree, store, back, manifest) for _ in range(8)
+            ]
+        assert [j.result() is not None for j in jobs] == [True] * 8
+        assert s3dol.tree_manifest(back) == manifest
+
+
+def test_a_local_file_that_differs_is_not_silently_replaced(hub, tmp_path):
+    manifest = s3dol.tree_manifest(hub)
+    store = mock_s3()
+    s3dol.push_tree(store, hub, manifest)
+    local = hub / "blobs/aa/w"
+    local.write_bytes(b"weights, and work not pushed yet")
+    with pytest.raises(FileExistsError, match="blobs/aa/w"):
+        s3dol.pull_tree(store, hub, manifest)
+    assert s3dol.pull_tree(store, hub, manifest, differing="keep") == []
+    assert local.read_bytes().endswith(b"pushed yet")
+    local.write_bytes(b"WEIGHTS")  # the same size: only a hash can tell
+    assert s3dol.pull_tree(store, hub, manifest) == []
+    pull = dict(check="sha256", differing="replace")
+    assert s3dol.pull_tree(store, hub, manifest, **pull) == ["blobs/aa/w"]
+    assert local.read_bytes() == b"weights"
+
+
+def test_a_broken_link_is_repaired(hub, tmp_path):
+    back = tmp_path / "back"
+    (back / "m1/blobs").mkdir(parents=True)
+    (back / "m1/blobs/w").symlink_to("gone")
+    _round_trip(hub, back)
+
+
+def test_pull_does_not_write_through_a_link_that_leaves_the_root(hub, tmp_path):
+    manifest = s3dol.tree_manifest(hub)
+    store = mock_s3()
+    s3dol.push_tree(store, hub, manifest)
+    (tmp_path / "back").mkdir()
+    (tmp_path / "outside").mkdir()
+    (tmp_path / "back/m2").symlink_to(tmp_path / "outside")
+    with pytest.raises(ValueError, match="outside"):
+        s3dol.pull_tree(store, tmp_path / "back", manifest)
+    assert not list((tmp_path / "outside").iterdir())
+
+
+class _CutConnection(Exception):
+    pass
+
+
+def test_a_cut_connection_is_retried_and_verify_goes_on(hub, monkeypatch):
+    from s3dol.testing import FakeObjectHandle
+
+    trees = sys.modules["s3dol.trees"]
+    monkeypatch.setattr(trees.time, "sleep", lambda seconds: None)
+    manifest = s3dol.tree_manifest(hub)
+    store = mock_s3()
+    s3dol.push_tree(store, hub, manifest)
+    read, cuts = FakeObjectHandle.read, []
+
+    def flaky(self, **kwargs):
+        cuts.append(self.key)
+        if len(cuts) < needed:
+            raise _CutConnection()
+        return read(self, **kwargs)
+
+    monkeypatch.setattr(FakeObjectHandle, "read", flaky)
+    needed = 3
+    assert s3dol.verify_tree(store, manifest) == {}
+    cuts.clear()
+    needed = 10**9
+    problems = s3dol.verify_tree(store, manifest)
+    assert (
+        list(problems) == ["blobs/aa/w"] and "_CutConnection" in problems["blobs/aa/w"]
+    )
+
+
+def test_an_error_stops_the_files_not_started():
+    import time
+
+    from s3dol.trees import _for_each
+
+    started = []
+
+    def work(i):
+        started.append(i)
+        time.sleep(0.5 if i == 0 else 0.01)
+        if i == 1:
+            raise OSError("denied")
+
+    with pytest.raises(OSError, match="denied"):
+        _for_each(work, range(500), max_workers=2)
+    assert len(started) < 100
