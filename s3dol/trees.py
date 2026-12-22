@@ -57,10 +57,13 @@ DFLT_MAX_WORKERS = 8
 DFLT_ATTEMPTS = 4
 #: What :func:`pull_tree` may do with a local file that is not the manifest's.
 DIFFERING = ("raise", "keep", "replace")
-#: A file above this is uploaded alone: it is itself sent in parallel parts.
-_LARGE_BYTES = 64 * 2**20
+#: A file from this size on is uploaded alone: boto3 sends it in parallel parts
+#: (its default ``multipart_threshold``).
+_LARGE_BYTES = 8 * 2**20
 #: Objects are read in ranges of this size, so a cut connection costs one range.
 _RANGE_BYTES = 16 * 2**20
+#: What a download is called until it is complete; a killed one leaves it behind.
+_PART = ".s3dol-{}.part"
 
 
 def _silent(message: str) -> None:
@@ -84,6 +87,8 @@ def tree_manifest(
             digests already computed.
         max_workers: Files hashed at the same time.
 
+    What a killed :func:`pull_tree` left unfinished (``.s3dol-*.part``) is left out.
+
     Raises:
         ValueError: for what could not be restored, which would be a silent loss: a
             link that is broken or points outside ``root`` or at something excluded,
@@ -92,7 +97,7 @@ def tree_manifest(
     root = Path(root)
     if not root.is_dir():
         raise NotADirectoryError(str(root))
-    exclude = _as_list(exclude)
+    exclude = [*_as_list(exclude), _PART.format("*"), "*/" + _PART.format("*")]
     files, links, dirs = [], {}, []
     for folder, dirnames, filenames in os.walk(root, onerror=_raise):
         if not dirnames and not filenames and Path(folder) != root:
@@ -165,10 +170,10 @@ def push_tree(
 
     # Parallel files, or parallel parts of one file: both at once would hold a
     # gigabyte in memory and ask for more connections than the client keeps.
-    small = [rel for rel in todo if files[rel]["size"] <= _LARGE_BYTES]
+    small = [rel for rel in todo if files[rel]["size"] < _LARGE_BYTES]
     _for_each(push, small, max_workers=max_workers)
     for rel in todo:
-        if files[rel]["size"] > _LARGE_BYTES:
+        if files[rel]["size"] >= _LARGE_BYTES:
             push(rel)
     return todo
 
@@ -233,19 +238,19 @@ def pull_tree(
 
     What is already there is not downloaded, so a second call costs no request. A
     download gets its name only once its sha256 matches, so several processes may pull
-    the same tree at once. An existing path where the manifest has a link is kept if it
-    can be read, and a broken link is replaced.
+    the same tree at once. A broken link is replaced; one that leads elsewhere than the
+    manifest says is a local path that differs.
 
     Args:
         only: Relative paths, files or folders; the targets of links under them are
             included. Default: everything. A path the manifest does not know is a ``KeyError``.
         check: How a local file is compared with the manifest: ``"size"``, or
             ``"sha256"`` (reads it).
-        differing: What to do with a local file that differs: ``"raise"`` before anything
+        differing: What to do with a local file or link that differs: ``"raise"`` before anything
             is downloaded, ``"keep"`` it (it may be newer work), or ``"replace"`` it.
 
     Raises:
-        FileExistsError: a local file differs, and ``differing="raise"``.
+        FileExistsError: a local path differs, and ``differing="raise"``.
         OSError: before downloading, when the disk has no room for it.
         ValueError: a download differs from the manifest, or the manifest names a
             path outside ``root``.
@@ -260,22 +265,50 @@ def pull_tree(
     for rel in [*wanted, *(links[rel] for rel in wanted if rel in links)]:
         _inside(root, rel)  # all of them, before anything is written
 
-    def is_same(rel) -> bool:
-        path, entry = root / rel, files[rel]
-        if not path.is_file() or path.stat().st_size != entry["size"]:
-            return False
-        return check == "size" or _sha256_of_file(path) == entry["sha256"]
+    for rel in wanted:
+        _check_stays_inside(root, rel)
 
-    todo = [rel for rel in wanted if rel in files and not is_same(rel)]
-    if differ := [rel for rel in todo if (root / rel).exists()]:
+    def is_same(rel) -> bool:
+        path = root / rel
+        if rel in links:  # it leads where the manifest says, however it is written
+            return path.exists() and os.path.samefile(path, root / links[rel])
+        try:
+            info = path.stat()
+        except FileNotFoundError:
+            return False
+        if not stat.S_ISREG(info.st_mode) or info.st_size != files[rel]["size"]:
+            return False
+        return check == "size" or _sha256_of_file(path) == files[rel]["sha256"]
+
+    entries = [rel for rel in wanted if rel in files or rel in links]
+    # A target still to be downloaded makes a link look different: files first, links after.
+    todo = [rel for rel in entries if rel in files and not is_same(rel)]
+    pending = set(todo)
+    relink = [
+        rel
+        for rel in entries
+        if rel in links and (_end(links, rel) in pending or not is_same(rel))
+    ]
+    # Looked at again: another process may have brought it since the first look.
+    differ = {rel for rel in todo if (root / rel).exists() and not is_same(rel)}
+    differ |= {
+        rel
+        for rel in relink
+        if (root / rel).exists()
+        and not _leads_to(root / rel, root / links[rel])
+        and not is_same(rel)
+    }
+    if differ:
+        example = min(differ)
         if differing == "raise":
             raise FileExistsError(
-                f"{len(differ)} local file(s) under {root} differ from the manifest, "
-                f"e.g. {differ[0]!r}: pass differing='keep' or 'replace'"
+                f"{len(differ)} local path(s) under {root} differ from the manifest, "
+                f"e.g. {example!r}: pass differing='keep' or 'replace'"
             )
         if differing == "keep":
-            log(f"kept {len(differ)} local file(s) that differ, e.g. {differ[0]}")
-            todo = [rel for rel in todo if rel not in set(differ)]
+            log(f"kept {len(differ)} local path(s) that differ, e.g. {example}")
+            todo = [rel for rel in todo if rel not in differ]
+            relink = [rel for rel in relink if rel not in differ]
     root.mkdir(parents=True, exist_ok=True)
     need, free = sum(files[rel]["size"] for rel in todo), shutil.disk_usage(root).free
     if need > free:
@@ -285,7 +318,7 @@ def pull_tree(
     def pull(rel):
         entry = files[rel]
         path = _parent_made(root, rel)
-        part = path.with_name(f".{uuid.uuid4().hex}.part")
+        part = path.with_name(_PART.format(uuid.uuid4().hex))
         try:
             digest = hashlib.sha256()
             with open(part, "xb") as f:
@@ -306,15 +339,17 @@ def pull_tree(
         log(f"pulled {rel} ({entry['size']} bytes)")
 
     _for_each(pull, todo, max_workers=max_workers)
-    created = list(todo)
+    created, wanted_set = list(todo), set(wanted)
     for rel in manifest.get("dirs", ()):
-        if rel in wanted and not (root / rel).is_dir():
+        if rel in wanted_set and not (root / rel).is_dir():
             _parent_made(root, rel).mkdir(exist_ok=True)
             created.append(rel)
     # Which links to make is decided before making any: a chain is broken until its end is.
-    missing = [rel for rel in wanted if rel in links and not (root / rel).exists()]
+    missing = [rel for rel in relink if not is_same(rel)]
     for rel in missing:
         _make_link(_parent_made(root, rel), root / links[rel])
+    if broken := [rel for rel in missing if not (root / rel).exists()]:
+        raise OSError(f"The link {broken[0]!r} under {root} does not resolve")
     return created + missing
 
 
@@ -369,9 +404,12 @@ def _read(handle, size: int, *, attempts: int) -> Iterator[bytes]:
                 break
             except (S3Error, ClientError):  # an answer from S3 (boto3 retried it)
                 raise
-            except Exception:
+            except Exception as error:
                 if attempt == attempts:
-                    raise
+                    raise S3Error(
+                        f"{handle.key!r} could not be read ({attempts} attempts): "
+                        f"{type(error).__name__}: {error}"
+                    ) from error
                 time.sleep(2 ** (attempt - 1))
         yield chunk
 
@@ -413,9 +451,13 @@ def _link_target(path: Path, root: Path) -> str:
 
 def _make_link(path: Path, target: Path) -> None:
     """Make ``path`` a relative link to ``target``, in one step (others may be doing it)."""
-    part = path.with_name(f".{uuid.uuid4().hex}.part")
+    part = path.with_name(_PART.format(uuid.uuid4().hex))
     part.symlink_to(
-        os.path.relpath(target, path.parent), target_is_directory=target.is_dir()
+        os.path.relpath(
+            os.path.join(os.path.realpath(target.parent), target.name),
+            os.path.realpath(path.parent),
+        ),
+        target_is_directory=target.is_dir(),
     )
     try:
         os.replace(part, path)
@@ -424,14 +466,37 @@ def _make_link(path: Path, target: Path) -> None:
         raise
 
 
+def _leads_to(path: Path, target: Path) -> bool:
+    """True if ``path`` is a link written to lead to ``target``, whether or not it is there."""
+    if not path.is_symlink():
+        return False
+    ends = os.path.join(os.path.realpath(path.parent), os.readlink(path))
+    return os.path.realpath(ends) == os.path.realpath(target)
+
+
+def _end(links: Mapping, rel: str) -> str:
+    """The file or folder at the end of a chain of links."""
+    seen = set()
+    while rel in links and rel not in seen:
+        seen.add(rel)
+        rel = links[rel]
+    return rel
+
+
+def _check_stays_inside(root: Path, rel: str) -> None:
+    """Refuse ``rel`` if a local link leads its folder outside ``root``."""
+    folder = os.path.realpath((root / rel).parent)  # also when it does not exist yet
+    if not Path(folder).is_relative_to(os.path.realpath(root)):
+        raise ValueError(
+            f"A local link leads the folder of {rel!r} outside {str(root)!r}"
+        )
+
+
 def _parent_made(root: Path, rel: str) -> Path:
-    """``root / rel``, its folder made; refused if a local link leads that folder outside."""
+    """``root / rel``, its folder made, checked again to stay inside ``root``."""
+    _check_stays_inside(root, rel)
     path = root / rel
     path.parent.mkdir(parents=True, exist_ok=True)
-    if not Path(os.path.realpath(path.parent)).is_relative_to(os.path.realpath(root)):
-        raise ValueError(
-            f"{str(path.parent)!r} is a link that leads outside {str(root)!r}"
-        )
     return path
 
 

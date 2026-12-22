@@ -312,3 +312,100 @@ def test_an_error_stops_the_files_not_started():
     with pytest.raises(OSError, match="denied"):
         _for_each(work, range(500), max_workers=2)
     assert len(started) < 100
+
+
+# -- and what the second review broke
+
+
+def test_a_link_that_leads_elsewhere_differs(hub, tmp_path):
+    root = tmp_path / "root"
+    for v in ("v1", "v2"):
+        (root / v).mkdir(parents=True)
+        (root / v / "x").write_text(v)
+    (root / "latest").symlink_to("v2")
+    store, manifest = mock_s3(), s3dol.tree_manifest(root)
+    s3dol.push_tree(store, root, manifest)
+    (root / "latest").unlink()
+    (root / "latest").symlink_to("v1")
+    with pytest.raises(FileExistsError, match="latest"):
+        s3dol.pull_tree(store, root, manifest)
+    assert s3dol.pull_tree(store, root, manifest, differing="keep") == []
+    assert s3dol.pull_tree(store, root, manifest, differing="replace") == ["latest"]
+    assert (root / "latest/x").read_text() == "v2"
+
+
+def test_links_made_inside_a_locally_linked_folder_resolve(tmp_path):
+    root, back = tmp_path / "root", tmp_path / "back"
+    (root / "d").mkdir(parents=True)
+    (root / "x").write_text("x")
+    (root / "d/l").symlink_to("../x")
+    store, manifest = mock_s3(), s3dol.tree_manifest(root)
+    s3dol.push_tree(store, root, manifest)
+    (back / "real/deep").mkdir(parents=True)
+    (back / "d").symlink_to("real/deep")
+    assert s3dol.pull_tree(store, back, manifest) == ["x", "d/l"]
+    assert (back / "d/l").read_text() == "x"
+    assert s3dol.pull_tree(store, back, manifest) == []
+
+
+def test_nothing_is_made_outside_before_the_refusal(tmp_path):
+    root, back, outside = (tmp_path / n for n in ("root", "back", "outside"))
+    (root / "out/sub/deep").mkdir(parents=True)
+    (root / "a").write_text("a")
+    (root / "out/sub/deep/f").write_text("f")
+    store, manifest = mock_s3(), s3dol.tree_manifest(root)
+    s3dol.push_tree(store, root, manifest)
+    back.mkdir(), outside.mkdir()
+    (back / "out").symlink_to(outside)
+    with pytest.raises(ValueError, match="outside"):
+        s3dol.pull_tree(store, back, manifest)
+    assert not list(outside.iterdir()) and not (back / "a").exists()
+
+
+def test_a_file_another_process_just_brought_does_not_differ(
+    hub, tmp_path, monkeypatch
+):
+    from pathlib import Path
+
+    trees = sys.modules["s3dol.trees"]
+    manifest = s3dol.tree_manifest(hub)
+    store = mock_s3()
+    s3dol.push_tree(store, hub, manifest)
+    back, real = tmp_path / "back", Path.stat
+    late = back / "blobs/aa/w"
+
+    def stat(self, **kwargs):
+        if self == late and not real(tmp_path).st_mode & 0o1000:
+            tmp_path.chmod(0o1755)  # the first look only
+            late.parent.mkdir(parents=True)
+            late.write_bytes(b"weights")
+            raise FileNotFoundError(str(self))
+        return real(self, **kwargs)
+
+    monkeypatch.setattr(trees.Path, "stat", stat)
+    s3dol.pull_tree(store, back, manifest)
+    monkeypatch.undo()
+    assert s3dol.tree_manifest(back) == manifest
+
+
+def test_unfinished_downloads_are_not_part_of_a_tree(hub):
+    manifest = s3dol.tree_manifest(hub)
+    (hub / "blobs/.s3dol-0a.part").write_text("half")
+    (hub / ".s3dol-0b.part").write_text("half")
+    assert s3dol.tree_manifest(hub) == manifest
+
+
+def test_the_last_read_error_is_an_s3_error(hub, tmp_path, monkeypatch):
+    from s3dol.testing import FakeObjectHandle
+
+    monkeypatch.setattr(sys.modules["s3dol.trees"].time, "sleep", lambda seconds: None)
+    manifest = s3dol.tree_manifest(hub)
+    store = mock_s3()
+    s3dol.push_tree(store, hub, manifest)
+
+    def cut(self, **kwargs):
+        raise _CutConnection()
+
+    monkeypatch.setattr(FakeObjectHandle, "read", cut)
+    with pytest.raises(s3dol.S3Error, match="blobs/aa/w"):
+        s3dol.pull_tree(store, tmp_path / "back", manifest)
