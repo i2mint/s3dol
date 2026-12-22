@@ -332,6 +332,13 @@ def test_a_link_that_leads_elsewhere_differs(hub, tmp_path):
     assert s3dol.pull_tree(store, root, manifest, differing="keep") == []
     assert s3dol.pull_tree(store, root, manifest, differing="replace") == ["latest"]
     assert (root / "latest/x").read_text() == "v2"
+    back = tmp_path / "back"  # and when what it should lead to is not here yet
+    (back / "v1").mkdir(parents=True)
+    (back / "latest").symlink_to("v1")
+    with pytest.raises(FileExistsError, match="latest"):
+        s3dol.pull_tree(store, back, manifest)
+    s3dol.pull_tree(store, back, manifest, differing="replace")
+    assert s3dol.tree_manifest(back) == manifest
 
 
 def test_links_made_inside_a_locally_linked_folder_resolve(tmp_path):

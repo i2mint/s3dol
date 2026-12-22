@@ -270,8 +270,10 @@ def pull_tree(
 
     def is_same(rel) -> bool:
         path = root / rel
-        if rel in links:  # it leads where the manifest says, however it is written
-            return path.exists() and os.path.samefile(path, root / links[rel])
+        if (
+            rel in links
+        ):  # it leads where the manifest says, there or not, however written
+            return os.path.realpath(path) == os.path.realpath(root / links[rel])
         try:
             info = path.stat()
         except FileNotFoundError:
@@ -281,23 +283,9 @@ def pull_tree(
         return check == "size" or _sha256_of_file(path) == files[rel]["sha256"]
 
     entries = [rel for rel in wanted if rel in files or rel in links]
-    # A target still to be downloaded makes a link look different: files first, links after.
-    todo = [rel for rel in entries if rel in files and not is_same(rel)]
-    pending = set(todo)
-    relink = [
-        rel
-        for rel in entries
-        if rel in links and (_end(links, rel) in pending or not is_same(rel))
-    ]
+    todo = [rel for rel in entries if not is_same(rel)]
     # Looked at again: another process may have brought it since the first look.
     differ = {rel for rel in todo if (root / rel).exists() and not is_same(rel)}
-    differ |= {
-        rel
-        for rel in relink
-        if (root / rel).exists()
-        and not _leads_to(root / rel, root / links[rel])
-        and not is_same(rel)
-    }
     if differ:
         example = min(differ)
         if differing == "raise":
@@ -308,7 +296,8 @@ def pull_tree(
         if differing == "keep":
             log(f"kept {len(differ)} local path(s) that differ, e.g. {example}")
             todo = [rel for rel in todo if rel not in differ]
-            relink = [rel for rel in relink if rel not in differ]
+    relink = [rel for rel in todo if rel in links]
+    todo = [rel for rel in todo if rel in files]
     root.mkdir(parents=True, exist_ok=True)
     need, free = sum(files[rel]["size"] for rel in todo), shutil.disk_usage(root).free
     if need > free:
@@ -344,13 +333,11 @@ def pull_tree(
         if rel in wanted_set and not (root / rel).is_dir():
             _parent_made(root, rel).mkdir(exist_ok=True)
             created.append(rel)
-    # Which links to make is decided before making any: a chain is broken until its end is.
-    missing = [rel for rel in relink if not is_same(rel)]
-    for rel in missing:
+    for rel in relink:
         _make_link(_parent_made(root, rel), root / links[rel])
-    if broken := [rel for rel in missing if not (root / rel).exists()]:
+    if broken := [rel for rel in relink if not (root / rel).exists()]:
         raise OSError(f"The link {broken[0]!r} under {root} does not resolve")
-    return created + missing
+    return created + relink
 
 
 # helpers ------------------------------------------------------------------------
@@ -464,23 +451,6 @@ def _make_link(path: Path, target: Path) -> None:
     except BaseException:
         part.unlink(missing_ok=True)
         raise
-
-
-def _leads_to(path: Path, target: Path) -> bool:
-    """True if ``path`` is a link written to lead to ``target``, whether or not it is there."""
-    if not path.is_symlink():
-        return False
-    ends = os.path.join(os.path.realpath(path.parent), os.readlink(path))
-    return os.path.realpath(ends) == os.path.realpath(target)
-
-
-def _end(links: Mapping, rel: str) -> str:
-    """The file or folder at the end of a chain of links."""
-    seen = set()
-    while rel in links and rel not in seen:
-        seen.add(rel)
-        rel = links[rel]
-    return rel
 
 
 def _check_stays_inside(root: Path, rel: str) -> None:
