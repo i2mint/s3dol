@@ -1,5 +1,5 @@
 {
-  "collection_duration_seconds": 5.956060171127319,
+  "collection_duration_seconds": 8.051158666610718,
   "commit_message": "s3dol.trees: one rule for whether a local link is the manifest's\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
   "commit_sha": "af5ee9a830aebaf330410a0f5edf206ed7d435b2",
   "metrics": {
@@ -11,19 +11,19 @@
       "statements_total": 0
     },
     "umpyre_stats": {
-      "comment_lines": 32197,
-      "comment_lines_ratio": 0.03352108276939094,
-      "docs_lines": 56435,
-      "empty_lines": 100023,
-      "empty_lines_ratio": 0.10413638729828215,
-      "files_analyzed": 2544,
-      "function_lines": 486027,
-      "function_lines_ratio": 0.5060145757418012,
-      "mean_lines_per_function": 13.700549682875264,
-      "num_classes": 7304,
-      "num_functions": 35475,
+      "comment_lines": 32590,
+      "comment_lines_ratio": 0.033696352336256306,
+      "docs_lines": 57366,
+      "empty_lines": 101261,
+      "empty_lines_ratio": 0.10469856808596655,
+      "files_analyzed": 2556,
+      "function_lines": 490304,
+      "function_lines_ratio": 0.506948644856576,
+      "mean_lines_per_function": 13.686849230941016,
+      "num_classes": 7374,
+      "num_functions": 35823,
       "pypi_version": "1.0.19",
-      "total_lines": 960500
+      "total_lines": 967167
     },
     "wily": {
       "cyclomatic_avg": 0.0,
@@ -42,6 +42,6 @@
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-22T19:50:37.779603Z",
+  "timestamp": "2026-12-22T19:50:47.693277Z",
   "workflow_status": {}
 }
