@@ -1,7 +1,7 @@
 {
-  "collection_duration_seconds": 9.95354676246643,
-  "commit_message": "Guess never gives a type a browser runs script in (+xml, xsl, message/*) (#49)\n\n* Guess never gives a type a browser runs script in (+xml, xsl, message/*)\n\nThe fixed _ACTIVE_TYPES list missed every +xml type the host's mime.types\nnames (rss, atom, xslt, mathml, rdf...), so an uploaded x.rss holding XHTML\nscript rendered inline from a public bucket. A pattern now refuses any guessed\ntype with xml, html, script, xsl or svg in it, plus message/* (mhtml) and\nflash; those objects download, as before #36.\n\nFixes #48\n\n* Active-type pattern: whole-word xml, so Office files keep their type; PostScript too",
-  "commit_sha": "dd3dc0c358fc766d1c25f4ca8f8286fedcfac3fe",
+  "collection_duration_seconds": 8.134491205215454,
+  "commit_message": "Merge af9a98e480c2a6403d71e375a1a68387752fd8a3 into 6a0f4fc503d8cc69a212bd42b5f2c45b5399e0c9",
+  "commit_sha": "f6312747933d070f055eb6de3a86a0c7150bd79a",
   "metrics": {
     "coverage": {
       "branch_coverage": 0.0,
@@ -11,19 +11,19 @@
       "statements_total": 0
     },
     "umpyre_stats": {
-      "comment_lines": 32016,
-      "comment_lines_ratio": 0.033250905374711405,
-      "docs_lines": 57051,
-      "empty_lines": 100678,
-      "empty_lines_ratio": 0.1045613022024986,
-      "files_analyzed": 2530,
-      "function_lines": 486904,
-      "function_lines_ratio": 0.5056846211446927,
-      "mean_lines_per_function": 13.667864361104874,
-      "num_classes": 7356,
-      "num_functions": 35624,
-      "pypi_version": "1.0.18",
-      "total_lines": 962861
+      "comment_lines": 32195,
+      "comment_lines_ratio": 0.0335202219758138,
+      "docs_lines": 56432,
+      "empty_lines": 100019,
+      "empty_lines_ratio": 0.10413601744988105,
+      "files_analyzed": 2544,
+      "function_lines": 485989,
+      "function_lines_ratio": 0.5059934510887956,
+      "mean_lines_per_function": 13.699864689631843,
+      "num_classes": 7304,
+      "num_functions": 35474,
+      "pypi_version": "1.0.19",
+      "total_lines": 960465
     },
     "wily": {
       "cyclomatic_avg": 0.0,
@@ -34,14 +34,14 @@
     },
     "workflow_status": {
       "last_run_status": "success",
-      "last_success_timestamp": "2026-12-08T12:54:38Z",
+      "last_success_timestamp": "2026-12-08T12:58:10Z",
       "recent_failure_count": 0,
-      "run_url": "https://github.com/i2mint/s3dol/actions/runs/48064199992",
+      "run_url": "https://github.com/i2mint/s3dol/actions/runs/48065032779",
       "total_runs_analyzed": 10
     }
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-08T12:57:02.685526Z",
+  "timestamp": "2026-12-22T19:46:04.012361Z",
   "workflow_status": {}
 }
