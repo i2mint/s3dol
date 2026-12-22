@@ -1,8 +1,10 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-22T19:46:04.012361Z
-commit_sha,f6312747933d070f055eb6de3a86a0c7150bd79a
-commit_message,Merge af9a98e480c2a6403d71e375a1a68387752fd8a3 into 6a0f4fc503d8cc69a212bd42b5f2c45b5399e0c9
+timestamp,2026-12-22T19:46:13.905675Z
+commit_sha,af9a98e480c2a6403d71e375a1a68387752fd8a3
+commit_message,"s3dol.trees: fix what the adversarial review broke (links through folders, races, retries, local edits)
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 python_version,3.10
 metrics.umpyre_stats.num_functions,35474
 metrics.umpyre_stats.num_classes,7304
@@ -36,4 +38,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,8.134491205215454
+collection_duration_seconds,8.34260082244873
