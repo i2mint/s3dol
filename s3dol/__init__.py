@@ -25,6 +25,11 @@ Non-keyed operations are free functions taking the store first::
     s3dol.sub(s, 'folder/')          s3dol.prefixes(s)
     s3dol.delete_many(s, keys)       s3dol.delete_bucket(endpoint, name, force=True)
 
+Folders, with a manifest (sha256 per file, symbolic links kept)::
+
+    m = s3dol.tree_manifest(root)    s3dol.push_tree(s, root, m)
+    s3dol.verify_tree(s, m)          s3dol.pull_tree(s, root, m, only=['a/'])
+
 Test without a cloud: ``from s3dol.testing import mock_s3, run_conformance``.
 Migrating from v0? ``s3dol.diagnose(**your_S3Store_kwargs)`` prints what
 resolves, from where, and whether v1 moves it. The legacy ``S3Store`` keeps
@@ -82,6 +87,11 @@ _LAZY_ATTRIBUTES = {
     "DailyByteBudget": "s3dol.uploads",
     "UploadBudgetExceeded": "s3dol.uploads",
     "delete_bucket": "s3dol.capabilities",
+    # folders (a manifest with sha256 and symbolic links)
+    "tree_manifest": "s3dol.trees",
+    "push_tree": "s3dol.trees",
+    "verify_tree": "s3dol.trees",
+    "pull_tree": "s3dol.trees",
     # value refs (ADR-0005)
     "Filepath": "s3dol.values",
     "Chunks": "s3dol.values",

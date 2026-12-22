@@ -77,6 +77,8 @@ Interrupted large writes leave in-flight multipart uploads that S3 keeps billing
 
 `s3dol.aio.aio(store)` is the awaitable view: `await a.get(k)`, `a.set`, `a.delete`, `a.contains`, `async for k in a`, `a.items()`, and `get_many`/`set_many`/`delete_many` that run concurrently up to `max_concurrency` (default 10, botocore's connection-pool size: a dedicated thread pool that caps calls across every event loop sharing the object). Every call runs the sync store in a worker thread, so it works for any store and any dol wrapper with no extra dependency; it is not a native async client (`run=` swaps the executor, nothing more; a native aiobotocore backend would be a separate class with these method names). Not imported by `import s3dol`.
 
+**A whole folder**, checked and restorable: `m = s3dol.tree_manifest(root)` lists its files (size, sha256) and its symbolic links as a plain dict (keep it wherever you like, e.g. in an `S3Jsons` store); `s3dol.push_tree(s, root, m)` uploads what is not there yet (run it again to resume); `s3dol.verify_tree(s, m)` reads every object back and returns `{key: problem}`; `s3dol.pull_tree(s, root, m, only=["models/x"])` brings back what is missing locally, including what the links under `only` point at. Links are kept in the manifest, since S3 has none, so a Hugging Face cache survives the round trip. Nothing is ever deleted.
+
 **Test without a cloud** — no network, no docker, no moto:
 
 ```python
