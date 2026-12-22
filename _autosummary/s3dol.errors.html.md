@@ -200,7 +200,7 @@ Bases: [`S3Error`](#s3dol.errors.S3Error)
 
 The operation is not supported by this provider (names both).
 
-### *exception* s3dol.errors.ObjectArchived(message, , storage_class=None, restore_status=None, restore=None)
+### *exception* s3dol.errors.ObjectArchived(message, `*`, storage_class=None, restore_status=None, restore=None)
 
 Bases: [`S3Error`](#s3dol.errors.S3Error), `_InformativeKeyError`
 
@@ -213,7 +213,7 @@ only the *defaulted accessors* degrade — `dict(store)`, `.items()` and
 `Mapping.__eq__` still raise. `setdefault`/`pop` are overridden in the
 store to re-raise this instead of silently overwriting the archived object.
 
-#### restore(days=1, , tier='Standard')
+#### restore(days=1, `*`, tier='Standard')
 
 Request restoration of the archived object (if a handle was bound).
 
@@ -265,7 +265,7 @@ Bases: [`Exception`](https://docs.python.org/3/builtins/exceptions.html#Exceptio
 
 Base of every s3dol exception — `except S3Error` catches the package.
 
-### *exception* s3dol.errors.S3PartialFailure(message, , succeeded, failures)
+### *exception* s3dol.errors.S3PartialFailure(message, `*`, succeeded, failures)
 
 Bases: [`S3Error`](#s3dol.errors.S3Error)
 
@@ -288,7 +288,7 @@ Bases: [`ConfigurationError`](#s3dol.errors.ConfigurationError)
 
 A parameter was bound that the preset’s templates do not use.
 
-### s3dol.errors.classify_client_error(operation, code, status, , overrides=())
+### s3dol.errors.classify_client_error(operation, code, status, `*`, overrides=())
 
 Classify a backend error by `(operation, code, status)`.
 
@@ -358,7 +358,7 @@ The HTTP status of a botocore `ClientError` (or `None`).
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
-### s3dol.errors.translate_client_error(error, , operation, bucket=None, key=None, endpoint=None, overrides=(), deny_means_absent=False, head_ambiguity_resolver=None)
+### s3dol.errors.translate_client_error(error, `*`, operation, bucket=None, key=None, endpoint=None, overrides=(), deny_means_absent=False, head_ambiguity_resolver=None)
 
 Translate a botocore `ClientError` into the s3dol taxonomy.
 
@@ -377,7 +377,7 @@ least-privilege policy that omits `s3:ListBucket` (ADR-0004 §3).
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`S3Error`](#s3dol.errors.S3Error)]
 
-### s3dol.errors.translate_s3_errors(, operation, key_arg=None, \*\*translate_kwargs)
+### s3dol.errors.translate_s3_errors(`*`, operation, key_arg=None, \*\*translate_kwargs)
 
 The one seam: decorate a Layer B method so botocore’s `ClientError`
 becomes the s3dol taxonomy (ADR-0004 §1).
@@ -389,7 +389,7 @@ expected to provide `_error_context()` returning
 `dict(bucket=..., endpoint=..., overrides=..., deny_means_absent=...,
 head_ambiguity_resolver=...)` — Layer B owns that context.
 
-### s3dol.errors.translating_s3_errors(store, , operation, key=None, \*\*translate_kwargs)
+### s3dol.errors.translating_s3_errors(store, `*`, operation, key=None, \*\*translate_kwargs)
 
 Generator/inline form of the seam, for code the decorator cannot wrap
 (`__iter__` bodies: a decorated generator function returns its generator

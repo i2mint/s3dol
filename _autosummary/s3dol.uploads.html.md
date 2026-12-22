@@ -115,7 +115,7 @@ Bases: [`S3DolWarning`](s3dol.errors.html.md#s3dol.errors.S3DolWarning)
 
 A budgeted upload form was signed for a bucket with versioning enabled.
 
-### s3dol.uploads.presigned_upload(store, , key_prefix, max_bytes, content_type, min_bytes=0, expires_in=900, budget=None, on_versioned_bucket='warn')
+### s3dol.uploads.presigned_upload(store, `*`, key_prefix, max_bytes, content_type, min_bytes=0, expires_in=900, budget=None, on_versioned_bucket='warn')
 
 A presigned POST form for ONE new object under `key_prefix`.
 

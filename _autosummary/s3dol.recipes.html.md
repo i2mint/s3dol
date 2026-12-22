@@ -24,7 +24,7 @@ nothing with `on_missing_bucket='create'`.
 | [`s3_store`](#s3dol.recipes.s3_store)(bucket, \*[, prefix, preset, ...])   | One bucket as a `MutableMapping[str, bytes]` (a `Mapping` when `readonly=True`).   |
 |------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------|
 
-### s3dol.recipes.s3_store(bucket, , prefix='', preset=None, connection=None, endpoint_url=None, region_name=None, profile=None, credentials=None, anon=False, on_missing_bucket='assume', readonly=False, value_codec=None, reads=None, writes=None)
+### s3dol.recipes.s3_store(bucket, `*`, prefix='', preset=None, connection=None, endpoint_url=None, region_name=None, profile=None, credentials=None, anon=False, on_missing_bucket='assume', readonly=False, value_codec=None, reads=None, writes=None)
 
 One bucket as a `MutableMapping[str, bytes]` (a `Mapping` when
 `readonly=True`).

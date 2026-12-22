@@ -94,7 +94,7 @@ The real `BucketStore` over a dict backend.
 
 Bases: `_FakeOps`, [`BucketUrls`](s3dol.capabilities.html.md#s3dol.capabilities.BucketUrls)
 
-### *class* s3dol.testing.FakeObjectHandle(bucket, key, , backing, anon=False, writes=None)
+### *class* s3dol.testing.FakeObjectHandle(bucket, key, `*`, backing, anon=False, writes=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -108,7 +108,7 @@ Record a version (or, with `is_delete_marker=True`, a delete marker) of
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### s3dol.testing.mock_s3(bucket='mock-bucket', , prefix='', data=None, bucket_exists=True, anon=False, writes=None)
+### s3dol.testing.mock_s3(bucket='mock-bucket', `*`, prefix='', data=None, bucket_exists=True, anon=False, writes=None)
 
 An in-process fake `BucketStore`: no network, no docker, no moto.
 

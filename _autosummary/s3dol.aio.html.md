@@ -49,7 +49,7 @@ across worker threads sound; an s3dol store is otherwise stateless between calls
 | [`AsyncStore`](#s3dol.aio.AsyncStore)(store, \*[, executor, ...])   | Awaitable mirror of a `Mapping`/`MutableMapping` (any s3dol store, wrapped or not).   |
 |-------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
 
-### *class* s3dol.aio.AsyncStore(store, , executor=None, max_concurrency=10, run=None)
+### *class* s3dol.aio.AsyncStore(store, `*`, executor=None, max_concurrency=10, run=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 

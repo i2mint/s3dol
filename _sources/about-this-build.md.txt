@@ -5,19 +5,19 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-08 12:57 UTC** from commit <a href="https://github.com/i2mint/s3dol/commit/dd3dc0c358fc766d1c25f4ca8f8286fedcfac3fe"><code>dd3dc0c</code></a> on branch <code>master</code>, for **s3dol 1.0.18** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-22 19:53 UTC** from commit <a href="https://github.com/i2mint/s3dol/commit/c6373393c5732d33a2d0cf7791f156fcbaf19b4a"><code>c637339</code></a> on branch <code>master</code>, for **s3dol 1.0.19** (from <code>pyproject.toml</code>).
 
 :::{warning}
 The documentation and the package may be misaligned:
 
-- The documented version (1.0.18) is behind the latest release on PyPI (1.0.19): `pip install s3dol` gives newer code than these docs describe.
+- The documented version (1.0.19) is behind the latest release on PyPI (1.0.20): `pip install s3dol` gives newer code than these docs describe.
 :::
 
 ## Source
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/i2mint/s3dol/commit/dd3dc0c358fc766d1c25f4ca8f8286fedcfac3fe"><code>dd3dc0c358fc766d1c25f4ca8f8286fedcfac3fe</code></a> |
+| Commit | <a href="https://github.com/i2mint/s3dol/commit/c6373393c5732d33a2d0cf7791f156fcbaf19b4a"><code>c6373393c5732d33a2d0cf7791f156fcbaf19b4a</code></a> |
 | Branch | <code>master</code> |
 | Tags at this commit | none |
 | Working tree | clean |
@@ -28,9 +28,9 @@ The documentation and the package may be misaligned:
 | | |
 |---|---|
 | Repository | <code>i2mint/s3dol</code> |
-| Run | <a href="https://github.com/i2mint/s3dol/actions/runs/48064643672">48064643672</a> |
+| Run | <a href="https://github.com/i2mint/s3dol/actions/runs/51154083494">51154083494</a> |
 | Ref | <code>refs/heads/master</code> |
-| Event commit | <code>dd3dc0c358fc766d1c25f4ca8f8286fedcfac3fe</code> (in the history of the built commit) |
+| Event commit | <code>c6373393c5732d33a2d0cf7791f156fcbaf19b4a</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -55,13 +55,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/s3dol/1.0.19/">1.0.19</a>, newer than the documented version (1.0.18).
+Latest release: <a href="https://pypi.org/project/s3dol/1.0.20/">1.0.20</a>, newer than the documented version (1.0.19).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/s3dol && cd s3dol
-git checkout dd3dc0c358fc766d1c25f4ca8f8286fedcfac3fe
+git checkout c6373393c5732d33a2d0cf7791f156fcbaf19b4a
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

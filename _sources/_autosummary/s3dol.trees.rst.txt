@@ -1,0 +1,23 @@
+s3dol.trees
+===========
+
+.. automodule:: s3dol.trees
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      DFLT_MAX_WORKERS
+      DFLT_ATTEMPTS
+      DIFFERING
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      pull_tree
+      push_tree
+      tree_manifest
+      verify_tree
+   

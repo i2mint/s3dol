@@ -60,20 +60,20 @@ correct-or-loud (D3b). A reflective conformance test enforces the rule (D5).
 | [`ObjectNotFoundForDelete`](#s3dol.base.ObjectNotFoundForDelete)   | Raised by `strict_delete=True` deletes of absent keys.   |
 |----------------------------------------------------------------------------|----------------------------------------------------------|
 
-### *class* s3dol.base.BucketCollection(bucket, , connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
+### *class* s3dol.base.BucketCollection(bucket, `*`, connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
 
 Bases: `_BucketBase`, `Collection`
 
 Keys of one bucket (under the prefix). `Collection` only —
 iteration and membership, no reads.
 
-### *class* s3dol.base.BucketReader(bucket, , connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
+### *class* s3dol.base.BucketReader(bucket, `*`, connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
 
 Bases: [`BucketCollection`](#s3dol.base.BucketCollection), `KvReader`
 
 + `__getitem__` -> bytes (or the read strategy’s value type).
 
-#### url_for(k, , expires_in=3600, client_method='get_object', \*\*params)
+#### url_for(k, `*`, expires_in=3600, client_method='get_object', \*\*params)
 
 Presigned URL for `k` — **the one keyed method** (ADR-0011 D3b),
 kept solely because `dol.SupportsUrlFor` requires a *method* and
@@ -115,19 +115,19 @@ the only one correct by construction.
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### *class* s3dol.base.BucketStore(bucket, , connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
+### *class* s3dol.base.BucketStore(bucket, `*`, connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
 
 Bases: [`BucketReader`](#s3dol.base.BucketReader), `KvPersister`
 
 + `__setitem__` / `__delitem__`. The user-facing read-write store.
 
-#### pop(k) → v, remove specified key and return the corresponding value.
+#### pop(`[d]`k) → v, remove specified key and return the corresponding value.
 
 If key is not found, d is returned if given, otherwise KeyError is raised.
 
-#### setdefault(k) → D.get(k,d), also set D[k]=d if k not in D
+#### setdefault(`[d]`k) → D.get(k,d), also set D[k]=d if k not in D
 
-#### update(other=(), , \*\*kwargs)
+#### update(other=(), `/`, \*\*kwargs)
 
 If E present and has a .keys() method, does:     for k in E.keys(): D[k] = E[k]
 If E present and lacks .keys() method, does:     for (k, v) in E: D[k] = v
@@ -167,7 +167,7 @@ AWS agree — moto accepts longer keys; ADR-0006 §4).
 
 SigV4’s presigned-URL lifetime cap (botocore does not enforce it).
 
-### *class* s3dol.base.ObjectHandle(bucket, key, , connection=None, writes=None)
+### *class* s3dol.base.ObjectHandle(bucket, key, `*`, connection=None, writes=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -192,28 +192,28 @@ One `HeadObject` -> [`ObjectInfo`](#s3dol.base.ObjectInfo).
 * **Return type:**
   [`ObjectInfo`](#s3dol.base.ObjectInfo)
 
-#### read(, offset=None, length=None)
+#### read(`*`, offset=None, length=None)
 
 The object’s bytes; a ranged read when `offset`/`length` given.
 
 * **Return type:**
   [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
 
-#### restore(days=1, , tier='Standard')
+#### restore(days=1, `*`, tier='Standard')
 
 Request restoration of an archived (Glacier) object.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### stream(, chunk_size=8388608)
+#### stream(`*`, chunk_size=8388608)
 
 Lazy chunk iterator over the body.
 
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/typing.html#typing.Iterator)[[`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)]
 
-#### url(, expires_in=3600, client_method='get_object', \*\*params)
+#### url(`*`, expires_in=3600, client_method='get_object', \*\*params)
 
 Presigned URL. Always SigV4; `None` when anonymous; capped at
 SigV4’s 604800 s; warns when the signing credential expires sooner
@@ -250,7 +250,7 @@ Bases: [`S3Error`](s3dol.errors.html.md#s3dol.errors.S3Error), [`KeyError`](http
 
 Raised by `strict_delete=True` deletes of absent keys.
 
-### *class* s3dol.base.S3Profiles(, bucket_kwargs=None, readonly=False)
+### *class* s3dol.base.S3Profiles(`*`, bucket_kwargs=None, readonly=False)
 
 Bases: `KvReader`
 

@@ -216,6 +216,7 @@
 <li class="toctree-l3"><a class="reference internal" href="s3dol.store.html">s3dol.store</a></li>
 <li class="toctree-l3"><a class="reference internal" href="s3dol.subresources.html">s3dol.subresources</a></li>
 <li class="toctree-l3"><a class="reference internal" href="s3dol.testing.html">s3dol.testing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="s3dol.trees.html">s3dol.trees</a></li>
 <li class="toctree-l3"><a class="reference internal" href="s3dol.uploads.html">s3dol.uploads</a></li>
 <li class="toctree-l3"><a class="reference internal" href="s3dol.values.html">s3dol.values</a></li>
 <li class="toctree-l3"><a class="reference internal" href="s3dol.writes.html">s3dol.writes</a></li>
@@ -289,6 +290,11 @@ wrapper would hand a method the unmapped key; ADR-0011):</p>
 <span class="n">s3dol</span><span class="o">.</span><span class="n">delete_many</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">keys</span><span class="p">)</span>       <span class="n">s3dol</span><span class="o">.</span><span class="n">delete_bucket</span><span class="p">(</span><span class="n">endpoint</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">force</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </pre></div>
 </div>
+<p>Folders, with a manifest (sha256 per file, symbolic links kept):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">m</span> <span class="o">=</span> <span class="n">s3dol</span><span class="o">.</span><span class="n">tree_manifest</span><span class="p">(</span><span class="n">root</span><span class="p">)</span>    <span class="n">s3dol</span><span class="o">.</span><span class="n">push_tree</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">root</span><span class="p">,</span> <span class="n">m</span><span class="p">)</span>
+<span class="n">s3dol</span><span class="o">.</span><span class="n">verify_tree</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">m</span><span class="p">)</span>          <span class="n">s3dol</span><span class="o">.</span><span class="n">pull_tree</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">root</span><span class="p">,</span> <span class="n">m</span><span class="p">,</span> <span class="n">only</span><span class="o">=</span><span class="p">[</span><span class="s1">'a/'</span><span class="p">])</span>
+</pre></div>
+</div>
 <p>Test without a cloud: <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">s3dol.testing</span> <span class="pre">import</span> <span class="pre">mock_s3,</span> <span class="pre">run_conformance</span></code>.
 Migrating from v0? <code class="docutils literal notranslate"><span class="pre">s3dol.diagnose(**your_S3Store_kwargs)</span></code> prints what
 resolves, from where, and whether v1 moves it. The legacy <code class="docutils literal notranslate"><span class="pre">S3Store</span></code> keeps
@@ -343,6 +349,12 @@ working via <code class="docutils literal notranslate"><span class="pre">s3dol.s
 <tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.presigned_upload" title="s3dol.presigned_upload"><code class="xref py py-obj docutils literal notranslate"><span class="pre">presigned_upload</span></code></a>(store, *, key_prefix, ...)</p></td>
 <td><p>A presigned POST form for ONE new object under <code class="docutils literal notranslate"><span class="pre">key_prefix</span></code>.</p></td>
 </tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.pull_tree" title="s3dol.pull_tree"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pull_tree</span></code></a>(store, root, manifest, *[, only, ...])</p></td>
+<td><p>Bring the tree (or part of it) back under <code class="docutils literal notranslate"><span class="pre">root</span></code>; return what was created.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.push_tree" title="s3dol.push_tree"><code class="xref py py-obj docutils literal notranslate"><span class="pre">push_tree</span></code></a>(store, root, manifest, *[, ...])</p></td>
+<td><p>Upload the manifest's files that <code class="docutils literal notranslate"><span class="pre">store</span></code> does not have; return their keys.</p></td>
+</tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#s3dol.put_if_absent" title="s3dol.put_if_absent"><code class="xref py py-obj docutils literal notranslate"><span class="pre">put_if_absent</span></code></a>(store, key, value)</p></td>
 <td><p>Write <code class="docutils literal notranslate"><span class="pre">value</span></code> at <code class="docutils literal notranslate"><span class="pre">key</span></code> only if nothing is there: <code class="docutils literal notranslate"><span class="pre">True</span></code> if written, <code class="docutils literal notranslate"><span class="pre">False</span></code> if the key already existed (S3's <code class="docutils literal notranslate"><span class="pre">412</span></code> to <code class="docutils literal notranslate"><span class="pre">If-None-Match:</span> <span class="pre">*</span></code>).</p></td>
 </tr>
@@ -361,8 +373,14 @@ working via <code class="docutils literal notranslate"><span class="pre">s3dol.s
 <tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.sub" title="s3dol.sub"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sub</span></code></a>(store, prefix)</p></td>
 <td><p>A store scoped to <code class="docutils literal notranslate"><span class="pre">prefix</span></code>, <strong>in the caller's key space</strong> (D3).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.urls" title="s3dol.urls"><code class="xref py py-obj docutils literal notranslate"><span class="pre">urls</span></code></a>(store, *[, expires_in, client_method])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.tree_manifest" title="s3dol.tree_manifest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tree_manifest</span></code></a>(root, *[, exclude, sha256_of, ...])</p></td>
+<td><p>The files (size, sha256), symbolic links and empty folders of the folder <code class="docutils literal notranslate"><span class="pre">root</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#s3dol.urls" title="s3dol.urls"><code class="xref py py-obj docutils literal notranslate"><span class="pre">urls</span></code></a>(store, *[, expires_in, client_method])</p></td>
 <td><p>The sibling store of presigned URLs: <code class="docutils literal notranslate"><span class="pre">urls(s)[k]</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#s3dol.verify_tree" title="s3dol.verify_tree"><code class="xref py py-obj docutils literal notranslate"><span class="pre">verify_tree</span></code></a>(store, manifest, *[, keys, ...])</p></td>
+<td><p>Read every file back from <code class="docutils literal notranslate"><span class="pre">store</span></code> and compare its sha256: <code class="docutils literal notranslate"><span class="pre">{key:</span> <span class="pre">problem}</span></code>.</p></td>
 </tr>
 </tbody>
 </table>
@@ -1817,6 +1835,54 @@ if <code class="docutils literal notranslate"><span class="pre">budget</span></c
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="s3dol.pull_tree">
+<span class="sig-prename descclassname"><span class="pre">s3dol.</span></span><span class="sig-name descname"><span class="pre">pull_tree</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">store</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">root</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">manifest</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">only</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">check</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'size'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">differing</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'raise'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_workers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">8</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">attempts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">log</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">_silent&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/trees.html#pull_tree"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.pull_tree" title="Link to this definition">¶</a></dt>
+<dd><p>Bring the tree (or part of it) back under <code class="docutils literal notranslate"><span class="pre">root</span></code>; return what was created.</p>
+<p>What is already there is not downloaded, so a second call costs no request. A
+download gets its name only once its sha256 matches, so several processes may pull
+the same tree at once. A broken link is replaced; one that leads elsewhere than the
+manifest says is a local path that differs.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>only</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterable</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]]</span>) – Relative paths, files or folders; the targets of links under them are
+included. Default: everything. A path the manifest does not know is a <code class="docutils literal notranslate"><span class="pre">KeyError</span></code>.</p></li>
+<li><p><strong>check</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – How a local file is compared with the manifest: <code class="docutils literal notranslate"><span class="pre">&quot;size&quot;</span></code>, or
+<code class="docutils literal notranslate"><span class="pre">&quot;sha256&quot;</span></code> (reads it).</p></li>
+<li><p><strong>differing</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – What to do with a local file or link that differs: <code class="docutils literal notranslate"><span class="pre">&quot;raise&quot;</span></code> before anything
+is downloaded, <code class="docutils literal notranslate"><span class="pre">&quot;keep&quot;</span></code> it (it may be newer work), or <code class="docutils literal notranslate"><span class="pre">&quot;replace&quot;</span></code> it.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#FileExistsError" title="(in Python v3.15)"><strong>FileExistsError</strong></a> – a local path differs, and <code class="docutils literal notranslate"><span class="pre">differing=&quot;raise&quot;</span></code>.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#OSError" title="(in Python v3.15)"><strong>OSError</strong></a> – before downloading, when the disk has no room for it.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – a download differs from the manifest, or the manifest names a
+    path outside <code class="docutils literal notranslate"><span class="pre">root</span></code>.</p></li>
+</ul>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="s3dol.push_tree">
+<span class="sig-prename descclassname"><span class="pre">s3dol.</span></span><span class="sig-name descname"><span class="pre">push_tree</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">store</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">root</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">manifest</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">previous</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">keys</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_workers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">8</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">log</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">_silent&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/trees.html#push_tree"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.push_tree" title="Link to this definition">¶</a></dt>
+<dd><p>Upload the manifest’s files that <code class="docutils literal notranslate"><span class="pre">store</span></code> does not have; return their keys.</p>
+<p>A file is skipped when the store holds an object of its size, unless
+<code class="docutils literal notranslate"><span class="pre">previous</span></code> (the manifest of the last push) gives it another sha256. An equal
+size proves nothing about the content, so call <a class="reference internal" href="#s3dol.verify_tree" title="s3dol.verify_tree"><code class="xref py py-func docutils literal notranslate"><span class="pre">verify_tree()</span></code></a> afterwards, and
+give what it found to <code class="docutils literal notranslate"><span class="pre">keys</span></code>: those files are sent whatever the store holds.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="s3dol.put_if_absent">
 <span class="sig-prename descclassname"><span class="pre">s3dol.</span></span><span class="sig-name descname"><span class="pre">put_if_absent</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">store</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/capabilities.html#put_if_absent"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.put_if_absent" title="Link to this definition">¶</a></dt>
 <dd><p>Write <code class="docutils literal notranslate"><span class="pre">value</span></code> at <code class="docutils literal notranslate"><span class="pre">key</span></code> only if nothing is there: <code class="docutils literal notranslate"><span class="pre">True</span></code> if written,
@@ -1913,12 +1979,57 @@ cheap path is the unwrapped branch) and returns a different type.</p></li>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="s3dol.tree_manifest">
+<span class="sig-prename descclassname"><span class="pre">s3dol.</span></span><span class="sig-name descname"><span class="pre">tree_manifest</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">root</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">exclude</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sha256_of</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_workers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">8</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/trees.html#tree_manifest"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.tree_manifest" title="Link to this definition">¶</a></dt>
+<dd><p>The files (size, sha256), symbolic links and empty folders of the folder <code class="docutils literal notranslate"><span class="pre">root</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>root</strong> – The folder.</p></li>
+<li><p><strong>exclude</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterable</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – <code class="docutils literal notranslate"><span class="pre">fnmatch</span></code> patterns of relative paths to leave out (<code class="docutils literal notranslate"><span class="pre">*</span></code> also
+matches <code class="docutils literal notranslate"><span class="pre">/</span></code>): <code class="docutils literal notranslate"><span class="pre">&quot;*/.cache/*&quot;</span></code>.</p></li>
+<li><p><strong>sha256_of</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code></a>[[<a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Path</span></code></a>], <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]]</span>) – How to hash a file (default: read it); pass a lookup to reuse
+digests already computed.</p></li>
+<li><p><strong>max_workers</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Files hashed at the same time.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+<p>What a killed <a class="reference internal" href="#s3dol.pull_tree" title="s3dol.pull_tree"><code class="xref py py-func docutils literal notranslate"><span class="pre">pull_tree()</span></code></a> left unfinished (<code class="docutils literal notranslate"><span class="pre">.s3dol-*.part</span></code>) is left out.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – for what could not be restored, which would be a silent loss: a
+    link that is broken or points outside <code class="docutils literal notranslate"><span class="pre">root</span></code> or at something excluded,
+    a socket, pipe or device.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="s3dol.urls">
 <span class="sig-prename descclassname"><span class="pre">s3dol.</span></span><span class="sig-name descname"><span class="pre">urls</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">store</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">expires_in</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3600</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">client_method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'get_object'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/capabilities.html#urls"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.urls" title="Link to this definition">¶</a></dt>
 <dd><p>The sibling store of presigned URLs: <code class="docutils literal notranslate"><span class="pre">urls(s)[k]</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="s3dol.capabilities.html#s3dol.capabilities.BucketUrls" title="s3dol.capabilities.BucketUrls"><code class="xref py py-class docutils literal notranslate"><span class="pre">BucketUrls</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="s3dol.verify_tree">
+<span class="sig-prename descclassname"><span class="pre">s3dol.</span></span><span class="sig-name descname"><span class="pre">verify_tree</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">store</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">manifest</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">keys</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_workers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">8</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">attempts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">log</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">_silent&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/trees.html#verify_tree"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.verify_tree" title="Link to this definition">¶</a></dt>
+<dd><p>Read every file back from <code class="docutils literal notranslate"><span class="pre">store</span></code> and compare its sha256: <code class="docutils literal notranslate"><span class="pre">{key:</span> <span class="pre">problem}</span></code>.</p>
+<p>Nothing is written to disk. <code class="docutils literal notranslate"><span class="pre">keys</span></code> limits the check, for instance to the ones just
+pushed again. A read that keeps failing is that key’s problem, not an exception.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -1960,13 +2071,16 @@ cheap path is the unwrapped branch) and returns a different type.</p></li>
 <tr class="row-odd"><td><p><a class="reference internal" href="s3dol.testing.html#module-s3dol.testing" title="s3dol.testing"><code class="xref py py-obj docutils literal notranslate"><span class="pre">testing</span></code></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">s3dol.testing</span></code> — a shipped in-memory fake and the exported conformance suite (ADR-0008). Downstream users can test services that take a store as a dependency with <strong>no network, no docker, no moto</strong>::.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="s3dol.uploads.html#module-s3dol.uploads" title="s3dol.uploads"><code class="xref py py-obj docutils literal notranslate"><span class="pre">uploads</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="s3dol.trees.html#module-s3dol.trees" title="s3dol.trees"><code class="xref py py-obj docutils literal notranslate"><span class="pre">trees</span></code></a></p></td>
+<td><p>A local folder to a store and back: push, verify and pull a tree by its manifest.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="s3dol.uploads.html#module-s3dol.uploads" title="s3dol.uploads"><code class="xref py py-obj docutils literal notranslate"><span class="pre">uploads</span></code></a></p></td>
 <td><p>Direct-to-S3 browser uploads: a presigned POST scoped to a key prefix.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="s3dol.values.html#module-s3dol.values" title="s3dol.values"><code class="xref py py-obj docutils literal notranslate"><span class="pre">values</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="s3dol.values.html#module-s3dol.values" title="s3dol.values"><code class="xref py py-obj docutils literal notranslate"><span class="pre">values</span></code></a></p></td>
 <td><p>Value refs and the write domain (ADR-0005).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="s3dol.writes.html#module-s3dol.writes" title="s3dol.writes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">writes</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="s3dol.writes.html#module-s3dol.writes" title="s3dol.writes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">writes</span></code></a></p></td>
 <td><p>Write strategies (ADR-0005 §5): how <code class="docutils literal notranslate"><span class="pre">s[k]</span> <span class="pre">=</span> <span class="pre">v</span></code> reaches the wire.</p></td>
 </tr>
 </tbody>
@@ -2167,13 +2281,17 @@ cheap path is the unwrapped branch) and returns a different type.</p></li>
 <li><a class="reference internal" href="#s3dol.object_versions"><code class="docutils literal notranslate"><span class="pre">object_versions()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.prefixes"><code class="docutils literal notranslate"><span class="pre">prefixes()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.presigned_upload"><code class="docutils literal notranslate"><span class="pre">presigned_upload()</span></code></a></li>
+<li><a class="reference internal" href="#s3dol.pull_tree"><code class="docutils literal notranslate"><span class="pre">pull_tree()</span></code></a></li>
+<li><a class="reference internal" href="#s3dol.push_tree"><code class="docutils literal notranslate"><span class="pre">push_tree()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.put_if_absent"><code class="docutils literal notranslate"><span class="pre">put_if_absent()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.put_if_absent_writes"><code class="docutils literal notranslate"><span class="pre">put_if_absent_writes()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.register_preset"><code class="docutils literal notranslate"><span class="pre">register_preset()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.resolve"><code class="docutils literal notranslate"><span class="pre">resolve()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.s3_store"><code class="docutils literal notranslate"><span class="pre">s3_store()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.sub"><code class="docutils literal notranslate"><span class="pre">sub()</span></code></a></li>
+<li><a class="reference internal" href="#s3dol.tree_manifest"><code class="docutils literal notranslate"><span class="pre">tree_manifest()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.urls"><code class="docutils literal notranslate"><span class="pre">urls()</span></code></a></li>
+<li><a class="reference internal" href="#s3dol.verify_tree"><code class="docutils literal notranslate"><span class="pre">verify_tree()</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -2185,7 +2303,7 @@ cheap path is the unwrapped branch) and returns a different type.</p></li>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=fc9cbc25"></script>
+</div><script src="../_static/documentation_options.js?v=55dcc843"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

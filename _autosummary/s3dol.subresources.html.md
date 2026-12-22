@@ -75,7 +75,7 @@ the whole response). `put_param` is the `Put`’s keyword for it. `absent`
 holds the error codes that mean “not set” (a `KeyError`); a sub-resource
 with none is always set, and appears in iteration only when non-empty.
 
-### *class* s3dol.subresources.SubresourceMapping(specs, call, , is_absent, guard_write=None, wrap_errors=None)
+### *class* s3dol.subresources.SubresourceMapping(specs, call, `*`, is_absent, guard_write=None, wrap_errors=None)
 
 Bases: [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)
 

@@ -102,7 +102,7 @@ A copy of this row with template `params` bound.
 * **Return type:**
   [`Preset`](#s3dol.presets.Preset)
 
-#### bound_endpoint(, region_name=None)
+#### bound_endpoint(`*`, region_name=None)
 
 The endpoint URL with params bound, or `None` if the template has
 unbound placeholders (C1: an unbound row contributes no rung —
@@ -139,7 +139,7 @@ Whether `endpoint_url`’s hostname matches this row’s patterns.
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-#### missing_endpoint_params(, region_name=None)
+#### missing_endpoint_params(`*`, region_name=None)
 
 Which placeholders keep [`bound_endpoint()`](#s3dol.presets.Preset.bound_endpoint) from producing a URL.
 
@@ -204,7 +204,7 @@ Look a row up by name; unknown names raise, naming the registry.
 * **Return type:**
   [`Preset`](#s3dol.presets.Preset)
 
-### s3dol.presets.register(preset, , overwrite=False)
+### s3dol.presets.register(preset, `*`, overwrite=False)
 
 Add a row. Open-closed: adding a provider is adding a row.
 
@@ -218,7 +218,7 @@ Remove a row (mostly for tests).
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### s3dol.presets.validate_endpoint_hygiene(url, , what='endpoint_url')
+### s3dol.presets.validate_endpoint_hygiene(url, `*`, what='endpoint_url')
 
 Refuse credential-carrying URL shapes: userinfo in the netloc, a query
 string, or a fragment (ADR-0012 D4 — a query-string endpoint is accepted by

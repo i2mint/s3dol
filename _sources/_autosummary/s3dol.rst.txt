@@ -23,13 +23,17 @@
       object_versions
       prefixes
       presigned_upload
+      pull_tree
+      push_tree
       put_if_absent
       put_if_absent_writes
       register_preset
       resolve
       s3_store
       sub
+      tree_manifest
       urls
+      verify_tree
    
    .. rubric:: Classes
 
@@ -108,6 +112,7 @@
    store
    subresources
    testing
+   trees
    uploads
    values
    writes

@@ -33,6 +33,13 @@ s3dol.sub(s, 'folder/')          s3dol.prefixes(s)
 s3dol.delete_many(s, keys)       s3dol.delete_bucket(endpoint, name, force=True)
 ```
 
+Folders, with a manifest (sha256 per file, symbolic links kept):
+
+```default
+m = s3dol.tree_manifest(root)    s3dol.push_tree(s, root, m)
+s3dol.verify_tree(s, m)          s3dol.pull_tree(s, root, m, only=['a/'])
+```
+
 Test without a cloud: `from s3dol.testing import mock_s3, run_conformance`.
 Migrating from v0? `s3dol.diagnose(**your_S3Store_kwargs)` prints what
 resolves, from where, and whether v1 moves it. The legacy `S3Store` keeps
@@ -58,13 +65,17 @@ Everything here loads lazily (PEP 562): `import s3dol` does not import boto3.
 | [`object_versions`](#s3dol.object_versions)(store, \*[, permanent_delete])       | The sibling mapping of object versions and delete markers: `object_versions(s)[(key, version_id)]`.                                                                                                                           |
 | [`prefixes`](#s3dol.prefixes)(store)                                      | The 'directories' one level under the store's scope, \*\*relative to the caller's key space\*\* — one `ListObjectsV2(Delimiter='/')` reading `CommonPrefixes` (which v0 parsed and then called from nowhere; ADR-0009).       |
 | [`presigned_upload`](#s3dol.presigned_upload)(store, \*, key_prefix, ...)         | A presigned POST form for ONE new object under `key_prefix`.                                                                                                                                                                  |
+| [`pull_tree`](#s3dol.pull_tree)(store, root, manifest, \*[, only, ...])    | Bring the tree (or part of it) back under `root`; return what was created.                                                                                                                                                    |
+| [`push_tree`](#s3dol.push_tree)(store, root, manifest, \*[, ...])          | Upload the manifest's files that `store` does not have; return their keys.                                                                                                                                                    |
 | [`put_if_absent`](#s3dol.put_if_absent)(store, key, value)                     | Write `value` at `key` only if nothing is there: `True` if written, `False` if the key already existed (S3's `412` to `If-None-Match: *`).                                                                                    |
 | [`put_if_absent_writes`](#s3dol.put_if_absent_writes)(\*\*kwargs)                     | `BucketStore(..., writes=put_if_absent_writes())`: `s[k] = v` raises [`s3dol.KeyExists`](#s3dol.KeyExists) instead of overwriting.                                                                 |
 | [`register_preset`](#s3dol.register_preset)(preset, \*[, overwrite])             | Add a row.                                                                                                                                                                                                                    |
 | [`resolve`](#s3dol.resolve)(spec, environ[, aws_config])                 | Pure resolution: no `os.environ`, no disk, no network (ADR-0012 D2).                                                                                                                                                          |
 | [`s3_store`](#s3dol.s3_store)(bucket, \*[, prefix, preset, ...])          | One bucket as a `MutableMapping[str, bytes]` (a `Mapping` when `readonly=True`).                                                                                                                                              |
 | [`sub`](#s3dol.sub)(store, prefix)                                   | A store scoped to `prefix`, **in the caller's key space** (D3).                                                                                                                                                               |
+| [`tree_manifest`](#s3dol.tree_manifest)(root, \*[, exclude, sha256_of, ...])   | The files (size, sha256), symbolic links and empty folders of the folder `root`.                                                                                                                                              |
 | [`urls`](#s3dol.urls)(store, \*[, expires_in, client_method])         | The sibling store of presigned URLs: `urls(s)[k]`.                                                                                                                                                                            |
+| [`verify_tree`](#s3dol.verify_tree)(store, manifest, \*[, keys, ...])        | Read every file back from `store` and compare its sha256: `{key: problem}`.                                                                                                                                                   |
 
 ### Classes
 
@@ -130,26 +141,26 @@ Bases: [`S3Error`](s3dol.errors.html.md#s3dol.errors.S3Error)
 Permission denied. **Not** a `KeyError` — a missing permission must
 not look like a missing key (ADR-0004 §1/§3).
 
-### *class* s3dol.BucketCollection(bucket, , connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
+### *class* s3dol.BucketCollection(bucket, `*`, connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
 
 Bases: `_BucketBase`, `Collection`
 
 Keys of one bucket (under the prefix). `Collection` only —
 iteration and membership, no reads.
 
-### *class* s3dol.BucketHandles(bucket, , connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
+### *class* s3dol.BucketHandles(bucket, `*`, connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
 
 Bases: [`BucketCollection`](s3dol.base.html.md#s3dol.base.BucketCollection), `KvReader`
 
 `k -> ObjectHandle` (key bound at construction; zero round-trips).
 
-### *class* s3dol.BucketInfo(bucket, , connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
+### *class* s3dol.BucketInfo(bucket, `*`, connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
 
 Bases: [`BucketCollection`](s3dol.base.html.md#s3dol.base.BucketCollection), `KvReader`
 
 `k -> ObjectInfo` (one `HeadObject`).
 
-### *class* s3dol.BucketListedInfo(bucket, , connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
+### *class* s3dol.BucketListedInfo(bucket, `*`, connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
 
 Bases: [`BucketCollection`](s3dol.base.html.md#s3dol.base.BucketCollection), `KvReader`
 
@@ -179,13 +190,13 @@ The bucket is absent.
 Still a `KeyError`: for an object operation it is a key-space problem for
 the caller; for a bucket operation it is the key of the endpoint mapping.
 
-### *class* s3dol.BucketReader(bucket, , connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
+### *class* s3dol.BucketReader(bucket, `*`, connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
 
 Bases: [`BucketCollection`](s3dol.base.html.md#s3dol.base.BucketCollection), `KvReader`
 
 + `__getitem__` -> bytes (or the read strategy’s value type).
 
-#### url_for(k, , expires_in=3600, client_method='get_object', \*\*params)
+#### url_for(k, `*`, expires_in=3600, client_method='get_object', \*\*params)
 
 Presigned URL for `k` — **the one keyed method** (ADR-0011 D3b),
 kept solely because `dol.SupportsUrlFor` requires a *method* and
@@ -227,19 +238,19 @@ the only one correct by construction.
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### *class* s3dol.BucketStore(bucket, , connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
+### *class* s3dol.BucketStore(bucket, `*`, connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
 
 Bases: [`BucketReader`](s3dol.base.html.md#s3dol.base.BucketReader), `KvPersister`
 
 + `__setitem__` / `__delitem__`. The user-facing read-write store.
 
-#### pop(k) → v, remove specified key and return the corresponding value.
+#### pop(`[d]`k) → v, remove specified key and return the corresponding value.
 
 If key is not found, d is returned if given, otherwise KeyError is raised.
 
-#### setdefault(k) → D.get(k,d), also set D[k]=d if k not in D
+#### setdefault(`[d]`k) → D.get(k,d), also set D[k]=d if k not in D
 
-#### update(other=(), , \*\*kwargs)
+#### update(other=(), `/`, \*\*kwargs)
 
 If E present and has a .keys() method, does:     for k in E.keys(): D[k] = E[k]
 If E present and lacks .keys() method, does:     for (k, v) in E: D[k] = v
@@ -420,7 +431,7 @@ binary data must be encoded first (Base64 is what AWS recommends). Names are 1 t
 512 bytes and may not start with `aws` or `s3`. `VersionId` is not exposed:
 these are the latest version’s annotations.
 
-### *exception* s3dol.ObjectArchived(message, , storage_class=None, restore_status=None, restore=None)
+### *exception* s3dol.ObjectArchived(message, `*`, storage_class=None, restore_status=None, restore=None)
 
 Bases: [`S3Error`](s3dol.errors.html.md#s3dol.errors.S3Error), `_InformativeKeyError`
 
@@ -433,11 +444,11 @@ only the *defaulted accessors* degrade — `dict(store)`, `.items()` and
 `Mapping.__eq__` still raise. `setdefault`/`pop` are overridden in the
 store to re-raise this instead of silently overwriting the archived object.
 
-#### restore(days=1, , tier='Standard')
+#### restore(days=1, `*`, tier='Standard')
 
 Request restoration of the archived object (if a handle was bound).
 
-### *class* s3dol.ObjectHandle(bucket, key, , connection=None, writes=None)
+### *class* s3dol.ObjectHandle(bucket, key, `*`, connection=None, writes=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -462,28 +473,28 @@ One `HeadObject` -> [`ObjectInfo`](#s3dol.ObjectInfo).
 * **Return type:**
   [`ObjectInfo`](s3dol.base.html.md#s3dol.base.ObjectInfo)
 
-#### read(, offset=None, length=None)
+#### read(`*`, offset=None, length=None)
 
 The object’s bytes; a ranged read when `offset`/`length` given.
 
 * **Return type:**
   [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
 
-#### restore(days=1, , tier='Standard')
+#### restore(days=1, `*`, tier='Standard')
 
 Request restoration of an archived (Glacier) object.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### stream(, chunk_size=8388608)
+#### stream(`*`, chunk_size=8388608)
 
 Lazy chunk iterator over the body.
 
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/typing.html#typing.Iterator)[[`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)]
 
-#### url(, expires_in=3600, client_method='get_object', \*\*params)
+#### url(`*`, expires_in=3600, client_method='get_object', \*\*params)
 
 Presigned URL. Always SigV4; `None` when anonymous; capped at
 SigV4’s 604800 s; warns when the signing credential expires sooner
@@ -553,7 +564,7 @@ Make the object’s metadata exactly `metadata` (one self-copy).
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### update(\*\*F) → None.  Update D from mapping/iterable E and F.
+#### update(`[E]`\*\*F) → None.  Update D from mapping/iterable E and F.
 
 If E present and has a .keys() method, does:     for k in E.keys(): D[k] = E[k]
 If E present and lacks .keys() method, does:     for (k, v) in E: D[k] = v
@@ -595,7 +606,7 @@ Make the object’s tags exactly `tags` (one `PutObjectTagging`).
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### update(\*\*F) → None.  Update D from mapping/iterable E and F.
+#### update(`[E]`\*\*F) → None.  Update D from mapping/iterable E and F.
 
 If E present and has a .keys() method, does:     for k in E.keys(): D[k] = E[k]
 If E present and lacks .keys() method, does:     for (k, v) in E: D[k] = v
@@ -635,7 +646,7 @@ A copy of this row with template `params` bound.
 * **Return type:**
   [`Preset`](s3dol.presets.html.md#s3dol.presets.Preset)
 
-#### bound_endpoint(, region_name=None)
+#### bound_endpoint(`*`, region_name=None)
 
 The endpoint URL with params bound, or `None` if the template has
 unbound placeholders (C1: an unbound row contributes no rung —
@@ -672,7 +683,7 @@ Whether `endpoint_url`’s hostname matches this row’s patterns.
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-#### missing_endpoint_params(, region_name=None)
+#### missing_endpoint_params(`*`, region_name=None)
 
 Which placeholders keep [`bound_endpoint()`](#s3dol.Preset.bound_endpoint) from producing a URL.
 
@@ -818,7 +829,7 @@ Base of every s3dol exception — `except S3Error` catches the package.
 
 alias of [`BucketStore`](s3dol.base.html.md#s3dol.base.BucketStore)
 
-### *exception* s3dol.S3PartialFailure(message, , succeeded, failures)
+### *exception* s3dol.S3PartialFailure(message, `*`, succeeded, failures)
 
 Bases: [`S3Error`](s3dol.errors.html.md#s3dol.errors.S3Error)
 
@@ -839,7 +850,7 @@ mapping of key -> the error for that key.
 
 alias of [`BucketStore`](s3dol.base.html.md#s3dol.base.BucketStore)
 
-### *class* s3dol.S3Profiles(, bucket_kwargs=None, readonly=False)
+### *class* s3dol.S3Profiles(`*`, bucket_kwargs=None, readonly=False)
 
 Bases: `KvReader`
 
@@ -850,7 +861,7 @@ its keys are verifiably profile names, never endpoints; ADR-0007 §1).
 >>> # S3Profiles()['prod']  ->  EndpointStore over the 'prod' profile
 ```
 
-### s3dol.S3Store(bucket_name, , make_bucket=None, path=None, aws_access_key_id=None, aws_secret_access_key=None, aws_session_token=None, endpoint_url=None, region_name=None, profile_name=None, skip_bucket_check=None, is_supabase_endpoint=None)
+### s3dol.S3Store(bucket_name, `*`, make_bucket=None, path=None, aws_access_key_id=None, aws_secret_access_key=None, aws_session_token=None, endpoint_url=None, region_name=None, profile_name=None, skip_bucket_check=None, is_supabase_endpoint=None)
 
 DEPRECATED — the v0 entry point, kept working until v2.
 
@@ -911,7 +922,7 @@ the whole response). `put_param` is the `Put`’s keyword for it. `absent`
 holds the error codes that mean “not set” (a `KeyError`); a sub-resource
 with none is always set, and appears in iteration only when non-empty.
 
-### *class* s3dol.SubresourceMapping(specs, call, , is_absent, guard_write=None, wrap_errors=None)
+### *class* s3dol.SubresourceMapping(specs, call, `*`, is_absent, guard_write=None, wrap_errors=None)
 
 Bases: [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)
 
@@ -949,7 +960,7 @@ or expose data (a public policy); nothing here second-guesses them.
 * **Return type:**
   [`BucketConfig`](s3dol.capabilities.html.md#s3dol.capabilities.BucketConfig)
 
-### s3dol.delete_bucket(endpoint, name, , force=False)
+### s3dol.delete_bucket(endpoint, name, `*`, force=False)
 
 Delete bucket `name`. Refuses a non-empty bucket unless
 `force=True`, in which case the cascade **paginates** — v0 listed one
@@ -978,7 +989,7 @@ s3dol store or a dol wrapper over one.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### s3dol.diagnose(connection=None, , environ=None, aws_config=None, file=None, \*\*kwargs)
+### s3dol.diagnose(connection=None, `*`, environ=None, aws_config=None, file=None, \*\*kwargs)
 
 Print (and return) the resolution report. Never raises.
 
@@ -1056,7 +1067,7 @@ tags as a `MutableMapping[str, str]`.
 * **Return type:**
   [`BucketObjectTags`](s3dol.capabilities.html.md#s3dol.capabilities.BucketObjectTags)
 
-### s3dol.object_versions(store, , permanent_delete=False)
+### s3dol.object_versions(store, `*`, permanent_delete=False)
 
 The sibling mapping of object versions and delete markers:
 `object_versions(s)[(key, version_id)]`. `del` removes one version
@@ -1079,7 +1090,7 @@ express the scope raises — loud, not wrong.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
-### s3dol.presigned_upload(store, , key_prefix, max_bytes, content_type, min_bytes=0, expires_in=900, budget=None, on_versioned_bucket='warn')
+### s3dol.presigned_upload(store, `*`, key_prefix, max_bytes, content_type, min_bytes=0, expires_in=900, budget=None, on_versioned_bucket='warn')
 
 A presigned POST form for ONE new object under `key_prefix`.
 
@@ -1105,6 +1116,42 @@ if `budget` refuses.
 
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`PresignedUpload`](s3dol.uploads.html.md#s3dol.uploads.PresignedUpload)]
+
+### s3dol.pull_tree(store, root, manifest, \*, only=None, check='size', differing='raise', max_workers=8, attempts=4, log=<function \_silent>)
+
+Bring the tree (or part of it) back under `root`; return what was created.
+
+What is already there is not downloaded, so a second call costs no request. A
+download gets its name only once its sha256 matches, so several processes may pull
+the same tree at once. A broken link is replaced; one that leads elsewhere than the
+manifest says is a local path that differs.
+
+* **Parameters:**
+  * **only** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Iterable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]) – Relative paths, files or folders; the targets of links under them are
+    included. Default: everything. A path the manifest does not know is a `KeyError`.
+  * **check** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – How a local file is compared with the manifest: `"size"`, or
+    `"sha256"` (reads it).
+  * **differing** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – What to do with a local file or link that differs: `"raise"` before anything
+    is downloaded, `"keep"` it (it may be newer work), or `"replace"` it.
+* **Raises:**
+  * [**FileExistsError**](https://docs.python.org/3/builtins/exceptions.html#FileExistsError) – a local path differs, and `differing="raise"`.
+  * [**OSError**](https://docs.python.org/3/builtins/exceptions.html#OSError) – before downloading, when the disk has no room for it.
+  * [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – a download differs from the manifest, or the manifest names a
+        path outside `root`.
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### s3dol.push_tree(store, root, manifest, \*, previous=None, keys=None, max_workers=8, log=<function \_silent>)
+
+Upload the manifest’s files that `store` does not have; return their keys.
+
+A file is skipped when the store holds an object of its size, unless
+`previous` (the manifest of the last push) gives it another sha256. An equal
+size proves nothing about the content, so call [`verify_tree()`](#s3dol.verify_tree) afterwards, and
+give what it found to `keys`: those files are sent whatever the store holds.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 ### s3dol.put_if_absent(store, key, value)
 
@@ -1134,7 +1181,7 @@ For write-once semantics on every `store[k] = v`, build the store with
 * **Return type:**
   [`IfAbsentWrites`](s3dol.writes.html.md#s3dol.writes.IfAbsentWrites)
 
-### s3dol.register_preset(preset, , overwrite=False)
+### s3dol.register_preset(preset, `*`, overwrite=False)
 
 Add a row. Open-closed: adding a provider is adding a row.
 
@@ -1153,7 +1200,7 @@ if a rung needs it.
 * **Return type:**
   [`Resolution`](s3dol.connection.html.md#s3dol.connection.Resolution)
 
-### s3dol.s3_store(bucket, , prefix='', preset=None, connection=None, endpoint_url=None, region_name=None, profile=None, credentials=None, anon=False, on_missing_bucket='assume', readonly=False, value_codec=None, reads=None, writes=None)
+### s3dol.s3_store(bucket, `*`, prefix='', preset=None, connection=None, endpoint_url=None, region_name=None, profile=None, credentials=None, anon=False, on_missing_bucket='assume', readonly=False, value_codec=None, reads=None, writes=None)
 
 One bucket as a `MutableMapping[str, bytes]` (a `Mapping` when
 `readonly=True`).
@@ -1183,12 +1230,45 @@ Two branches, deliberately different (each documented in the ADR):
   loses pushdown (a full scan filtered client-side; D8 closed this: the
   cheap path is the unwrapped branch) and returns a different type.
 
-### s3dol.urls(store, , expires_in=3600, client_method='get_object')
+### s3dol.tree_manifest(root, `*`, exclude=(), sha256_of=None, max_workers=8)
+
+The files (size, sha256), symbolic links and empty folders of the folder `root`.
+
+* **Parameters:**
+  * **root** – The folder.
+  * **exclude** ([`Iterable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – `fnmatch` patterns of relative paths to leave out (`*` also
+    matches `/`): `"*/.cache/*"`.
+  * **sha256_of** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]) – How to hash a file (default: read it); pass a lookup to reuse
+    digests already computed.
+  * **max_workers** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Files hashed at the same time.
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+What a killed [`pull_tree()`](#s3dol.pull_tree) left unfinished (`.s3dol-*.part`) is left out.
+
+* **Raises:**
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – for what could not be restored, which would be a silent loss: a
+      link that is broken or points outside `root` or at something excluded,
+      a socket, pipe or device.
+* **Return type:**
+  [*dict*](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### s3dol.urls(store, `*`, expires_in=3600, client_method='get_object')
 
 The sibling store of presigned URLs: `urls(s)[k]`.
 
 * **Return type:**
   [`BucketUrls`](s3dol.capabilities.html.md#s3dol.capabilities.BucketUrls)
+
+### s3dol.verify_tree(store, manifest, \*, keys=None, max_workers=8, attempts=4, log=<function \_silent>)
+
+Read every file back from `store` and compare its sha256: `{key: problem}`.
+
+Nothing is written to disk. `keys` limits the check, for instance to the ones just
+pushed again. A read that keeps failing is that key’s problem, not an exception.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 ### Modules
 
@@ -1204,6 +1284,7 @@ The sibling store of presigned URLs: `urls(s)[k]`.
 | [`store`](s3dol.store.html.md#module-s3dol.store)               | COMPAT SHIM — the v0 `S3Store`, forwarded onto the v1 machinery.                                                                                                                                          |
 | [`subresources`](s3dol.subresources.html.md#module-s3dol.subresources) | Bucket sub-resources as one mapping, driven by a table (`Subresource` specs).                                                                                                                             |
 | [`testing`](s3dol.testing.html.md#module-s3dol.testing)           | `s3dol.testing` — a shipped in-memory fake and the exported conformance suite (ADR-0008). Downstream users can test services that take a store as a dependency with **no network, no docker, no moto**::. |
+| [`trees`](s3dol.trees.html.md#module-s3dol.trees)               | A local folder to a store and back: push, verify and pull a tree by its manifest.                                                                                                                         |
 | [`uploads`](s3dol.uploads.html.md#module-s3dol.uploads)           | Direct-to-S3 browser uploads: a presigned POST scoped to a key prefix.                                                                                                                                    |
 | [`values`](s3dol.values.html.md#module-s3dol.values)             | Value refs and the write domain (ADR-0005).                                                                                                                                                               |
 | [`writes`](s3dol.writes.html.md#module-s3dol.writes)             | Write strategies (ADR-0005 §5): how `s[k] = v` reaches the wire.                                                                                                                                          |

@@ -92,13 +92,13 @@ Bases: `_BucketBase`, [`SubresourceMapping`](s3dol.subresources.html.md#s3dol.su
 `name -> configuration` for the bucket’s sub-resources; see
 [`s3dol.subresources`](s3dol.subresources.html.md#module-s3dol.subresources). Zero requests until read.
 
-### *class* s3dol.capabilities.BucketHandles(bucket, , connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
+### *class* s3dol.capabilities.BucketHandles(bucket, `*`, connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
 
 Bases: [`BucketCollection`](s3dol.base.html.md#s3dol.base.BucketCollection), `KvReader`
 
 `k -> ObjectHandle` (key bound at construction; zero round-trips).
 
-### *class* s3dol.capabilities.BucketInFlightUploads(bucket, , connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
+### *class* s3dol.capabilities.BucketInFlightUploads(bucket, `*`, connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
 
 Bases: `_PairKeyedListing`
 
@@ -113,13 +113,13 @@ here. `del` of an upload that is gone (completed or already aborted) raises
 raises `AccessDenied`, never `KeyError`, so a cleanup loop cannot mistake
 it for done.
 
-### *class* s3dol.capabilities.BucketInfo(bucket, , connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
+### *class* s3dol.capabilities.BucketInfo(bucket, `*`, connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
 
 Bases: [`BucketCollection`](s3dol.base.html.md#s3dol.base.BucketCollection), `KvReader`
 
 `k -> ObjectInfo` (one `HeadObject`).
 
-### *class* s3dol.capabilities.BucketListedInfo(bucket, , connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
+### *class* s3dol.capabilities.BucketListedInfo(bucket, `*`, connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
 
 Bases: [`BucketCollection`](s3dol.base.html.md#s3dol.base.BucketCollection), `KvReader`
 
@@ -132,21 +132,21 @@ once and keeps `{key: ObjectInfo}` (`size`, `last_modified`, `etag`,
 new `listed_info(store)` to refresh. A whole-bucket ETag comparison costs
 one LIST per 1000 keys.
 
-### *class* s3dol.capabilities.BucketObjectAnnotations(bucket, , connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
+### *class* s3dol.capabilities.BucketObjectAnnotations(bucket, `*`, connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
 
 Bases: [`BucketCollection`](s3dol.base.html.md#s3dol.base.BucketCollection), `KvReader`
 
 `key -> ObjectAnnotations`. Zero requests until read. AWS only: gated on
 `Capabilities.object_annotations` and on the client knowing the calls.
 
-### *class* s3dol.capabilities.BucketObjectMetadata(bucket, , connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
+### *class* s3dol.capabilities.BucketObjectMetadata(bucket, `*`, connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
 
 Bases: [`BucketCollection`](s3dol.base.html.md#s3dol.base.BucketCollection), `KvReader`
 
 `key -> ObjectMetadata`: the object’s user metadata as a mutable mapping.
 Zero requests until it is read; see [`ObjectMetadata`](#s3dol.capabilities.ObjectMetadata) for what writing costs.
 
-### *class* s3dol.capabilities.BucketObjectTags(bucket, , connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
+### *class* s3dol.capabilities.BucketObjectTags(bucket, `*`, connection=None, prefix='', delimiter='/', reads=None, writes=None, on_missing_bucket='assume', strict_delete=False)
 
 Bases: [`BucketCollection`](s3dol.base.html.md#s3dol.base.BucketCollection), `KvReader`
 
@@ -272,7 +272,7 @@ Make the object’s metadata exactly `metadata` (one self-copy).
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### update(\*\*F) → None.  Update D from mapping/iterable E and F.
+#### update(`[E]`\*\*F) → None.  Update D from mapping/iterable E and F.
 
 If E present and has a .keys() method, does:     for k in E.keys(): D[k] = E[k]
 If E present and lacks .keys() method, does:     for (k, v) in E: D[k] = v
@@ -308,7 +308,7 @@ Make the object’s tags exactly `tags` (one `PutObjectTagging`).
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### update(\*\*F) → None.  Update D from mapping/iterable E and F.
+#### update(`[E]`\*\*F) → None.  Update D from mapping/iterable E and F.
 
 If E present and has a .keys() method, does:     for k in E.keys(): D[k] = E[k]
 If E present and lacks .keys() method, does:     for (k, v) in E: D[k] = v
@@ -331,7 +331,7 @@ or expose data (a public policy); nothing here second-guesses them.
 * **Return type:**
   [`BucketConfig`](#s3dol.capabilities.BucketConfig)
 
-### s3dol.capabilities.delete_bucket(endpoint, name, , force=False)
+### s3dol.capabilities.delete_bucket(endpoint, name, `*`, force=False)
 
 Delete bucket `name`. Refuses a non-empty bucket unless
 `force=True`, in which case the cascade **paginates** — v0 listed one
@@ -418,7 +418,7 @@ tags as a `MutableMapping[str, str]`.
 * **Return type:**
   [`BucketObjectTags`](#s3dol.capabilities.BucketObjectTags)
 
-### s3dol.capabilities.object_versions(store, , permanent_delete=False)
+### s3dol.capabilities.object_versions(store, `*`, permanent_delete=False)
 
 The sibling mapping of object versions and delete markers:
 `object_versions(s)[(key, version_id)]`. `del` removes one version
@@ -475,7 +475,7 @@ Two branches, deliberately different (each documented in the ADR):
   loses pushdown (a full scan filtered client-side; D8 closed this: the
   cheap path is the unwrapped branch) and returns a different type.
 
-### s3dol.capabilities.urls(store, , expires_in=3600, client_method='get_object')
+### s3dol.capabilities.urls(store, `*`, expires_in=3600, client_method='get_object')
 
 The sibling store of presigned URLs: `urls(s)[k]`.
 

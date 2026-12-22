@@ -39,7 +39,7 @@ This module and that warning die together in v2.
 | [`dechunk_aws_chunked`](#s3dol.store.dechunk_aws_chunked)(data)                            | Undo verbatim-persisted `aws-chunked` framing, if present.                                                      |
 | [`detect_chunked_framing`](#s3dol.store.detect_chunked_framing)(store, \*[, sample])          | Which of the first `sample` keys hold verbatim `aws-chunked` framing (objects corrupted by v0 Supabase writes). |
 
-### s3dol.store.S3Store(bucket_name, , make_bucket=None, path=None, aws_access_key_id=None, aws_secret_access_key=None, aws_session_token=None, endpoint_url=None, region_name=None, profile_name=None, skip_bucket_check=None, is_supabase_endpoint=None)
+### s3dol.store.S3Store(bucket_name, `*`, make_bucket=None, path=None, aws_access_key_id=None, aws_secret_access_key=None, aws_session_token=None, endpoint_url=None, region_name=None, profile_name=None, skip_bucket_check=None, is_supabase_endpoint=None)
 
 DEPRECATED — the v0 entry point, kept working until v2.
 
@@ -81,7 +81,7 @@ b'cafe is hex-ish but not framed'
 * **Return type:**
   [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)
 
-### s3dol.store.detect_chunked_framing(store, , sample=20)
+### s3dol.store.detect_chunked_framing(store, `*`, sample=20)
 
 Which of the first `sample` keys hold verbatim `aws-chunked`
 framing (objects corrupted by v0 Supabase writes). The repair path:
