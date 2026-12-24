@@ -547,7 +547,7 @@ def translate_client_error(
         if deny_means_absent and key is not None and permission_code:
             kind = "object_absent"
         else:
-            is_read = operation.startswith(("Get", "Head", "List"))
+            is_read = (operation or "").startswith(("Get", "Head", "List"))
             return AccessDenied(
                 _describe(
                     operation=operation,
