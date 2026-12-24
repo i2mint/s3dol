@@ -254,6 +254,7 @@ def test_the_fake_handle_raises_on_a_missing_bucket():
         lambda s: s.__setitem__("k", b"v"),
         lambda s: s.__delitem__("k"),
         lambda s: s.update(k=b"v"),
+        lambda s: s3dol.put_if_absent(s, "k", b"v"),
     ],
 )
 def test_a_refused_change_of_a_store_is_never_an_absent_object(
@@ -264,6 +265,7 @@ def test_a_refused_change_of_a_store_is_never_an_absent_object(
     with pytest.raises(AccessDenied) as excinfo:
         change(store)
     assert not isinstance(excinfo.value, KeyError)
+    assert "deny_means_absent" not in str(excinfo.value)  # no hint about reads
 
 
 @pytest.mark.parametrize("deny_means_absent", [False, True])
@@ -277,13 +279,21 @@ def test_a_refused_change_of_an_endpoint_is_never_an_absent_bucket(deny_means_ab
             "AnyBucketCall",
         )
 
+    def refuse_to_paginate(name):
+        return SimpleNamespace(paginate=refuse)
+
     connection = S3Connection(
         region_name="us-east-1", deny_means_absent=deny_means_absent
     )
-    client = SimpleNamespace(create_bucket=refuse, delete_bucket=refuse)
+    client = SimpleNamespace(
+        create_bucket=refuse, delete_bucket=refuse, get_paginator=refuse_to_paginate
+    )
     object.__setattr__(connection, "_client", client)
     endpoint = EndpointStore(connection=connection)
     with pytest.raises(AccessDenied):
         endpoint["b"] = {}
     with pytest.raises(AccessDenied):
         del endpoint["b"]
+    for force in (False, True):
+        with pytest.raises(AccessDenied):
+            s3dol.delete_bucket(endpoint, "b", force=force)

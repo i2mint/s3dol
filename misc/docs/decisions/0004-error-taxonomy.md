@@ -114,7 +114,8 @@ Default: raise `AccessDenied`, with a message naming `s3:ListBucket` as the like
 `S3Connection(deny_means_absent=True)` opts into classifying it as `ObjectNotFound` for
 deployments that knowingly run that policy. This is a decision, not an omission. It covers a
 refused `HeadBucket` of §2 too: `k in store` is then `False`. It is about reads only: a
-refused write or delete is `AccessDenied` with the option on or off.
+refused write or delete is `AccessDenied` with the option on or off. The probe of a store with
+`strict_delete=True` is a read: refused, it says the key is absent.
 
 ### 4. `ObjectArchived` is a `KeyError`, deliberately and arguably
 
