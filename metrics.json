@@ -1,7 +1,7 @@
 {
-  "collection_duration_seconds": 2.5524215698242188,
-  "commit_message": "Names are shown as names, and presets follow the same rule",
-  "commit_sha": "d3e5c5878a9467c5f5f37b46655c22a72846b138",
+  "collection_duration_seconds": 2.469656467437744,
+  "commit_message": "Merge d3e5c5878a9467c5f5f37b46655c22a72846b138 into c9e1469760d6e60465ec3c6d0badac2c8e41a196",
+  "commit_sha": "b13eea3c3dc734b0d6059d813d2a2c7fc78d52f1",
   "metrics": {
     "coverage": {
       "branch_coverage": 0.0,
@@ -41,6 +41,6 @@
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-24T06:10:15.936713Z",
+  "timestamp": "2026-12-24T06:10:21.527808Z",
   "workflow_status": {}
 }
