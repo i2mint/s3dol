@@ -1,4 +1,4 @@
-> built 2026-12-24 06:17 UTC from eaf88da (master) · s3dol 1.0.22. Details: build_info.json
+> built 2026-12-24 06:26 UTC from 8c809e8 (master) · s3dol 1.0.23. Details: build_info.json
 
 # index.html.md
 
@@ -4319,7 +4319,7 @@ idiom of ADR-0005 §5: `BucketStore(..., writes=transfer_writes(...))`).
 
 # About this build
 
-This documentation was built on **2026-12-24 06:17 UTC** from commit eaf88da on branch master, for **s3dol 1.0.22** (from pyproject.toml).
+This documentation was built on **2026-12-24 06:26 UTC** from commit 8c809e8 on branch master, for **s3dol 1.0.23** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -4328,7 +4328,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | eaf88da46b0693eaa5e44196bff8084bc2e29498 |
+| Commit              | 8c809e8b65dd84f52a29b6ef413e8ee27d0f3608 |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -4339,9 +4339,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/s3dol                                                                  |
-| Run          | 51524841592                                                                   |
+| Run          | 51526290342                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | eaf88da46b0693eaa5e44196bff8084bc2e29498 (in the history of the built commit) |
+| Event commit | 8c809e8b65dd84f52a29b6ef413e8ee27d0f3608 (in the history of the built commit) |
 
 ## Tools
 
@@ -4366,13 +4366,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 1.0.22, the same as the documented version.
+Latest release: 1.0.23, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/s3dol && cd s3dol
-git checkout eaf88da46b0693eaa5e44196bff8084bc2e29498
+git checkout 8c809e8b65dd84f52a29b6ef413e8ee27d0f3608
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

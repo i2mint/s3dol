@@ -316,6 +316,9 @@
     <span class="n">MissingPresetParam</span><span class="p">,</span>
     <span class="n">PresetConflict</span><span class="p">,</span>
     <span class="n">PresetHostMismatch</span><span class="p">,</span>
+    <span class="n">_PROFILE_NAME</span><span class="p">,</span>
+    <span class="n">_display_safe</span><span class="p">,</span>
+    <span class="n">_display_safe_name</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">s3dol.presets</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">Capabilities</span><span class="p">,</span>
@@ -421,8 +424,13 @@
 <div class="viewcode-block" id="ProfileCredentials.provenance">
 <a class="viewcode-back" href="../../_autosummary/s3dol.connection.html#s3dol.ProfileCredentials.provenance">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">provenance</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-        <span class="k">return</span> <span class="sa">f</span><span class="s2">"profile:</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">profile</span><span class="si">}</span><span class="s2"> (via credentials=)"</span></div>
+        <span class="n">name</span> <span class="o">=</span> <span class="n">_display_safe_name</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">profile</span><span class="p">,</span> <span class="n">pattern</span><span class="o">=</span><span class="n">_PROFILE_NAME</span><span class="p">)</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"profile:</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> (via credentials=)"</span></div>
 
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">name</span> <span class="o">=</span> <span class="n">_display_safe_name</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">profile</span><span class="p">,</span> <span class="n">pattern</span><span class="o">=</span><span class="n">_PROFILE_NAME</span><span class="p">)</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">(profile=</span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">)"</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_load_botocore_credentials</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="kn">import</span><span class="w"> </span><span class="nn">botocore.session</span>
@@ -1298,8 +1306,6 @@
     <span class="c1"># -- repr: non-default fields only; secrets never (D1 §4) -------------- #</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="kn">from</span><span class="w"> </span><span class="nn">s3dol.errors</span><span class="w"> </span><span class="kn">import</span> <span class="n">redact_url</span>
-
         <span class="n">shown</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">fields</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
             <span class="n">value</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
@@ -1307,10 +1313,15 @@
                 <span class="k">continue</span>  <span class="c1"># only non-defaults, so the repr stays readable</span>
             <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"client_kwargs"</span><span class="p">:</span>
                 <span class="n">value</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span>
-                    <span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="s2">"***"</span> <span class="k">if</span> <span class="n">_looks_secret</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="k">else</span> <span class="n">item</span><span class="p">)</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">value</span>
+                    <span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="s2">"***"</span> <span class="k">if</span> <span class="n">_looks_secret</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="k">else</span> <span class="n">_display_safe</span><span class="p">(</span><span class="n">item</span><span class="p">))</span>
+                    <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">value</span>
                 <span class="p">)</span>
-            <span class="k">elif</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"endpoint_url"</span><span class="p">:</span>
-                <span class="n">value</span> <span class="o">=</span> <span class="n">redact_url</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"region_name"</span><span class="p">:</span>
+                <span class="n">value</span> <span class="o">=</span> <span class="n">_display_safe_name</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"profile"</span><span class="p">:</span>
+                <span class="n">value</span> <span class="o">=</span> <span class="n">_display_safe_name</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">pattern</span><span class="o">=</span><span class="n">_PROFILE_NAME</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">value</span> <span class="o">=</span> <span class="n">_display_safe</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
             <span class="n">shown</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">f</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">=</span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
         <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">(</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">shown</span><span class="p">)</span><span class="si">}</span><span class="s2">)"</span></div>
 
@@ -1342,7 +1353,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=08c16835"></script>
+</div><script src="../../_static/documentation_options.js?v=a1811c53"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
