@@ -48,6 +48,7 @@ from s3dol.errors import (
     S3Error,
     classify_client_error,
     code_of,
+    redact_url,
     status_of,
     translate_s3_errors,
     translating_s3_errors,
@@ -211,10 +212,11 @@ class _BucketBase:
         return cached
 
     def _endpoint_label(self) -> Optional[str]:
+        """The endpoint, in a form to display."""
         built = self.connection.__dict__.get("_client")
         if built is not None:
-            return getattr(built.meta, "endpoint_url", None)
-        return self._resolution().endpoint_url.value
+            return redact_url(getattr(built.meta, "endpoint_url", None))
+        return self._resolution().endpoint_url.value  # redacted by the resolution
 
     def _mark_bucket_reachable(self):
         self._bucket_reachable = True
@@ -551,12 +553,16 @@ class BucketCollection(_BucketBase, DolCollection):
                         continue
                     yield self._key_of_id(_id)
 
-    @translate_s3_errors(operation="HeadObject", key_arg="k")
+    @translate_s3_errors(operation=None, key_arg="k")  # HeadObject, maybe HeadBucket
     def __contains__(self, k) -> bool:
+        return self._has_id(self._id_of_key(k))
+
+    def _has_id(self, _id: str) -> bool:
+        """Whether there is an object at the absolute key ``_id``."""
         from botocore.exceptions import ClientError
 
         try:
-            self._op_head_object(self._id_of_key(k))
+            self._op_head_object(_id)
         except ClientError as error:
             classified = classify_client_error(
                 "HeadObject",
@@ -565,8 +571,22 @@ class BucketCollection(_BucketBase, DolCollection):
                 overrides=self._error_context()["overrides"],
             )
             if classified.kind == "ambiguous_head":
-                if self._head_ambiguity_resolver():
-                    return False  # bucket proven reachable: the object is absent
+                try:
+                    if self._head_ambiguity_resolver():
+                        return False  # bucket proven reachable: the object is absent
+                except ClientError as bucket_error:
+                    refused = classify_client_error(
+                        "HeadBucket",
+                        code_of(bucket_error),
+                        status_of(bucket_error),
+                        overrides=self._error_context()["overrides"],
+                    )
+                    if (
+                        refused.kind == "access_denied"
+                        and self.connection.deny_means_absent
+                    ):
+                        return False
+                    raise
                 raise  # bucket absent: let the seam raise BucketNotFound
             if classified.kind == "object_absent":
                 return False
@@ -828,6 +848,7 @@ class ObjectHandle:
         *,
         connection: Optional[S3Connection] = None,
         writes: Optional[WriteStrategy] = None,
+        _store: Optional[BucketCollection] = None,
     ):
         self.bucket = bucket
         self.key = key  # the ABSOLUTE (wire) key
@@ -835,13 +856,27 @@ class ObjectHandle:
         #: how ``write`` reaches the wire: the store's strategy when the handle
         #: comes from ``handles(store)``, else the default.
         self.writes = writes if writes is not None else DEFAULT_WRITES
+        #: whose error rules the handle follows, and whose knowledge that the bucket
+        #: is reachable it shares: the store it comes from, if any.
+        self._store = (
+            _store
+            if _store is not None
+            else BucketCollection(bucket, connection=self.connection)
+        )
+
+    def __getstate__(self):
+        return {k: v for k, v in self.__dict__.items() if k != "_store"}
+
+    def __setstate__(self, state):
+        self.__dict__.update(state)
+        self._store = BucketCollection(self.bucket, connection=self.connection)
 
     @property
     def client(self):
         return self.connection.client
 
     def _error_context(self) -> dict:
-        return dict(bucket=self.bucket, endpoint=None)
+        return {**self._store._error_context(), "key": self.key}
 
     def __repr__(self):
         return f"{type(self).__name__}({self.bucket!r}, {self.key!r})"
@@ -876,7 +911,7 @@ class ObjectHandle:
         body = self.client.get_object(Bucket=self.bucket, Key=self.key)["Body"]
         return iter(partial(body.read, chunk_size), b"")
 
-    @translate_s3_errors(operation="GetObject")
+    @translate_s3_errors(operation=None)  # HeadObject, then one or more GetObject
     def download_to(self, path) -> str:
         """Download to disk (never fully in memory). Accepts a path or
         :class:`~s3dol.values.Filepath`; returns the path written."""
@@ -886,31 +921,25 @@ class ObjectHandle:
         self.client.download_file(self.bucket, self.key, target)
         return target
 
-    @translate_s3_errors(operation="PutObject")
+    # ``deny_means_absent`` is about reads: a refused write is never an absent object.
+    @translate_s3_errors(operation="PutObject", deny_means_absent=False)
     def write(self, value) -> None:
         """Write the object (same value domain as ``store[k] = v``)."""
         if self.connection.anon:
             raise CredentialsError("Anonymous credentials cannot sign writes.")
         self.writes(self.client, self.bucket, self.key, value)
 
-    @translate_s3_errors(operation="DeleteObject")
+    @translate_s3_errors(operation="DeleteObject", deny_means_absent=False)
     def delete(self) -> None:
         if self.connection.anon:
             raise CredentialsError("Anonymous credentials cannot sign writes.")
         self.client.delete_object(Bucket=self.bucket, Key=self.key)
 
+    @translate_s3_errors(operation=None)  # HeadObject, maybe HeadBucket
     def exists(self) -> bool:
-        from botocore.exceptions import ClientError
-
-        try:
-            self.client.head_object(Bucket=self.bucket, Key=self.key)
-        except ClientError as error:
-            if classify_client_error(
-                "HeadObject", code_of(error), status_of(error)
-            ).kind in ("object_absent", "ambiguous_head"):
-                return False
-            raise
-        return True
+        """Whether the object is there, by the rules of ``key in store``: a missing
+        bucket, or a refused or failed request, raises."""
+        return self._store._has_id(self.key)
 
     @translate_s3_errors(operation="HeadObject")
     def info(self) -> ObjectInfo:
@@ -946,7 +975,7 @@ class ObjectHandle:
             **params,
         )
 
-    @translate_s3_errors(operation="RestoreObject")
+    @translate_s3_errors(operation="RestoreObject", deny_means_absent=False)
     def restore(self, days: int = 1, *, tier: str = "Standard") -> None:
         """Request restoration of an archived (Glacier) object."""
         self.client.restore_object(

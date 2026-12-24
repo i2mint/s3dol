@@ -84,6 +84,7 @@ class BucketHandles(BucketCollection, KvReader):
             self._id_of_key(k),
             connection=self.connection,
             writes=self.writes,
+            _store=self,
         )
 
 

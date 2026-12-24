@@ -498,7 +498,8 @@ def translate_client_error(
 
     ``deny_means_absent=True`` classifies an object-op 403 as
     ``ObjectNotFound`` — for deployments knowingly running the canonical
-    least-privilege policy that omits ``s3:ListBucket`` (ADR-0004 §3).
+    least-privilege policy that omits ``s3:ListBucket`` (ADR-0004 §3). So does a 403
+    to the question of the paragraph above.
     """
     code, status = code_of(error), status_of(error)
     classified = classify_client_error(operation, code, status, overrides=overrides)
@@ -512,7 +513,24 @@ def translate_client_error(
             # bound we propagate the backend error untouched (loud) rather
             # than manufacture an absence a caller's .get() would swallow.
             return None
-        kind = "object_absent" if head_ambiguity_resolver() else "bucket_absent"
+        from botocore.exceptions import ClientError
+
+        try:
+            kind = "object_absent" if head_ambiguity_resolver() else "bucket_absent"
+        except ClientError as bucket_error:  # the question itself was refused
+            replacement = translate_client_error(
+                bucket_error,
+                operation="HeadBucket",
+                bucket=bucket,
+                key=key,
+                endpoint=endpoint,
+                overrides=overrides,
+                deny_means_absent=deny_means_absent,
+            )
+            if replacement is None:
+                raise
+            replacement.__cause__ = bucket_error  # not the HeadObject 404
+            return replacement
 
     if kind == "access_denied":
         # Only a genuine permission code may be read as absence. A 403 that
@@ -563,6 +581,17 @@ def translate_client_error(
 from contextlib import contextmanager
 
 
+def _translation_context(obj, key, translate_kwargs: dict) -> dict:
+    """The arguments of :func:`translate_client_error`: what ``obj`` says of itself
+    (``_error_context()``, which names the ``key`` when the object is bound to one),
+    then what the call site says."""
+    return {
+        "key": key,
+        **getattr(obj, "_error_context", dict)(),
+        **translate_kwargs,
+    }
+
+
 @contextmanager
 def translating_s3_errors(store, *, operation: str, key=None, **translate_kwargs):
     """Generator/inline form of the seam, for code the decorator cannot wrap
@@ -577,14 +606,11 @@ def translating_s3_errors(store, *, operation: str, key=None, **translate_kwargs
     try:
         yield
     except ClientError as error:
-        context = dict(getattr(store, "_error_context", dict)())
-        context.update(translate_kwargs)
-        replacement = translate_client_error(
-            error, operation=operation, key=key, **context
-        )
+        context = _translation_context(store, key, translate_kwargs)
+        replacement = translate_client_error(error, operation=operation, **context)
         if replacement is None:
             raise
-        raise replacement from error
+        raise replacement from (replacement.__cause__ or error)
     except NoCredentialsError as error:
         raise CredentialsError(
             "No AWS credentials found. Configure credentials (env vars, "
@@ -595,12 +621,15 @@ def translating_s3_errors(store, *, operation: str, key=None, **translate_kwargs
 
 def translate_s3_errors(
     *,
-    operation: str,
+    operation: Optional[str],
     key_arg: Optional[str] = None,
     **translate_kwargs,
 ):
     """The one seam: decorate a Layer B method so botocore's ``ClientError``
     becomes the s3dol taxonomy (ADR-0004 §1).
+
+    ``operation`` is the S3 operation the method runs, or ``None`` for one that runs
+    several: the error then says which one failed.
 
     ``key_arg`` names the decorated function's key *parameter* (resolved via
     the call's kwargs/positionals — never an attribute, so the key is not lost
@@ -635,14 +664,13 @@ def translate_s3_errors(
                     bound = sig.bind(self, *args, **kwargs)
                     bound.apply_defaults()  # a defaulted key is still the key
                     key = bound.arguments.get(key_arg)
-                context = dict(getattr(self, "_error_context", dict)())
-                context.update(translate_kwargs)
+                context = _translation_context(self, key, translate_kwargs)
                 replacement = translate_client_error(
-                    error, operation=operation, key=key, **context
+                    error, operation=operation or error.operation_name, **context
                 )
                 if replacement is None:
                     raise
-                raise replacement from error
+                raise replacement from (replacement.__cause__ or error)
             except NoCredentialsError as error:
                 raise CredentialsError(
                     "No AWS credentials found. Configure credentials (env vars, "
