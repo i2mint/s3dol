@@ -1,7 +1,7 @@
 {
-  "collection_duration_seconds": 2.571643114089966,
-  "commit_message": "The same for put_if_absent and delete_bucket; the hint about reads is for reads",
-  "commit_sha": "7579868440eac761f01b0fd9e9e07e2836ced00a",
+  "collection_duration_seconds": 1.8771886825561523,
+  "commit_message": "Names are shown as names, and presets follow the same rule",
+  "commit_sha": "d3e5c5878a9467c5f5f37b46655c22a72846b138",
   "metrics": {
     "coverage": {
       "branch_coverage": 0.0,
@@ -11,36 +11,36 @@
       "statements_total": 0
     },
     "umpyre_stats": {
-      "comment_lines": 419,
-      "comment_lines_ratio": 0.04819970090877718,
-      "docs_lines": 987,
-      "empty_lines": 1392,
-      "empty_lines_ratio": 0.1601288392959853,
+      "comment_lines": 420,
+      "comment_lines_ratio": 0.047972587093089665,
+      "docs_lines": 1005,
+      "empty_lines": 1400,
+      "empty_lines_ratio": 0.1599086236436322,
       "files_analyzed": 19,
-      "function_lines": 5453,
-      "function_lines_ratio": 0.6272863223283102,
-      "mean_lines_per_function": 11.384133611691023,
+      "function_lines": 5506,
+      "function_lines_ratio": 0.6288977727013135,
+      "mean_lines_per_function": 11.399585921325052,
       "num_classes": 103,
-      "num_functions": 479,
+      "num_functions": 483,
       "pypi_version": "1.0.22",
-      "total_lines": 8693
+      "total_lines": 8755
     },
     "wily": {
-      "cyclomatic_avg": 2.68075117370892,
+      "cyclomatic_avg": 2.6902985074626864,
       "files_analyzed": 44,
-      "maintainability_index": 49.90087872973875,
-      "total_loc": 14440
+      "maintainability_index": 49.680253411850224,
+      "total_loc": 14563
     },
     "workflow_status": {
       "last_run_status": "success",
-      "last_success_timestamp": "2026-12-24T06:00:56Z",
+      "last_success_timestamp": "2026-12-24T06:08:48Z",
       "recent_failure_count": 0,
-      "run_url": "https://github.com/i2mint/s3dol/actions/runs/51522429031",
+      "run_url": "https://github.com/i2mint/s3dol/actions/runs/51523647982",
       "total_runs_analyzed": 10
     }
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-24T06:08:46.401806Z",
+  "timestamp": "2026-12-24T06:10:08.487174Z",
   "workflow_status": {}
 }
