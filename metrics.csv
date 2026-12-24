@@ -1,20 +1,20 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-24T06:00:38.743673Z
-commit_sha,fba137a89bec26b7a923d4dea602f5c6328afbc8
-commit_message,Merge 361bbbc3cf5c749cda43c791b3bfcfbb2ec8c5a4 into c9e1469760d6e60465ec3c6d0badac2c8e41a196
+timestamp,2026-12-24T06:00:45.868478Z
+commit_sha,3e00fa5001223c3beacdfc5cced81c013b37f82d
+commit_message,Merge 881ff3a872593b640ea55290f1b7ccc319297ded into c9e1469760d6e60465ec3c6d0badac2c8e41a196
 python_version,3.10
-metrics.umpyre_stats.num_functions,479
+metrics.umpyre_stats.num_functions,484
 metrics.umpyre_stats.num_classes,103
-metrics.umpyre_stats.total_lines,8685
-metrics.umpyre_stats.empty_lines,1390
-metrics.umpyre_stats.comment_lines,419
-metrics.umpyre_stats.docs_lines,987
-metrics.umpyre_stats.function_lines,5452
-metrics.umpyre_stats.empty_lines_ratio,0.1600460564191134
-metrics.umpyre_stats.comment_lines_ratio,0.04824409902130109
-metrics.umpyre_stats.function_lines_ratio,0.6277489925158319
-metrics.umpyre_stats.mean_lines_per_function,11.382045929018789
+metrics.umpyre_stats.total_lines,8734
+metrics.umpyre_stats.empty_lines,1399
+metrics.umpyre_stats.comment_lines,418
+metrics.umpyre_stats.docs_lines,1002
+metrics.umpyre_stats.function_lines,5495
+metrics.umpyre_stats.empty_lines_ratio,0.16017861231967026
+metrics.umpyre_stats.comment_lines_ratio,0.04785894206549118
+metrics.umpyre_stats.function_lines_ratio,0.6291504465307992
+metrics.umpyre_stats.mean_lines_per_function,11.353305785123966
 metrics.umpyre_stats.files_analyzed,19
 metrics.umpyre_stats.pypi_version,1.0.22
 metrics.workflow_status.last_run_status,success
@@ -22,13 +22,13 @@ metrics.workflow_status.last_success_timestamp,2026-12-24T02:54:46Z
 metrics.workflow_status.recent_failure_count,0
 metrics.workflow_status.run_url,https://github.com/i2mint/s3dol/actions/runs/51495540121
 metrics.workflow_status.total_runs_analyzed,10
-metrics.wily.cyclomatic_avg,2.6779342723004693
-metrics.wily.maintainability_index,49.83589323635069
-metrics.wily.total_loc,14422
+metrics.wily.cyclomatic_avg,2.6850467289719626
+metrics.wily.maintainability_index,49.745401291743796
+metrics.wily.total_loc,14505
 metrics.wily.files_analyzed,44
 metrics.coverage.line_coverage,0.0
 metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,2.6771066188812256
+collection_duration_seconds,2.337761163711548
