@@ -298,8 +298,8 @@ def _display_safe(value):
 
 #: A region or a part of a host name, or a template of one; maybe with a port.
 _HOST_PART = r"[\w. {}-]*(:\d{1,5})?"
-#: A profile name: ``me@corp`` is one, ``key:secret`` is not.
-_PROFILE_NAME = r"[\w. @+=,-]*"
+#: A profile name: ``me@corp`` and ``corp/admin`` are, ``key:secret`` and ``a/b@c`` are not.
+_PROFILE_NAME = r"[\w. +,/()-]*|[\w. +,@-]*"
 
 
 def _display_safe_name(value, *, pattern: str = _HOST_PART):

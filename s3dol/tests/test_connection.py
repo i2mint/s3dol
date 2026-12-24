@@ -762,8 +762,15 @@ def test_repr_shows_no_userinfo_or_query_in_any_field(field, text):
 
 @pytest.mark.parametrize("field", ["profile", "credentials", "region_name"])
 def test_repr_of_a_name_field_shows_names_only(field):
-    assert "sEkR3tVALUE" not in repr(_FIELDS[field]("AKIAEXAMPLE:sEkR3tVALUE"))
-    assert "REDACTED" in repr(_FIELDS[field]("AKIAEXAMPLE:sEkR3tVALUE"))
+    for text in ("AKIAEXAMPLE:sEkR3tVALUE", "password=sEkR3tVALUE", "a/sEkR3tVALUE@b"):
+        shown = repr(_FIELDS[field](text))
+        assert "sEkR3tVALUE" not in shown and "REDACTED" in shown
+
+
+@pytest.mark.parametrize("name", ["prod", "me@corp", "corp/admin", "prod (eu)"])
+def test_repr_shows_a_profile_name(name):
+    assert f"profile={name!r}" in repr(S3Connection(profile=name))
+    assert f"profile={name!r}" in repr(S3Connection(credentials=name))
 
 
 def test_repr_takes_values_that_are_not_strings():
