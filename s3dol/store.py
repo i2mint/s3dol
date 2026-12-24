@@ -40,7 +40,7 @@ from typing import MutableMapping, Optional
 
 from dol.base import KvPersister
 
-from s3dol._diagnose import _spec_from_v0_args, _v0_mangle
+from s3dol._diagnose import _credential_identity, _spec_from_v0_args, _v0_mangle
 from s3dol.base import BucketStore
 from s3dol.connection import resolve
 from s3dol.errors import S3DolResolutionChanged
@@ -49,7 +49,11 @@ from s3dol.errors import S3DolResolutionChanged
 # The corrected aws-chunked de-framer (Supabase legacy objects)
 # --------------------------------------------------------------------------- #
 
-_CHUNK_HEAD = re.compile(rb"^[0-9a-fA-F]{1,16}(;|\r\n)")
+_CHUNK_HEAD = re.compile(
+    rb"([0-9a-fA-F]{1,16})(?:;chunk-signature=[0-9a-fA-F]+\**)?\r\n"
+)
+#: What follows the terminal ``0`` chunk: ``x-amz-…`` trailers, then a blank line.
+_CHUNK_TRAILERS = re.compile(rb"(?:x-amz-[0-9a-z-]+:[^\r\n]*\r\n)*\r\n", re.I)
 
 
 def dechunk_aws_chunked(data: bytes) -> bytes:
@@ -62,6 +66,9 @@ def dechunk_aws_chunked(data: bytes) -> bytes:
     misfired on payloads that merely *started* with hex digits; requiring a
     complete valid parse removes both failure modes (a random payload that
     happens to be a complete chunked document is astronomically unlikely).
+    The ``0`` chunk must be followed by what framing always writes, the trailers if
+    any and a blank line, so a text file that has or ends in a ``0`` line is not
+    taken for one. Text that is a complete framing, blank line included, still is.
 
     >>> dechunk_aws_chunked(b'5\\r\\nhello\\r\\n0\\r\\n\\r\\n')
     b'hello'
@@ -70,28 +77,22 @@ def dechunk_aws_chunked(data: bytes) -> bytes:
     b'abcde'
     >>> dechunk_aws_chunked(b'cafe is hex-ish but not framed')
     b'cafe is hex-ish but not framed'
+    >>> dechunk_aws_chunked(b'0\\r\\n\\r\\n')  # an empty object
+    b''
+    >>> dechunk_aws_chunked(b'0\\r\\n1\\r\\n')  # a text file
+    b'0\\r\\n1\\r\\n'
     """
-    if not _CHUNK_HEAD.match(data):
-        return data
     parts = []
     position = 0
     while True:
-        crlf = data.find(b"\r\n", position)
-        if crlf < 0:
+        head = _CHUNK_HEAD.match(data, position)
+        if head is None:
             return data
-        size_token = data[position:crlf].split(b";")[0]
-        try:
-            size = int(size_token, 16)
-        except ValueError:
-            return data
-        body_start = crlf + 2
+        size = int(head[1], 16)
+        body_start = head.end()
         if size == 0:
-            # Trailer (e.g. x-amz-checksum-crc32:…) then blank line — accept
-            # anything through the final CRLFCRLF (or end of payload).
-            rest = data[body_start:]
-            if rest and not rest.endswith(b"\r\n"):
-                return data
-            return b"".join(parts)
+            is_terminal = _CHUNK_TRAILERS.fullmatch(data, body_start)
+            return b"".join(parts) if is_terminal else data
         chunk = data[body_start : body_start + size]
         if (
             len(chunk) < size
@@ -191,8 +192,11 @@ def _warn_if_resolution_changed(v0_args: dict) -> None:
         return  # excluded branches, or v0 didn't mangle anything
     try:
         environ = dict(os.environ)
-        v1_now = resolve(_spec_from_v0_args(v0_args), environ)
-        v0_was = resolve(_spec_from_v0_args(effective), environ)
+        v1_spec, v0_spec = _spec_from_v0_args(v0_args), _spec_from_v0_args(effective)
+        v1_now, v0_was = resolve(v1_spec, environ), resolve(v0_spec, environ)
+        same_credentials = _credential_identity(
+            v1_spec, environ
+        ) == _credential_identity(v0_spec, environ)
     except Exception:
         return  # the differential must never break the construction
     moved = [
@@ -200,7 +204,7 @@ def _warn_if_resolution_changed(v0_args: dict) -> None:
         for axis in ("endpoint_url", "region_name")
         if getattr(v1_now, axis).value != getattr(v0_was, axis).value
     ]
-    if v1_now.credential_provenance != v0_was.credential_provenance:
+    if not same_credentials:
         moved.append("credential identity")
     if moved:
         warnings.warn(

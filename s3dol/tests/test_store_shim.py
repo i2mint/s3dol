@@ -145,6 +145,64 @@ def test_dechunk_is_full_parse_or_passthrough(payload):
     assert dechunk_aws_chunked(payload) == payload
 
 
+@pytest.mark.parametrize(
+    "payload",
+    [
+        b"0\r\n",
+        b"0\r\n1\r\n",
+        b"0\r\nname: value\r\n",
+        b"0;1;2\r\n3;4;5\r\n",
+        b"0;1;2\r\n\r\n",
+        b"0\r\nsome text\r\n\r\n",
+        b"3\r\nabc\r\n0\r\nsome text\r\n",  # a column of text: 3, abc, 0, some text
+        b"3\r\nabc\r\n0\r\n",
+        b"1\r\n5\r\n1\r\n7\r\n0\r\n",  # a column of numbers
+        b"5\r\nhello\r\n0\r\n\r\nsome text",
+        b"5\r\nhello\r\n0\r\nname: value\r\n\r\n",
+    ],
+)
+def test_dechunk_leaves_text_with_a_zero_line_alone(payload):
+    assert dechunk_aws_chunked(payload) == payload
+    assert compat(data={"k": payload}, dechunk=True)["k"] == payload
+    assert detect_chunked_framing(mock_s3(data={"k": payload})) == []
+
+
+@pytest.mark.parametrize(
+    "framed, content",
+    [
+        (b"0\r\n\r\n", b""),
+        (b"0\r\nx-amz-checksum-crc32:AAAAAA==\r\n\r\n", b""),
+        (b"5\r\nhello\r\n0\r\n\r\n", b"hello"),
+        (b"5;chunk-signature=0a**\r\nhello\r\n0;chunk-signature=0b**\r\n\r\n", b"hello"),
+        (
+            b"5;chunk-signature=0a1b\r\nhello\r\n"
+            b"0;chunk-signature=2c3d\r\n"
+            b"x-amz-checksum-crc32:AAAAAA==\r\nx-amz-trailer-signature:4e5f\r\n\r\n",
+            b"hello",
+        ),
+    ],
+)
+def test_dechunk_reads_every_framing_a_client_writes(framed, content):
+    assert dechunk_aws_chunked(framed) == content
+
+
+@pytest.mark.parametrize("content", [b"", b"hello", b"0\r\n", bytes(range(256)) * 40])
+@pytest.mark.parametrize("with_checksum", [True, False])
+def test_dechunk_undoes_botocore_framing(content, with_checksum):
+    from io import BytesIO
+
+    from botocore.httpchecksum import AwsChunkedWrapper, Crc32Checksum
+
+    checksum = (
+        dict(checksum_cls=Crc32Checksum, checksum_name="x-amz-checksum-crc32")
+        if with_checksum
+        else {}
+    )
+    framed = AwsChunkedWrapper(BytesIO(content), chunk_size=1000, **checksum).read()
+    assert framed != content
+    assert dechunk_aws_chunked(framed) == content
+
+
 def test_detect_chunked_framing_finds_the_corrupted_keys():
     store = mock_s3(
         data={"good": b"plain bytes", "bad": b"5\r\nhello\r\n0\r\n\r\n"}
@@ -191,6 +249,36 @@ def test_no_warning_when_nothing_moves(monkeypatch):
         warnings.simplefilter("always")
         S3Store("b", endpoint_url="https://minio.example:9000")
     assert not [w for w in caught if w.category is S3DolResolutionChanged]
+
+
+@pytest.fixture
+def env_credentials(monkeypatch):
+    for var in ("AWS_ENDPOINT_URL", "AWS_ENDPOINT_URL_S3", "AWS_SESSION_TOKEN"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "AKIAENV")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "envsecret")
+
+
+def _resolution_warnings(**kwargs):
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        S3Store("b", **kwargs)
+    return [str(w.message) for w in caught if w.category is S3DolResolutionChanged]
+
+
+def test_no_warning_when_the_environment_gives_the_same_credentials(env_credentials):
+    assert _resolution_warnings() == []
+    same = dict(aws_access_key_id="AKIAENV", aws_secret_access_key="envsecret")
+    assert _resolution_warnings(**same) == []
+
+
+def test_warns_when_an_explicit_key_differs_from_the_environments(env_credentials):
+    # both start with AKIA, as access keys do
+    messages = _resolution_warnings(
+        aws_access_key_id="AKIAEXPLICIT", aws_secret_access_key="explicitsecret"
+    )
+    assert len(messages) == 1 and "credential identity" in messages[0]
+    assert "AKIAEXPLICIT" not in messages[0] and "AKIAENV" not in messages[0]
 
 
 def test_strict_mode_is_filterwarnings_not_a_kwarg(monkeypatch):
