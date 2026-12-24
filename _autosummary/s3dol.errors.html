@@ -769,7 +769,8 @@ which case the miss really is the object’s. It is only called for the
 ambiguous case, so the common path costs nothing.</p>
 <p><code class="docutils literal notranslate"><span class="pre">deny_means_absent=True</span></code> classifies an object-op 403 as
 <code class="docutils literal notranslate"><span class="pre">ObjectNotFound</span></code> — for deployments knowingly running the canonical
-least-privilege policy that omits <code class="docutils literal notranslate"><span class="pre">s3:ListBucket</span></code> (ADR-0004 §3).</p>
+least-privilege policy that omits <code class="docutils literal notranslate"><span class="pre">s3:ListBucket</span></code> (ADR-0004 §3). So does a 403
+to the question of the paragraph above.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference internal" href="#s3dol.errors.S3Error" title="s3dol.errors.S3Error"><code class="xref py py-class docutils literal notranslate"><span class="pre">S3Error</span></code></a>]</span></p>
@@ -782,6 +783,8 @@ least-privilege policy that omits <code class="docutils literal notranslate"><sp
 <span class="sig-prename descclassname"><span class="pre">s3dol.errors.</span></span><span class="sig-name descname"><span class="pre">translate_s3_errors</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">operation</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key_arg</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">translate_kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/errors.html#translate_s3_errors"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.errors.translate_s3_errors" title="Link to this definition">¶</a></dt>
 <dd><p>The one seam: decorate a Layer B method so botocore’s <code class="docutils literal notranslate"><span class="pre">ClientError</span></code>
 becomes the s3dol taxonomy (ADR-0004 §1).</p>
+<p><code class="docutils literal notranslate"><span class="pre">operation</span></code> is the S3 operation the method runs, or <code class="docutils literal notranslate"><span class="pre">None</span></code> for one that runs
+several: the error then says which one failed.</p>
 <p><code class="docutils literal notranslate"><span class="pre">key_arg</span></code> names the decorated function’s key <em>parameter</em> (resolved via
 the call’s kwargs/positionals — never an attribute, so the key is not lost
 the way azuredol’s <code class="docutils literal notranslate"><span class="pre">key_arg='blob'</span></code> loses it). The store instance is
@@ -911,7 +914,7 @@ before the body runs, so the decorator’s <code class="docutils literal notrans
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=813086b8"></script>
+</div><script src="../_static/documentation_options.js?v=2870f2de"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

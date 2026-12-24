@@ -372,7 +372,8 @@ ambiguous case, so the common path costs nothing.
 
 `deny_means_absent=True` classifies an object-op 403 as
 `ObjectNotFound` — for deployments knowingly running the canonical
-least-privilege policy that omits `s3:ListBucket` (ADR-0004 §3).
+least-privilege policy that omits `s3:ListBucket` (ADR-0004 §3). So does a 403
+to the question of the paragraph above.
 
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`S3Error`](#s3dol.errors.S3Error)]
@@ -381,6 +382,9 @@ least-privilege policy that omits `s3:ListBucket` (ADR-0004 §3).
 
 The one seam: decorate a Layer B method so botocore’s `ClientError`
 becomes the s3dol taxonomy (ADR-0004 §1).
+
+`operation` is the S3 operation the method runs, or `None` for one that runs
+several: the error then says which one failed.
 
 `key_arg` names the decorated function’s key *parameter* (resolved via
 the call’s kwargs/positionals — never an attribute, so the key is not lost

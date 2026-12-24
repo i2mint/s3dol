@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-24T02:50:38Z",
+  "built_at": "2026-12-24T02:53:46Z",
   "package": {
     "name": "s3dol",
-    "version": "1.0.20",
+    "version": "1.0.21",
     "display_name": "s3dol",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "d719c44975ecf67b02e444a04ecea7b6ccd6503a",
-    "short_commit": "d719c44",
+    "commit": "bf2a15523d1c0b368ff1d2314eb35d3f4fc14919",
+    "short_commit": "bf2a155",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/s3dol",
-    "commit_url": "https://github.com/i2mint/s3dol/commit/d719c44975ecf67b02e444a04ecea7b6ccd6503a",
+    "commit_url": "https://github.com/i2mint/s3dol/commit/bf2a15523d1c0b368ff1d2314eb35d3f4fc14919",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/s3dol",
-    "sha": "d719c44975ecf67b02e444a04ecea7b6ccd6503a",
+    "sha": "bf2a15523d1c0b368ff1d2314eb35d3f4fc14919",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "51494743883",
-    "run_url": "https://github.com/i2mint/s3dol/actions/runs/51494743883",
+    "run_id": "51495175457",
+    "run_url": "https://github.com/i2mint/s3dol/actions/runs/51495175457",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -56,15 +56,15 @@
   },
   "site": {
     "modules_documented": 16,
-    "objects_documented": 342
+    "objects_documented": 344
   },
   "pypi": {
     "checked": true,
-    "latest": "1.0.20",
+    "latest": "1.0.21",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/s3dol && cd s3dol\ngit checkout d719c44975ecf67b02e444a04ecea7b6ccd6503a\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/s3dol && cd s3dol\ngit checkout bf2a15523d1c0b368ff1d2314eb35d3f4fc14919\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

@@ -948,7 +948,7 @@ store to re-raise this instead of silently overwriting the archived object.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="s3dol.ObjectHandle">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">s3dol.</span></span><span class="sig-name descname"><span class="pre">ObjectHandle</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bucket</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">connection</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">writes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/base.html#ObjectHandle"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.ObjectHandle" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">s3dol.</span></span><span class="sig-name descname"><span class="pre">ObjectHandle</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bucket</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">connection</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">writes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">_store</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/base.html#ObjectHandle"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.ObjectHandle" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>One object, key bound <strong>at construction</strong> — which is what makes it
 immune to the delegation trap (a key codec over the store cannot corrupt a
@@ -965,6 +965,18 @@ download-to-disk, metadata and presigned URLs live.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="s3dol.ObjectHandle.exists">
+<span class="sig-name descname"><span class="pre">exists</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/base.html#ObjectHandle.exists"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.ObjectHandle.exists" title="Link to this definition">¶</a></dt>
+<dd><p>Whether the object is there, by the rules of <code class="docutils literal notranslate"><span class="pre">key</span> <span class="pre">in</span> <span class="pre">store</span></code>: a missing
+bucket, or a refused or failed request, raises.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -2185,6 +2197,7 @@ pushed again. A read that keeps failing is that key’s problem, not an exceptio
 </li>
 <li><a class="reference internal" href="#s3dol.ObjectHandle"><code class="docutils literal notranslate"><span class="pre">ObjectHandle</span></code></a><ul>
 <li><a class="reference internal" href="#s3dol.ObjectHandle.download_to"><code class="docutils literal notranslate"><span class="pre">ObjectHandle.download_to()</span></code></a></li>
+<li><a class="reference internal" href="#s3dol.ObjectHandle.exists"><code class="docutils literal notranslate"><span class="pre">ObjectHandle.exists()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.ObjectHandle.info"><code class="docutils literal notranslate"><span class="pre">ObjectHandle.info()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.ObjectHandle.read"><code class="docutils literal notranslate"><span class="pre">ObjectHandle.read()</span></code></a></li>
 <li><a class="reference internal" href="#s3dol.ObjectHandle.restore"><code class="docutils literal notranslate"><span class="pre">ObjectHandle.restore()</span></code></a></li>
@@ -2303,7 +2316,7 @@ pushed again. A read that keeps failing is that key’s problem, not an exceptio
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=813086b8"></script>
+</div><script src="../_static/documentation_options.js?v=2870f2de"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

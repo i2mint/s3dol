@@ -846,7 +846,8 @@
 
 <span class="sd">    ``deny_means_absent=True`` classifies an object-op 403 as</span>
 <span class="sd">    ``ObjectNotFound`` — for deployments knowingly running the canonical</span>
-<span class="sd">    least-privilege policy that omits ``s3:ListBucket`` (ADR-0004 §3).</span>
+<span class="sd">    least-privilege policy that omits ``s3:ListBucket`` (ADR-0004 §3). So does a 403</span>
+<span class="sd">    to the question of the paragraph above.</span>
 <span class="sd">    """</span>
     <span class="n">code</span><span class="p">,</span> <span class="n">status</span> <span class="o">=</span> <span class="n">code_of</span><span class="p">(</span><span class="n">error</span><span class="p">),</span> <span class="n">status_of</span><span class="p">(</span><span class="n">error</span><span class="p">)</span>
     <span class="n">classified</span> <span class="o">=</span> <span class="n">classify_client_error</span><span class="p">(</span><span class="n">operation</span><span class="p">,</span> <span class="n">code</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="n">overrides</span><span class="o">=</span><span class="n">overrides</span><span class="p">)</span>
@@ -860,7 +861,24 @@
             <span class="c1"># bound we propagate the backend error untouched (loud) rather</span>
             <span class="c1"># than manufacture an absence a caller's .get() would swallow.</span>
             <span class="k">return</span> <span class="kc">None</span>
-        <span class="n">kind</span> <span class="o">=</span> <span class="s2">"object_absent"</span> <span class="k">if</span> <span class="n">head_ambiguity_resolver</span><span class="p">()</span> <span class="k">else</span> <span class="s2">"bucket_absent"</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">botocore.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClientError</span>
+
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">kind</span> <span class="o">=</span> <span class="s2">"object_absent"</span> <span class="k">if</span> <span class="n">head_ambiguity_resolver</span><span class="p">()</span> <span class="k">else</span> <span class="s2">"bucket_absent"</span>
+        <span class="k">except</span> <span class="n">ClientError</span> <span class="k">as</span> <span class="n">bucket_error</span><span class="p">:</span>  <span class="c1"># the question itself was refused</span>
+            <span class="n">replacement</span> <span class="o">=</span> <span class="n">translate_client_error</span><span class="p">(</span>
+                <span class="n">bucket_error</span><span class="p">,</span>
+                <span class="n">operation</span><span class="o">=</span><span class="s2">"HeadBucket"</span><span class="p">,</span>
+                <span class="n">bucket</span><span class="o">=</span><span class="n">bucket</span><span class="p">,</span>
+                <span class="n">key</span><span class="o">=</span><span class="n">key</span><span class="p">,</span>
+                <span class="n">endpoint</span><span class="o">=</span><span class="n">endpoint</span><span class="p">,</span>
+                <span class="n">overrides</span><span class="o">=</span><span class="n">overrides</span><span class="p">,</span>
+                <span class="n">deny_means_absent</span><span class="o">=</span><span class="n">deny_means_absent</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="n">replacement</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">raise</span>
+            <span class="n">replacement</span><span class="o">.</span><span class="n">__cause__</span> <span class="o">=</span> <span class="n">bucket_error</span>  <span class="c1"># not the HeadObject 404</span>
+            <span class="k">return</span> <span class="n">replacement</span>
 
     <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"access_denied"</span><span class="p">:</span>
         <span class="c1"># Only a genuine permission code may be read as absence. A 403 that</span>
@@ -912,6 +930,17 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">contextlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">contextmanager</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_translation_context</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">translate_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The arguments of :func:`translate_client_error`: what ``obj`` says of itself</span>
+<span class="sd">    (``_error_context()``, which names the ``key`` when the object is bound to one),</span>
+<span class="sd">    then what the call site says."""</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"key"</span><span class="p">:</span> <span class="n">key</span><span class="p">,</span>
+        <span class="o">**</span><span class="nb">getattr</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="s2">"_error_context"</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)(),</span>
+        <span class="o">**</span><span class="n">translate_kwargs</span><span class="p">,</span>
+    <span class="p">}</span>
+
+
 <div class="viewcode-block" id="translating_s3_errors">
 <a class="viewcode-back" href="../../_autosummary/s3dol.errors.html#s3dol.translating_s3_errors">[docs]</a>
 <span class="nd">@contextmanager</span>
@@ -928,14 +957,11 @@
     <span class="k">try</span><span class="p">:</span>
         <span class="k">yield</span>
     <span class="k">except</span> <span class="n">ClientError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
-        <span class="n">context</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="s2">"_error_context"</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)())</span>
-        <span class="n">context</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">translate_kwargs</span><span class="p">)</span>
-        <span class="n">replacement</span> <span class="o">=</span> <span class="n">translate_client_error</span><span class="p">(</span>
-            <span class="n">error</span><span class="p">,</span> <span class="n">operation</span><span class="o">=</span><span class="n">operation</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">key</span><span class="p">,</span> <span class="o">**</span><span class="n">context</span>
-        <span class="p">)</span>
+        <span class="n">context</span> <span class="o">=</span> <span class="n">_translation_context</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">translate_kwargs</span><span class="p">)</span>
+        <span class="n">replacement</span> <span class="o">=</span> <span class="n">translate_client_error</span><span class="p">(</span><span class="n">error</span><span class="p">,</span> <span class="n">operation</span><span class="o">=</span><span class="n">operation</span><span class="p">,</span> <span class="o">**</span><span class="n">context</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">replacement</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">raise</span>
-        <span class="k">raise</span> <span class="n">replacement</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
+        <span class="k">raise</span> <span class="n">replacement</span> <span class="kn">from</span><span class="w"> </span><span class="p">(</span><span class="n">replacement</span><span class="o">.</span><span class="n">__cause__</span> <span class="ow">or</span> <span class="n">error</span><span class="p">)</span>
     <span class="k">except</span> <span class="n">NoCredentialsError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
         <span class="k">raise</span> <span class="n">CredentialsError</span><span class="p">(</span>
             <span class="s2">"No AWS credentials found. Configure credentials (env vars, "</span>
@@ -949,12 +975,15 @@
 <a class="viewcode-back" href="../../_autosummary/s3dol.errors.html#s3dol.translate_s3_errors">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">translate_s3_errors</span><span class="p">(</span>
     <span class="o">*</span><span class="p">,</span>
-    <span class="n">operation</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">operation</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
     <span class="n">key_arg</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="o">**</span><span class="n">translate_kwargs</span><span class="p">,</span>
 <span class="p">):</span>
 <span class="w">    </span><span class="sd">"""The one seam: decorate a Layer B method so botocore's ``ClientError``</span>
 <span class="sd">    becomes the s3dol taxonomy (ADR-0004 §1).</span>
+
+<span class="sd">    ``operation`` is the S3 operation the method runs, or ``None`` for one that runs</span>
+<span class="sd">    several: the error then says which one failed.</span>
 
 <span class="sd">    ``key_arg`` names the decorated function's key *parameter* (resolved via</span>
 <span class="sd">    the call's kwargs/positionals — never an attribute, so the key is not lost</span>
@@ -989,14 +1018,13 @@
                     <span class="n">bound</span> <span class="o">=</span> <span class="n">sig</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
                     <span class="n">bound</span><span class="o">.</span><span class="n">apply_defaults</span><span class="p">()</span>  <span class="c1"># a defaulted key is still the key</span>
                     <span class="n">key</span> <span class="o">=</span> <span class="n">bound</span><span class="o">.</span><span class="n">arguments</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key_arg</span><span class="p">)</span>
-                <span class="n">context</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"_error_context"</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)())</span>
-                <span class="n">context</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">translate_kwargs</span><span class="p">)</span>
+                <span class="n">context</span> <span class="o">=</span> <span class="n">_translation_context</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">translate_kwargs</span><span class="p">)</span>
                 <span class="n">replacement</span> <span class="o">=</span> <span class="n">translate_client_error</span><span class="p">(</span>
-                    <span class="n">error</span><span class="p">,</span> <span class="n">operation</span><span class="o">=</span><span class="n">operation</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">key</span><span class="p">,</span> <span class="o">**</span><span class="n">context</span>
+                    <span class="n">error</span><span class="p">,</span> <span class="n">operation</span><span class="o">=</span><span class="n">operation</span> <span class="ow">or</span> <span class="n">error</span><span class="o">.</span><span class="n">operation_name</span><span class="p">,</span> <span class="o">**</span><span class="n">context</span>
                 <span class="p">)</span>
                 <span class="k">if</span> <span class="n">replacement</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                     <span class="k">raise</span>
-                <span class="k">raise</span> <span class="n">replacement</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
+                <span class="k">raise</span> <span class="n">replacement</span> <span class="kn">from</span><span class="w"> </span><span class="p">(</span><span class="n">replacement</span><span class="o">.</span><span class="n">__cause__</span> <span class="ow">or</span> <span class="n">error</span><span class="p">)</span>
             <span class="k">except</span> <span class="n">NoCredentialsError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="n">CredentialsError</span><span class="p">(</span>
                     <span class="s2">"No AWS credentials found. Configure credentials (env vars, "</span>
@@ -1036,7 +1064,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=813086b8"></script>
+</div><script src="../../_static/documentation_options.js?v=2870f2de"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -167,7 +167,7 @@ AWS agree — moto accepts longer keys; ADR-0006 §4).
 
 SigV4’s presigned-URL lifetime cap (botocore does not enforce it).
 
-### *class* s3dol.base.ObjectHandle(bucket, key, `*`, connection=None, writes=None)
+### *class* s3dol.base.ObjectHandle(bucket, key, `*`, connection=None, writes=None, \_store=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -184,6 +184,14 @@ Download to disk (never fully in memory). Accepts a path or
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### exists()
+
+Whether the object is there, by the rules of `key in store`: a missing
+bucket, or a refused or failed request, raises.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 #### info()
 
