@@ -1,8 +1,8 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-24T06:23:05.805048Z
-commit_sha,958252665ce858e2ffffb5e9dd6504ed1dc6f293
-commit_message,Merge 6d9b1b246a0db95e9b18a74d5cad121bc9b380ca into 11bac7294f67d3c869a33b09093a728a9126f126
+timestamp,2026-12-24T06:23:19.323290Z
+commit_sha,6d9b1b246a0db95e9b18a74d5cad121bc9b380ca
+commit_message,Merge remote-tracking branch 'origin/master' into repr-values
 python_version,3.10
 metrics.umpyre_stats.num_functions,483
 metrics.umpyre_stats.num_classes,103
@@ -31,4 +31,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,2.3305721282958984
+collection_duration_seconds,1.767789363861084
