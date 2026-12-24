@@ -8,7 +8,7 @@ import pytest
 from botocore.exceptions import ClientError
 
 import s3dol
-from s3dol.base import BucketStore, ObjectHandle
+from s3dol.base import BucketStore, EndpointStore, ObjectHandle
 from s3dol.connection import S3Connection
 from s3dol.errors import (
     AccessDenied,
@@ -245,3 +245,45 @@ def test_the_fake_handle_raises_on_a_missing_bucket():
     for ask in (handle.exists, handle.read, handle.info, write, handle.delete):
         with pytest.raises(BucketNotFound):
             ask()
+
+
+@pytest.mark.parametrize("deny_means_absent", [False, True])
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda s: s.__setitem__("k", b"v"),
+        lambda s: s.__delitem__("k"),
+        lambda s: s.update(k=b"v"),
+    ],
+)
+def test_a_refused_change_of_a_store_is_never_an_absent_object(
+    change, deny_means_absent
+):
+    client = _RefusingClient("AccessDenied", 403)
+    store = _store(client, deny_means_absent=deny_means_absent)
+    with pytest.raises(AccessDenied) as excinfo:
+        change(store)
+    assert not isinstance(excinfo.value, KeyError)
+
+
+@pytest.mark.parametrize("deny_means_absent", [False, True])
+def test_a_refused_change_of_an_endpoint_is_never_an_absent_bucket(deny_means_absent):
+    def refuse(**kwargs):
+        raise ClientError(
+            {
+                "Error": {"Code": "AccessDenied"},
+                "ResponseMetadata": {"HTTPStatusCode": 403},
+            },
+            "AnyBucketCall",
+        )
+
+    connection = S3Connection(
+        region_name="us-east-1", deny_means_absent=deny_means_absent
+    )
+    client = SimpleNamespace(create_bucket=refuse, delete_bucket=refuse)
+    object.__setattr__(connection, "_client", client)
+    endpoint = EndpointStore(connection=connection)
+    with pytest.raises(AccessDenied):
+        endpoint["b"] = {}
+    with pytest.raises(AccessDenied):
+        del endpoint["b"]

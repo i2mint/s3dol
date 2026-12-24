@@ -113,7 +113,8 @@ instead of taking the miss branch.
 Default: raise `AccessDenied`, with a message naming `s3:ListBucket` as the likely cause.
 `S3Connection(deny_means_absent=True)` opts into classifying it as `ObjectNotFound` for
 deployments that knowingly run that policy. This is a decision, not an omission. It covers a
-refused `HeadBucket` of §2 too: `k in store` is then `False`.
+refused `HeadBucket` of §2 too: `k in store` is then `False`. It is about reads only: a
+refused write or delete is `AccessDenied` with the option on or off.
 
 ### 4. `ObjectArchived` is a `KeyError`, deliberately and arguably
 
