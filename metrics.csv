@@ -1,6 +1,6 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-24T06:25:53.645781Z
+timestamp,2026-12-24T06:25:58.870220Z
 commit_sha,8c809e8b65dd84f52a29b6ef413e8ee27d0f3608
 commit_message,"The repr of a connection shows every field display-safe (#55)
 
@@ -35,4 +35,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,1.5430598258972168
+collection_duration_seconds,1.6045143604278564
