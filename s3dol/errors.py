@@ -563,6 +563,17 @@ def translate_client_error(
 from contextlib import contextmanager
 
 
+def _translation_context(obj, key, translate_kwargs: dict) -> dict:
+    """The arguments of :func:`translate_client_error`: what ``obj`` says of itself
+    (``_error_context()``, which names the ``key`` when the object is bound to one),
+    then what the call site says."""
+    return {
+        "key": key,
+        **getattr(obj, "_error_context", dict)(),
+        **translate_kwargs,
+    }
+
+
 @contextmanager
 def translating_s3_errors(store, *, operation: str, key=None, **translate_kwargs):
     """Generator/inline form of the seam, for code the decorator cannot wrap
@@ -577,11 +588,8 @@ def translating_s3_errors(store, *, operation: str, key=None, **translate_kwargs
     try:
         yield
     except ClientError as error:
-        context = dict(getattr(store, "_error_context", dict)())
-        context.update(translate_kwargs)
-        replacement = translate_client_error(
-            error, operation=operation, key=key, **context
-        )
+        context = _translation_context(store, key, translate_kwargs)
+        replacement = translate_client_error(error, operation=operation, **context)
         if replacement is None:
             raise
         raise replacement from error
@@ -635,10 +643,9 @@ def translate_s3_errors(
                     bound = sig.bind(self, *args, **kwargs)
                     bound.apply_defaults()  # a defaulted key is still the key
                     key = bound.arguments.get(key_arg)
-                context = dict(getattr(self, "_error_context", dict)())
-                context.update(translate_kwargs)
+                context = _translation_context(self, key, translate_kwargs)
                 replacement = translate_client_error(
-                    error, operation=operation, key=key, **context
+                    error, operation=operation, **context
                 )
                 if replacement is None:
                     raise

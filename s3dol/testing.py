@@ -41,7 +41,7 @@ from s3dol.capabilities import (
     BucketObjectVersions,
     BucketUrls,
 )
-from s3dol.errors import KeyNotValid, ObjectNotFound, S3Error
+from s3dol.errors import BucketNotFound, KeyNotValid, ObjectNotFound, S3Error
 from s3dol.values import as_fileobj, is_bytes_like, reject_str_value
 from s3dol.writes import DEFAULT_WRITES, resolve_content_type
 
@@ -424,6 +424,7 @@ class FakeObjectHandle:
         return f"{type(self).__name__}({self.bucket!r}, {self.key!r})"
 
     def _bytes(self) -> bytes:
+        self._check_bucket("GetObject")
         if self.key not in self._backing.data:
             raise ObjectNotFound(f"GetObject failed: key={self.key!r}")
         return self._backing.data[self.key]
@@ -463,7 +464,12 @@ class FakeObjectHandle:
         self._backing.data.pop(self.key, None)
 
     def exists(self) -> bool:
+        self._check_bucket("HeadObject")
         return self.key in self._backing.data
+
+    def _check_bucket(self, operation: str) -> None:
+        if not self._backing.bucket_exists:
+            raise BucketNotFound(f"{operation} failed: bucket={self.bucket!r}")
 
     def info(self) -> ObjectInfo:
         return ObjectInfo(
