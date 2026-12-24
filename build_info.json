@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-24T02:53:46Z",
+  "built_at": "2026-12-24T06:17:13Z",
   "package": {
     "name": "s3dol",
-    "version": "1.0.21",
+    "version": "1.0.22",
     "display_name": "s3dol",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "bf2a15523d1c0b368ff1d2314eb35d3f4fc14919",
-    "short_commit": "bf2a155",
+    "commit": "eaf88da46b0693eaa5e44196bff8084bc2e29498",
+    "short_commit": "eaf88da",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/s3dol",
-    "commit_url": "https://github.com/i2mint/s3dol/commit/bf2a15523d1c0b368ff1d2314eb35d3f4fc14919",
+    "commit_url": "https://github.com/i2mint/s3dol/commit/eaf88da46b0693eaa5e44196bff8084bc2e29498",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/s3dol",
-    "sha": "bf2a15523d1c0b368ff1d2314eb35d3f4fc14919",
+    "sha": "eaf88da46b0693eaa5e44196bff8084bc2e29498",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "51495175457",
-    "run_url": "https://github.com/i2mint/s3dol/actions/runs/51495175457",
+    "run_id": "51524841592",
+    "run_url": "https://github.com/i2mint/s3dol/actions/runs/51524841592",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,11 +60,11 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "1.0.21",
+    "latest": "1.0.22",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/s3dol && cd s3dol\ngit checkout bf2a15523d1c0b368ff1d2314eb35d3f4fc14919\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/s3dol && cd s3dol\ngit checkout eaf88da46b0693eaa5e44196bff8084bc2e29498\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

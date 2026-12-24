@@ -821,6 +821,13 @@
     <span class="k">return</span> <span class="n">redact</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
 
 
+<span class="n">_DENIED_READ_HINT</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="s2">" If this key may simply be absent, note that the canonical least-privilege policy "</span>
+    <span class="s2">"(no s3:ListBucket) makes every miss a 403; opt into that reading with "</span>
+    <span class="s2">"S3Connection(deny_means_absent=True)."</span>
+<span class="p">)</span>
+
+
 <div class="viewcode-block" id="translate_client_error">
 <a class="viewcode-back" href="../../_autosummary/s3dol.errors.html#s3dol.translate_client_error">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">translate_client_error</span><span class="p">(</span>
@@ -888,6 +895,7 @@
         <span class="k">if</span> <span class="n">deny_means_absent</span> <span class="ow">and</span> <span class="n">key</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">permission_code</span><span class="p">:</span>
             <span class="n">kind</span> <span class="o">=</span> <span class="s2">"object_absent"</span>
         <span class="k">else</span><span class="p">:</span>
+            <span class="n">is_read</span> <span class="o">=</span> <span class="p">(</span><span class="n">operation</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">startswith</span><span class="p">((</span><span class="s2">"Get"</span><span class="p">,</span> <span class="s2">"Head"</span><span class="p">,</span> <span class="s2">"List"</span><span class="p">))</span>
             <span class="k">return</span> <span class="n">AccessDenied</span><span class="p">(</span>
                 <span class="n">_describe</span><span class="p">(</span>
                     <span class="n">operation</span><span class="o">=</span><span class="n">operation</span><span class="p">,</span>
@@ -895,12 +903,8 @@
                     <span class="n">bucket</span><span class="o">=</span><span class="n">bucket</span><span class="p">,</span>
                     <span class="n">key</span><span class="o">=</span><span class="n">key</span><span class="p">,</span>
                     <span class="n">endpoint</span><span class="o">=</span><span class="n">endpoint</span><span class="p">,</span>
-                    <span class="n">detail</span><span class="o">=</span><span class="p">(</span>
-                        <span class="s2">"Permission denied. If this key may simply be absent, note "</span>
-                        <span class="s2">"that the canonical least-privilege policy (no s3:ListBucket) "</span>
-                        <span class="s2">"makes every miss a 403; opt into that reading with "</span>
-                        <span class="s2">"S3Connection(deny_means_absent=True)."</span>
-                    <span class="p">),</span>
+                    <span class="n">detail</span><span class="o">=</span><span class="s2">"Permission denied."</span>
+                    <span class="o">+</span> <span class="p">(</span><span class="n">_DENIED_READ_HINT</span> <span class="k">if</span> <span class="n">is_read</span> <span class="k">else</span> <span class="s2">""</span><span class="p">),</span>
                 <span class="p">)</span>
             <span class="p">)</span>
 
@@ -1064,7 +1068,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=2870f2de"></script>
+</div><script src="../../_static/documentation_options.js?v=08c16835"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

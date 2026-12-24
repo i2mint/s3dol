@@ -952,7 +952,8 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">BucketStore</span><span class="p">(</span><span class="n">BucketReader</span><span class="p">,</span> <span class="n">KvPersister</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""+ ``__setitem__`` / ``__delitem__``. The user-facing read-write store."""</span>
 
-    <span class="nd">@translate_s3_errors</span><span class="p">(</span><span class="n">operation</span><span class="o">=</span><span class="s2">"PutObject"</span><span class="p">,</span> <span class="n">key_arg</span><span class="o">=</span><span class="s2">"k"</span><span class="p">)</span>
+    <span class="c1"># ``deny_means_absent`` is about reads: a refused write is never an absent object.</span>
+    <span class="nd">@translate_s3_errors</span><span class="p">(</span><span class="n">operation</span><span class="o">=</span><span class="s2">"PutObject"</span><span class="p">,</span> <span class="n">key_arg</span><span class="o">=</span><span class="s2">"k"</span><span class="p">,</span> <span class="n">deny_means_absent</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__setitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_refuse_anonymous_write</span><span class="p">(</span><span class="s2">"__setitem__"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_write_wire</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_id_of_key</span><span class="p">(</span><span class="n">k</span><span class="p">),</span> <span class="n">v</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_op_write</span><span class="p">)</span>
@@ -973,7 +974,7 @@
                 <span class="k">raise</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_mark_bucket_reachable</span><span class="p">()</span>
 
-    <span class="nd">@translate_s3_errors</span><span class="p">(</span><span class="n">operation</span><span class="o">=</span><span class="s2">"DeleteObject"</span><span class="p">,</span> <span class="n">key_arg</span><span class="o">=</span><span class="s2">"k"</span><span class="p">)</span>
+    <span class="nd">@translate_s3_errors</span><span class="p">(</span><span class="n">operation</span><span class="o">=</span><span class="s2">"DeleteObject"</span><span class="p">,</span> <span class="n">key_arg</span><span class="o">=</span><span class="s2">"k"</span><span class="p">,</span> <span class="n">deny_means_absent</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__delitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">k</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_refuse_anonymous_write</span><span class="p">(</span><span class="s2">"__delitem__"</span><span class="p">)</span>
         <span class="n">_id</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_id_of_key</span><span class="p">(</span><span class="n">k</span><span class="p">)</span>
@@ -1397,7 +1398,7 @@
 
     <span class="n">_bucket_class</span> <span class="o">=</span> <span class="n">BucketStore</span>
 
-    <span class="nd">@translate_s3_errors</span><span class="p">(</span><span class="n">operation</span><span class="o">=</span><span class="s2">"CreateBucket"</span><span class="p">,</span> <span class="n">key_arg</span><span class="o">=</span><span class="s2">"k"</span><span class="p">)</span>
+    <span class="nd">@translate_s3_errors</span><span class="p">(</span><span class="n">operation</span><span class="o">=</span><span class="s2">"CreateBucket"</span><span class="p">,</span> <span class="n">key_arg</span><span class="o">=</span><span class="s2">"k"</span><span class="p">,</span> <span class="n">deny_means_absent</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__setitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">k</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">v</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Create bucket ``k`` and populate it from mapping ``v`` (pass ``{}``</span>
 <span class="sd">        to just create)."""</span>
@@ -1415,7 +1416,7 @@
         <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">v</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="n">bucket</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
 
-    <span class="nd">@translate_s3_errors</span><span class="p">(</span><span class="n">operation</span><span class="o">=</span><span class="s2">"DeleteBucket"</span><span class="p">,</span> <span class="n">key_arg</span><span class="o">=</span><span class="s2">"k"</span><span class="p">)</span>
+    <span class="nd">@translate_s3_errors</span><span class="p">(</span><span class="n">operation</span><span class="o">=</span><span class="s2">"DeleteBucket"</span><span class="p">,</span> <span class="n">key_arg</span><span class="o">=</span><span class="s2">"k"</span><span class="p">,</span> <span class="n">deny_means_absent</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__delitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">k</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">connection</span><span class="o">.</span><span class="n">anon</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">CredentialsError</span><span class="p">(</span><span class="s2">"Anonymous credentials cannot delete buckets."</span><span class="p">)</span>
@@ -1488,7 +1489,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=2870f2de"></script>
+</div><script src="../../_static/documentation_options.js?v=08c16835"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

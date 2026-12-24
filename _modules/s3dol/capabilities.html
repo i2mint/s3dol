@@ -1575,7 +1575,9 @@
         <span class="n">wire_key</span> <span class="o">=</span> <span class="n">leaf</span><span class="o">.</span><span class="n">_id_of_key</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">botocore.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClientError</span>
 
-    <span class="k">with</span> <span class="n">translating_s3_errors</span><span class="p">(</span><span class="n">leaf</span><span class="p">,</span> <span class="n">operation</span><span class="o">=</span><span class="s2">"PutObject"</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">key</span><span class="p">):</span>
+    <span class="k">with</span> <span class="n">translating_s3_errors</span><span class="p">(</span>
+        <span class="n">leaf</span><span class="p">,</span> <span class="n">operation</span><span class="o">=</span><span class="s2">"PutObject"</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">key</span><span class="p">,</span> <span class="n">deny_means_absent</span><span class="o">=</span><span class="kc">False</span>
+    <span class="p">):</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="n">leaf</span><span class="o">.</span><span class="n">_write_wire</span><span class="p">(</span><span class="n">wire_key</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">leaf</span><span class="o">.</span><span class="n">_op_write_if_absent</span><span class="p">)</span>
         <span class="k">except</span> <span class="n">ClientError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
@@ -1695,7 +1697,9 @@
     <span class="k">if</span> <span class="n">endpoint</span><span class="o">.</span><span class="n">connection</span><span class="o">.</span><span class="n">anon</span><span class="p">:</span>
         <span class="k">raise</span> <span class="n">CredentialsError</span><span class="p">(</span><span class="s2">"Anonymous credentials cannot delete buckets."</span><span class="p">)</span>
     <span class="n">client</span> <span class="o">=</span> <span class="n">endpoint</span><span class="o">.</span><span class="n">client</span>
-    <span class="k">with</span> <span class="n">translating_s3_errors</span><span class="p">(</span><span class="n">endpoint</span><span class="p">,</span> <span class="n">operation</span><span class="o">=</span><span class="s2">"DeleteBucket"</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">name</span><span class="p">):</span>
+    <span class="k">with</span> <span class="n">translating_s3_errors</span><span class="p">(</span>
+        <span class="n">endpoint</span><span class="p">,</span> <span class="n">operation</span><span class="o">=</span><span class="s2">"DeleteBucket"</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">deny_means_absent</span><span class="o">=</span><span class="kc">False</span>
+    <span class="p">):</span>
         <span class="k">if</span> <span class="n">force</span><span class="p">:</span>
             <span class="n">paginator</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">get_paginator</span><span class="p">(</span><span class="s2">"list_objects_v2"</span><span class="p">)</span>
             <span class="k">for</span> <span class="n">page</span> <span class="ow">in</span> <span class="n">paginator</span><span class="o">.</span><span class="n">paginate</span><span class="p">(</span><span class="n">Bucket</span><span class="o">=</span><span class="n">name</span><span class="p">):</span>
@@ -1745,7 +1749,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=2870f2de"></script>
+</div><script src="../../_static/documentation_options.js?v=08c16835"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
