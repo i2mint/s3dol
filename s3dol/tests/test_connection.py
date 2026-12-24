@@ -29,7 +29,7 @@ from s3dol.errors import (
     PresetConflict,
     PresetHostMismatch,
 )
-from s3dol.presets import get_preset
+from s3dol.presets import Preset, get_preset
 
 
 def fetch_test_credentials():
@@ -700,3 +700,79 @@ def test_c2_guard_applies_to_a_named_soft_row_too():
             S3Connection(preset="aws"),
             {"AWS_ENDPOINT_URL_S3": "https://s3.eu-central-1.wasabisys.com"},
         )
+
+
+# --------------------------------------------------------------------------- #
+# repr: no field shows a URL's userinfo or query, whatever field it was given to
+# --------------------------------------------------------------------------- #
+
+_FIELDS = {
+    "endpoint_url": lambda text: S3Connection(endpoint_url=text),
+    "region_name": lambda text: S3Connection(region_name=text),
+    "profile": lambda text: S3Connection(profile=text),
+    "credentials": lambda text: S3Connection(credentials=text),
+    "verify": lambda text: S3Connection(verify=text),
+    "signature_version": lambda text: S3Connection(signature_version=text),
+    "client_kwargs": lambda text: S3Connection(client_kwargs={"endpoint_url": text}),
+    "preset param": lambda text: S3Connection(
+        preset=get_preset("r2").bind(account_id=text)
+    ),
+    "preset region": lambda text: S3Connection(
+        preset=Preset(name="x", addressing_style="path", region_name=text)
+    ),
+}
+
+
+@pytest.mark.parametrize("field", _FIELDS)
+@pytest.mark.parametrize(
+    "text",
+    [
+        "user:sEkR3tVALUE@minio.internal",
+        "https://user:sEkR3tVALUE@minio.internal:9000",
+        "https://user:sEkR3t/VALUE@minio.internal",
+        "https://sEkR3tVALUE@minio.internal",
+        "user:a@b:sEkR3tVALUE@minio.internal",
+        "https://minio.internal/x?sig=sEkR3tVALUE",
+        "minio.internal?sig=sEkR3tVALUE",
+        "https://minio.internal#sEkR3tVALUE",
+        "http://[minio.internal?sig=sEkR3tVALUE",
+    ],
+)
+def test_repr_shows_no_userinfo_or_query_in_any_field(field, text):
+    try:
+        spec = _FIELDS[field](text)
+    except ValueError:  # refused outright (InvalidEndpoint is one): even better
+        return
+    assert "sEkR3t" not in repr(spec) and "VALUE" not in repr(spec)
+
+
+def test_repr_shows_ordinary_values_as_given():
+    spec = S3Connection(
+        preset=get_preset("r2").bind(account_id="abc123"),
+        endpoint_url="https://minio.internal:9000/base",
+        region_name="us-east-1",
+        profile="me@corp",
+        verify="/etc/ssl/corp-ca.pem",
+        client_kwargs={"use_ssl": True, "api_version": "2006-03-01"},
+    )
+    for shown in (
+        "params=(('account_id', 'abc123'),)",
+        "endpoint_url='https://{account_id}.r2.cloudflarestorage.com'",
+        "endpoint_url='https://minio.internal:9000/base'",
+        "region_name='us-east-1'",
+        "profile='me@corp'",
+        "verify='/etc/ssl/corp-ca.pem'",
+        "(('api_version', '2006-03-01'), ('use_ssl', True))",
+    ):
+        assert shown in repr(spec)
+    assert repr(S3Connection(credentials="prod")) == (
+        "S3Connection(credentials=ProfileCredentials(profile='prod'))"
+    )
+
+
+def test_the_repr_of_a_preset_evaluates_to_it():
+    from s3dol.presets import Capabilities, _BUILTIN_PRESETS
+
+    names = {"Preset": Preset, "Capabilities": Capabilities}
+    for preset in _BUILTIN_PRESETS:
+        assert eval(repr(preset), names) == preset

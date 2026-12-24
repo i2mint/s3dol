@@ -28,7 +28,7 @@ until a row earns evidence (ADR-0012 D4).
 from __future__ import annotations
 
 import string
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields, replace
 from fnmatch import fnmatch
 from typing import Any, Literal, Optional
 from urllib.parse import urlsplit
@@ -38,6 +38,7 @@ from s3dol.errors import (
     InvalidEndpoint,
     Rule,
     UnknownPresetParam,
+    _display_safe_label,
 )
 
 # --------------------------------------------------------------------------- #
@@ -186,6 +187,14 @@ class Preset:
             and self.region_name is not None
             and not _template_params(self.region_name)
         )
+
+    def __repr__(self):  # the dataclass repr, with the values that bind() took checked
+        shown = {f.name: getattr(self, f.name) for f in fields(self)}
+        shown["params"] = tuple((k, _display_safe_label(v)) for k, v in self.params)
+        if isinstance(self.region_name, str):
+            shown["region_name"] = _display_safe_label(self.region_name)
+        inner = ", ".join(f"{name}={value!r}" for name, value in shown.items())
+        return f"{type(self).__name__}({inner})"
 
     def __post_init__(self):
         if self.addressing_style not in ("path", "virtual"):

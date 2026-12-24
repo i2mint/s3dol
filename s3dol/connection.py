@@ -60,6 +60,8 @@ from s3dol.errors import (
     MissingPresetParam,
     PresetConflict,
     PresetHostMismatch,
+    _display_safe,
+    _display_safe_label,
 )
 from s3dol.presets import (
     Capabilities,
@@ -149,7 +151,10 @@ class ProfileCredentials(CredentialProvider):
     profile: str
 
     def provenance(self) -> str:
-        return f"profile:{self.profile} (via credentials=)"
+        return f"profile:{_display_safe(self.profile)} (via credentials=)"
+
+    def __repr__(self):
+        return f"{type(self).__name__}(profile={_display_safe(self.profile)!r})"
 
     def _load_botocore_credentials(self):
         import botocore.session
@@ -998,7 +1003,8 @@ class S3Connection:
     # -- repr: non-default fields only; secrets never (D1 §4) -------------- #
 
     def __repr__(self):
-        from s3dol.errors import redact_url
+        def display(value):
+            return _display_safe(value) if isinstance(value, str) else value
 
         shown = []
         for f in fields(self):
@@ -1007,9 +1013,12 @@ class S3Connection:
                 continue  # only non-defaults, so the repr stays readable
             if f.name == "client_kwargs":
                 value = tuple(
-                    (key, "***" if _looks_secret(key) else item) for key, item in value
+                    (key, "***" if _looks_secret(key) else display(item))
+                    for key, item in value
                 )
-            elif f.name == "endpoint_url":
-                value = redact_url(value)
+            elif f.name == "region_name" and isinstance(value, str):
+                value = _display_safe_label(value)
+            else:
+                value = display(value)
             shown.append(f"{f.name}={value!r}")
         return f"{type(self).__name__}({', '.join(shown)})"

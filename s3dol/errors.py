@@ -268,6 +268,38 @@ def redact_url(url: Optional[str]) -> Optional[str]:
     )
 
 
+def _display_safe(text: str) -> str:
+    """``text`` as a repr shows it: like :func:`redact_url`, for any string.
+
+    A field takes its string as given, and a wrong one is refused only later, so any
+    field can hold a URL or a ``user:password@host``. Never raises. An ``@`` without a
+    ``:`` before it (a profile named ``me@corp``) is kept.
+
+    >>> _display_safe('user:pw@minio.internal'), _display_safe('https://h/x?sig=abc#f')
+    ('REDACTED@minio.internal', 'https://h/x?<redacted>')
+    >>> _display_safe('me@corp'), _display_safe('/etc/ssl/ca.pem')
+    ('me@corp', '/etc/ssl/ca.pem')
+    """
+    before, _, host = text.rpartition("@")
+    if ":" in before:
+        scheme, separator, _ = before.partition("://")
+        text = f"{scheme + separator if separator else ''}REDACTED@{host}"
+    if "://" in text:
+        text = text.partition("#")[0]
+    text, query, _ = text.partition("?")
+    return f"{text}?<redacted>" if query else text
+
+
+def _display_safe_label(text: str) -> str:
+    """``text`` if it can be a part of a host name (a region, an account id; or a template
+    for one), else ``'REDACTED'``.
+
+    >>> _display_safe_label('us-east-1'), _display_safe_label('user:pw@host')
+    ('us-east-1', 'REDACTED')
+    """
+    return text if re.fullmatch(r"[\w.{}-]*", text) else "REDACTED"
+
+
 def redact(text: str) -> str:
     """Redact signed-URL query secrets from ``text``.
 
