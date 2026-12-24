@@ -1,6 +1,6 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-24T02:20:54.460272Z
+timestamp,2026-12-24T02:21:02.179920Z
 commit_sha,bb420c260ba73ed71a580d07dbca8900297af441
 commit_message,"ObjectHandle follows the error rules of its store
 
@@ -33,4 +33,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,1.6756880283355713
+collection_duration_seconds,2.1018552780151367
