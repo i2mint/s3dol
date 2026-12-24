@@ -1,18 +1,18 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-24T02:49:57.970533Z
-commit_sha,d719c44975ecf67b02e444a04ecea7b6ccd6503a
-commit_message,"S3Store: read text that starts with a 0 line as it is; warn only when the credentials differ (#51)
+timestamp,2026-12-24T02:53:03.119033Z
+commit_sha,bf2a15523d1c0b368ff1d2314eb35d3f4fc14919
+commit_message,"ObjectHandle follows the error rules of its store (#52)
 
-* S3Store: read text that starts with a 0 line as it is; warn only when the credentials differ
-
-Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
-
-* Framing ends with a blank line, so text that ends in a 0 line is left alone
+* ObjectHandle follows the error rules of its store
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 
-* Test text after a complete framing, other trailers and padded signatures
+* Handles: answer when the bucket may not be asked for, name the request that failed, pickle without the store
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+* An error of the bucket question names it and has it as its cause
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 
@@ -20,31 +20,31 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 
 Co-authored-by: Claude Opus 5.6 <noreply@anthropic.com>"
 python_version,3.10
-metrics.umpyre_stats.num_functions,474
+metrics.umpyre_stats.num_functions,479
 metrics.umpyre_stats.num_classes,103
-metrics.umpyre_stats.total_lines,8618
-metrics.umpyre_stats.empty_lines,1383
-metrics.umpyre_stats.comment_lines,415
-metrics.umpyre_stats.docs_lines,976
-metrics.umpyre_stats.function_lines,5397
-metrics.umpyre_stats.empty_lines_ratio,0.16047806915757717
-metrics.umpyre_stats.comment_lines_ratio,0.04815502436760269
-metrics.umpyre_stats.function_lines_ratio,0.6262473891854259
-metrics.umpyre_stats.mean_lines_per_function,11.386075949367088
+metrics.umpyre_stats.total_lines,8684
+metrics.umpyre_stats.empty_lines,1390
+metrics.umpyre_stats.comment_lines,418
+metrics.umpyre_stats.docs_lines,987
+metrics.umpyre_stats.function_lines,5452
+metrics.umpyre_stats.empty_lines_ratio,0.1600644864117918
+metrics.umpyre_stats.comment_lines_ratio,0.048134500230308616
+metrics.umpyre_stats.function_lines_ratio,0.6278212805158913
+metrics.umpyre_stats.mean_lines_per_function,11.382045929018789
 metrics.umpyre_stats.files_analyzed,19
-metrics.umpyre_stats.pypi_version,1.0.20
+metrics.umpyre_stats.pypi_version,1.0.21
 metrics.workflow_status.last_run_status,success
-metrics.workflow_status.last_success_timestamp,2026-12-24T02:43:06Z
+metrics.workflow_status.last_success_timestamp,2026-12-24T02:51:30Z
 metrics.workflow_status.recent_failure_count,0
-metrics.workflow_status.run_url,https://github.com/i2mint/s3dol/actions/runs/51493725109
+metrics.workflow_status.run_url,https://github.com/i2mint/s3dol/actions/runs/51495078224
 metrics.workflow_status.total_runs_analyzed,10
-metrics.wily.cyclomatic_avg,2.7004830917874396
-metrics.wily.maintainability_index,50.392173316157276
-metrics.wily.total_loc,14066
-metrics.wily.files_analyzed,43
+metrics.wily.cyclomatic_avg,2.680150517403575
+metrics.wily.maintainability_index,49.86779564376232
+metrics.wily.total_loc,14379
+metrics.wily.files_analyzed,44
 metrics.coverage.line_coverage,0.0
 metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,2.209548234939575
+collection_duration_seconds,1.6647133827209473
