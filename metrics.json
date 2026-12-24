@@ -1,7 +1,7 @@
 {
-  "collection_duration_seconds": 8.945906400680542,
-  "commit_message": "s3dol.trees: push, verify and pull a folder by manifest, links kept (#50)\n\ntree_manifest, push_tree, verify_tree, pull_tree: move a folder to any BucketStore and back, checked by sha256, symbolic links and empty folders included.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
-  "commit_sha": "c6373393c5732d33a2d0cf7791f156fcbaf19b4a",
+  "collection_duration_seconds": 1.537323236465454,
+  "commit_message": "Merge bb420c260ba73ed71a580d07dbca8900297af441 into a419c730aa3b294c7d8e28dbae1c989d67ec5915",
+  "commit_sha": "f1ead087f0e8cc65b6de836fba4608f9ff47f1c7",
   "metrics": {
     "coverage": {
       "branch_coverage": 0.0,
@@ -11,37 +11,36 @@
       "statements_total": 0
     },
     "umpyre_stats": {
-      "comment_lines": 32197,
-      "comment_lines_ratio": 0.03352108276939094,
-      "docs_lines": 56435,
-      "empty_lines": 100023,
-      "empty_lines_ratio": 0.10413638729828215,
-      "files_analyzed": 2544,
-      "function_lines": 486027,
-      "function_lines_ratio": 0.5060145757418012,
-      "mean_lines_per_function": 13.700549682875264,
-      "num_classes": 7304,
-      "num_functions": 35475,
-      "pypi_version": "1.0.19",
-      "total_lines": 960500
+      "comment_lines": 418,
+      "comment_lines_ratio": 0.04838522977196435,
+      "docs_lines": 977,
+      "empty_lines": 1387,
+      "empty_lines_ratio": 0.1605509896978817,
+      "files_analyzed": 19,
+      "function_lines": 5411,
+      "function_lines_ratio": 0.6263456418566964,
+      "mean_lines_per_function": 11.320083682008368,
+      "num_classes": 103,
+      "num_functions": 478,
+      "pypi_version": "1.0.20",
+      "total_lines": 8639
     },
     "wily": {
-      "cyclomatic_avg": 0.0,
-      "error": "wily report failed: Usage: wily report [OPTIONS] FILE [METRICS]...\nTry 'wily report --help' for help.\n\nError: Invalid value for '-f' / '--format': 'json' is not one of 'CONSOLE', 'HTML'.\n",
-      "files_analyzed": 0,
-      "maintainability_index": 0.0,
-      "total_loc": 0
+      "cyclomatic_avg": 2.6742857142857144,
+      "files_analyzed": 44,
+      "maintainability_index": 50.2129976369606,
+      "total_loc": 14186
     },
     "workflow_status": {
       "last_run_status": "success",
-      "last_success_timestamp": "2026-12-22T19:51:11Z",
+      "last_success_timestamp": "2026-12-22T19:54:43Z",
       "recent_failure_count": 0,
-      "run_url": "https://github.com/i2mint/s3dol/actions/runs/51153615893",
+      "run_url": "https://github.com/i2mint/s3dol/actions/runs/51154619651",
       "total_runs_analyzed": 10
     }
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-22T19:53:11.624956Z",
+  "timestamp": "2026-12-24T02:20:49.419293Z",
   "workflow_status": {}
 }

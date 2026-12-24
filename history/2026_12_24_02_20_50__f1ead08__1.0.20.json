@@ -1,0 +1,46 @@
+{
+  "collection_duration_seconds": 1.537323236465454,
+  "commit_message": "Merge bb420c260ba73ed71a580d07dbca8900297af441 into a419c730aa3b294c7d8e28dbae1c989d67ec5915",
+  "commit_sha": "f1ead087f0e8cc65b6de836fba4608f9ff47f1c7",
+  "metrics": {
+    "coverage": {
+      "branch_coverage": 0.0,
+      "error": "No coverage file found",
+      "line_coverage": 0.0,
+      "statements_covered": 0,
+      "statements_total": 0
+    },
+    "umpyre_stats": {
+      "comment_lines": 418,
+      "comment_lines_ratio": 0.04838522977196435,
+      "docs_lines": 977,
+      "empty_lines": 1387,
+      "empty_lines_ratio": 0.1605509896978817,
+      "files_analyzed": 19,
+      "function_lines": 5411,
+      "function_lines_ratio": 0.6263456418566964,
+      "mean_lines_per_function": 11.320083682008368,
+      "num_classes": 103,
+      "num_functions": 478,
+      "pypi_version": "1.0.20",
+      "total_lines": 8639
+    },
+    "wily": {
+      "cyclomatic_avg": 2.6742857142857144,
+      "files_analyzed": 44,
+      "maintainability_index": 50.2129976369606,
+      "total_loc": 14186
+    },
+    "workflow_status": {
+      "last_run_status": "success",
+      "last_success_timestamp": "2026-12-22T19:54:43Z",
+      "recent_failure_count": 0,
+      "run_url": "https://github.com/i2mint/s3dol/actions/runs/51154619651",
+      "total_runs_analyzed": 10
+    }
+  },
+  "python_version": "3.10",
+  "schema_version": "1.0",
+  "timestamp": "2026-12-24T02:20:49.419293Z",
+  "workflow_status": {}
+}
