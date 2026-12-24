@@ -761,8 +761,8 @@ refuse — it must merely never be echoed intact.</p>
 <dt class="sig sig-object py" id="s3dol.errors.translate_client_error">
 <span class="sig-prename descclassname"><span class="pre">s3dol.errors.</span></span><span class="sig-name descname"><span class="pre">translate_client_error</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">error</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">operation</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bucket</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">endpoint</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overrides</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">deny_means_absent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">head_ambiguity_resolver</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/errors.html#translate_client_error"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.errors.translate_client_error" title="Link to this definition">¶</a></dt>
 <dd><p>Translate a botocore <code class="docutils literal notranslate"><span class="pre">ClientError</span></code> into the s3dol taxonomy.</p>
-<p>Returns the replacement exception, or <code class="docutils literal notranslate"><span class="pre">None</span></code> meaning *propagate the
-original* (transient/unknown — rule 2 of the module docstring).</p>
+<p>Returns the replacement exception, or <code class="docutils literal notranslate"><span class="pre">None</span></code> meaning <em>propagate the
+original</em> (transient/unknown — rule 2 of the module docstring).</p>
 <p><code class="docutils literal notranslate"><span class="pre">head_ambiguity_resolver</span></code> resolves the body-less <code class="docutils literal notranslate"><span class="pre">HeadObject</span></code> 404
 (ADR-0004 §2): it returns <code class="docutils literal notranslate"><span class="pre">True</span></code> iff the bucket is known reachable, in
 which case the miss really is the object’s. It is only called for the
@@ -911,7 +911,7 @@ before the body runs, so the decorator’s <code class="docutils literal notrans
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=55dcc843"></script>
+</div><script src="../_static/documentation_options.js?v=813086b8"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

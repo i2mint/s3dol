@@ -270,8 +270,8 @@ dependents do <code class="docutils literal notranslate"><span class="pre">from<
 <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">s3dol</span> <span class="pre">import</span> <span class="pre">S3Store</span></code> (ADR-0007 §3).</p>
 <p>The shim keeps v0’s exact signature (<code class="docutils literal notranslate"><span class="pre">bucket_name</span></code> positional-or-keyword,
 <code class="docutils literal notranslate"><span class="pre">path=</span></code> not renamed, the <code class="docutils literal notranslate"><span class="pre">make_bucket</span></code> tri-state, and
-<code class="docutils literal notranslate"><span class="pre">is_supabase_endpoint=</span></code> which an early draft forgot) and is **a fix delivery
-mechanism**: callers get the corrected endpoint/credential resolution without
+<code class="docutils literal notranslate"><span class="pre">is_supabase_endpoint=</span></code> which an early draft forgot) and is <strong>a fix delivery
+mechanism</strong>: callers get the corrected endpoint/credential resolution without
 changing a line. Three v0 behaviours a dependent’s <em>passing tests</em> rely on are
 deliberately preserved here (and only here — ADR-0007 §4):</p>
 <ul class="simple">
@@ -337,7 +337,10 @@ and the concatenated chunks are returned, or the payload is returned
 untouched. v0’s parser truncated any payload larger than one chunk and
 misfired on payloads that merely <em>started</em> with hex digits; requiring a
 complete valid parse removes both failure modes (a random payload that
-happens to be a complete chunked document is astronomically unlikely).</p>
+happens to be a complete chunked document is astronomically unlikely).
+The <code class="docutils literal notranslate"><span class="pre">0</span></code> chunk must be followed by what framing always writes, the trailers if
+any and a blank line, so a text file that has or ends in a <code class="docutils literal notranslate"><span class="pre">0</span></code> line is not
+taken for one. Text that is a complete framing, blank line included, still is.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">dechunk_aws_chunked</span><span class="p">(</span><span class="sa">b</span><span class="s1">'5</span><span class="se">\r\n</span><span class="s1">hello</span><span class="se">\r\n</span><span class="s1">0</span><span class="se">\r\n\r\n</span><span class="s1">'</span><span class="p">)</span>
 <span class="go">b'hello'</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">framed</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">'3</span><span class="se">\r\n</span><span class="s1">abc</span><span class="se">\r\n</span><span class="s1">2</span><span class="se">\r\n</span><span class="s1">de</span><span class="se">\r\n</span><span class="s1">0</span><span class="se">\r\n</span><span class="s1">x-amz-checksum-crc32:AAAA</span><span class="se">\r\n\r\n</span><span class="s1">'</span>
@@ -345,6 +348,10 @@ happens to be a complete chunked document is astronomically unlikely).</p>
 <span class="go">b'abcde'</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">dechunk_aws_chunked</span><span class="p">(</span><span class="sa">b</span><span class="s1">'cafe is hex-ish but not framed'</span><span class="p">)</span>
 <span class="go">b'cafe is hex-ish but not framed'</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">dechunk_aws_chunked</span><span class="p">(</span><span class="sa">b</span><span class="s1">'0</span><span class="se">\r\n\r\n</span><span class="s1">'</span><span class="p">)</span>  <span class="c1"># an empty object</span>
+<span class="go">b''</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">dechunk_aws_chunked</span><span class="p">(</span><span class="sa">b</span><span class="s1">'0</span><span class="se">\r\n</span><span class="s1">1</span><span class="se">\r\n</span><span class="s1">'</span><span class="p">)</span>  <span class="c1"># a text file</span>
+<span class="go">b'0\r\n1\r\n'</span>
 </pre></div>
 </div>
 <dl class="field-list simple">
@@ -436,7 +443,7 @@ bytes through an un-codec’d store.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=55dcc843"></script>
+</div><script src="../_static/documentation_options.js?v=813086b8"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

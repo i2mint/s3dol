@@ -1,17 +1,15 @@
 # About this build
 
-This documentation was built on **2026-12-22 19:53 UTC** from commit c637339 on branch master, for **s3dol 1.0.19** (from pyproject.toml).
+This documentation was built on **2026-12-24 02:50 UTC** from commit d719c44 on branch master, for **s3dol 1.0.20** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (1.0.19) is behind the latest release on PyPI (1.0.20): `pip install s3dol` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | c6373393c5732d33a2d0cf7791f156fcbaf19b4a |
+| Commit              | d719c44975ecf67b02e444a04ecea7b6ccd6503a |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -22,15 +20,15 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/s3dol                                                                  |
-| Run          | 51154083494                                                                   |
+| Run          | 51494743883                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | c6373393c5732d33a2d0cf7791f156fcbaf19b4a (in the history of the built commit) |
+| Event commit | d719c44975ecf67b02e444a04ecea7b6ccd6503a (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.26  |
+| epythet  | 0.2.32  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -49,14 +47,14 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 1.0.20, newer than the documented version (1.0.19).
+Latest release: 1.0.20, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/s3dol && cd s3dol
-git checkout c6373393c5732d33a2d0cf7791f156fcbaf19b4a
-pip install "epythet==0.2.26"
+git checkout d719c44975ecf67b02e444a04ecea7b6ccd6503a
+pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

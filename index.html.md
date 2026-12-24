@@ -94,8 +94,8 @@ own store (or a sibling `*dol` package’s).
 ## Heads-up: v1 is coming — run `s3dol.diagnose()` now
 
 A major, behaviour-clarifying v1 is in progress
-(design: [`misc/docs/architecture.md`](misc/docs/architecture.md) and the ADRs in
-[`misc/docs/decisions/`](misc/docs/decisions/)). Today’s `S3Store` will keep
+(design: [`misc/docs/architecture.md`]() and the ADRs in
+[`misc/docs/decisions/`]()). Today’s `S3Store` will keep
 working through a compatibility shim, but a few v0 behaviours were bugs
 (e.g. an explicit `endpoint_url=` being silently dropped whenever
 `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` are exported) and v1 fixes them —

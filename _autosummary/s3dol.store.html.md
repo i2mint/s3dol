@@ -8,8 +8,8 @@ dependents do `from s3dol.store import S3Store` (fully qualified), not
 
 The shim keeps v0’s exact signature (`bucket_name` positional-or-keyword,
 `path=` not renamed, the `make_bucket` tri-state, and
-`is_supabase_endpoint=` which an early draft forgot) and is \*\*a fix delivery
-mechanism\*\*: callers get the corrected endpoint/credential resolution without
+`is_supabase_endpoint=` which an early draft forgot) and is **a fix delivery
+mechanism**: callers get the corrected endpoint/credential resolution without
 changing a line. Three v0 behaviours a dependent’s *passing tests* rely on are
 deliberately preserved here (and only here — ADR-0007 §4):
 
@@ -67,6 +67,9 @@ untouched. v0’s parser truncated any payload larger than one chunk and
 misfired on payloads that merely *started* with hex digits; requiring a
 complete valid parse removes both failure modes (a random payload that
 happens to be a complete chunked document is astronomically unlikely).
+The `0` chunk must be followed by what framing always writes, the trailers if
+any and a blank line, so a text file that has or ends in a `0` line is not
+taken for one. Text that is a complete framing, blank line included, still is.
 
 ```pycon
 >>> dechunk_aws_chunked(b'5\r\nhello\r\n0\r\n\r\n')
@@ -76,6 +79,10 @@ b'hello'
 b'abcde'
 >>> dechunk_aws_chunked(b'cafe is hex-ish but not framed')
 b'cafe is hex-ish but not framed'
+>>> dechunk_aws_chunked(b'0\r\n\r\n')  # an empty object
+b''
+>>> dechunk_aws_chunked(b'0\r\n1\r\n')  # a text file
+b'0\r\n1\r\n'
 ```
 
 * **Return type:**

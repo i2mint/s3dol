@@ -362,8 +362,8 @@ The HTTP status of a botocore `ClientError` (or `None`).
 
 Translate a botocore `ClientError` into the s3dol taxonomy.
 
-Returns the replacement exception, or `None` meaning \*propagate the
-original\* (transient/unknown — rule 2 of the module docstring).
+Returns the replacement exception, or `None` meaning *propagate the
+original* (transient/unknown — rule 2 of the module docstring).
 
 `head_ambiguity_resolver` resolves the body-less `HeadObject` 404
 (ADR-0004 §2): it returns `True` iff the bucket is known reachable, in

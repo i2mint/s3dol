@@ -59,11 +59,11 @@ Everything here loads lazily (PEP 562): `import s3dol` does not import boto3.
 | [`in_flight_uploads`](#s3dol.in_flight_uploads)(store)                             | The sibling mapping of in-flight multipart uploads: `in_flight_uploads(s)[(key, upload_id)]`, and `del` aborts one.                                                                                                           |
 | [`info`](#s3dol.info)(store)                                          | The sibling store of [`ObjectInfo`](#s3dol.ObjectInfo): `info(s)[k]`.                                                                                                                               |
 | [`listed_info`](#s3dol.listed_info)(store)                                   | The sibling store of [`ObjectInfo`](#s3dol.ObjectInfo) built from one paginated LIST: `listed_info(s)[k]` (a lazy snapshot; see [`BucketListedInfo`](#s3dol.BucketListedInfo)). |
-| [`object_annotations`](#s3dol.object_annotations)(store)                            | Per-object annotations: `object_annotations(s)[key]` is a `MutableMapping[str, bytes]` of named payloads (1 byte to 1 MiB of \*\*UTF-8 text\*\*, up to 1,000 per object) attached to the object.                              |
+| [`object_annotations`](#s3dol.object_annotations)(store)                            | Per-object annotations: `object_annotations(s)[key]` is a `MutableMapping[str, bytes]` of named payloads (1 byte to 1 MiB of **UTF-8 text**, up to 1,000 per object) attached to the object.                                  |
 | [`object_metadata`](#s3dol.object_metadata)(store)                               | The sibling store of user metadata (`x-amz-meta-*`): `object_metadata(s)[key]` is that object's metadata as a `MutableMapping[str, str]`.                                                                                     |
 | [`object_tags`](#s3dol.object_tags)(store)                                   | The sibling store of object tags: `object_tags(s)[key]` is that object's tags as a `MutableMapping[str, str]`.                                                                                                                |
 | [`object_versions`](#s3dol.object_versions)(store, \*[, permanent_delete])       | The sibling mapping of object versions and delete markers: `object_versions(s)[(key, version_id)]`.                                                                                                                           |
-| [`prefixes`](#s3dol.prefixes)(store)                                      | The 'directories' one level under the store's scope, \*\*relative to the caller's key space\*\* — one `ListObjectsV2(Delimiter='/')` reading `CommonPrefixes` (which v0 parsed and then called from nowhere; ADR-0009).       |
+| [`prefixes`](#s3dol.prefixes)(store)                                      | The 'directories' one level under the store's scope, **relative to the caller's key space** — one `ListObjectsV2(Delimiter='/')` reading `CommonPrefixes` (which v0 parsed and then called from nowhere; ADR-0009).           |
 | [`presigned_upload`](#s3dol.presigned_upload)(store, \*, key_prefix, ...)         | A presigned POST form for ONE new object under `key_prefix`.                                                                                                                                                                  |
 | [`pull_tree`](#s3dol.pull_tree)(store, root, manifest, \*[, only, ...])    | Bring the tree (or part of it) back under `root`; return what was created.                                                                                                                                                    |
 | [`push_tree`](#s3dol.push_tree)(store, root, manifest, \*[, ...])          | Upload the manifest's files that `store` does not have; return their keys.                                                                                                                                                    |
@@ -1042,8 +1042,8 @@ The sibling store of [`ObjectInfo`](#s3dol.ObjectInfo) built from one paginated 
 ### s3dol.object_annotations(store)
 
 Per-object annotations: `object_annotations(s)[key]` is a
-`MutableMapping[str, bytes]` of named payloads (1 byte to 1 MiB of \*\*UTF-8
-text\*\*, up to 1,000 per object) attached to the object. **AWS only** today (no S3-compatible
+`MutableMapping[str, bytes]` of named payloads (1 byte to 1 MiB of **UTF-8
+text**, up to 1,000 per object) attached to the object. **AWS only** today (no S3-compatible
 provider has them) and it needs a botocore that knows the calls; otherwise
 `NotSupported`, with the reason.
 
@@ -1053,8 +1053,8 @@ provider has them) and it needs a botocore that knows the calls; otherwise
 ### s3dol.object_metadata(store)
 
 The sibling store of user metadata (`x-amz-meta-*`): `object_metadata(s)[key]`
-is that object’s metadata as a `MutableMapping[str, str]`. \*\*Writing it
-copies the object onto itself\*\*; read the class docstring first.
+is that object’s metadata as a `MutableMapping[str, str]`. **Writing it
+copies the object onto itself**; read the class docstring first.
 
 * **Return type:**
   [`BucketObjectMetadata`](s3dol.capabilities.html.md#s3dol.capabilities.BucketObjectMetadata)
@@ -1078,8 +1078,8 @@ permanently and is refused unless `permanent_delete=True`.
 
 ### s3dol.prefixes(store)
 
-The ‘directories’ one level under the store’s scope, \*\*relative to the
-caller’s key space\*\* — one `ListObjectsV2(Delimiter='/')` reading
+The ‘directories’ one level under the store’s scope, **relative to the
+caller’s key space** — one `ListObjectsV2(Delimiter='/')` reading
 `CommonPrefixes` (which v0 parsed and then called from nowhere;
 ADR-0009). Through a dol wrapper chain, the listing is rooted at the
 caller’s scope (each prefix layer’s contribution) and results are mapped

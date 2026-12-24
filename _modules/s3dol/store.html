@@ -296,7 +296,7 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">dol.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">KvPersister</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">s3dol._diagnose</span><span class="w"> </span><span class="kn">import</span> <span class="n">_spec_from_v0_args</span><span class="p">,</span> <span class="n">_v0_mangle</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">s3dol._diagnose</span><span class="w"> </span><span class="kn">import</span> <span class="n">_credential_identity</span><span class="p">,</span> <span class="n">_spec_from_v0_args</span><span class="p">,</span> <span class="n">_v0_mangle</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">s3dol.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BucketStore</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">s3dol.connection</span><span class="w"> </span><span class="kn">import</span> <span class="n">resolve</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">s3dol.errors</span><span class="w"> </span><span class="kn">import</span> <span class="n">S3DolResolutionChanged</span>
@@ -305,7 +305,11 @@
 <span class="c1"># The corrected aws-chunked de-framer (Supabase legacy objects)</span>
 <span class="c1"># --------------------------------------------------------------------------- #</span>
 
-<span class="n">_CHUNK_HEAD</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">rb</span><span class="s2">"^[0-9a-fA-F]{1,16}(;|\r\n)"</span><span class="p">)</span>
+<span class="n">_CHUNK_HEAD</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+    <span class="sa">rb</span><span class="s2">"([0-9a-fA-F]{1,16})(?:;chunk-signature=[0-9a-fA-F]+\**)?\r\n"</span>
+<span class="p">)</span>
+<span class="c1">#: What follows the terminal ``0`` chunk: ``x-amz-…`` trailers, then a blank line.</span>
+<span class="n">_CHUNK_TRAILERS</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">rb</span><span class="s2">"(?:x-amz-[0-9a-z-]+:[^\r\n]*\r\n)*\r\n"</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">I</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="dechunk_aws_chunked">
@@ -320,6 +324,9 @@
 <span class="sd">    misfired on payloads that merely *started* with hex digits; requiring a</span>
 <span class="sd">    complete valid parse removes both failure modes (a random payload that</span>
 <span class="sd">    happens to be a complete chunked document is astronomically unlikely).</span>
+<span class="sd">    The ``0`` chunk must be followed by what framing always writes, the trailers if</span>
+<span class="sd">    any and a blank line, so a text file that has or ends in a ``0`` line is not</span>
+<span class="sd">    taken for one. Text that is a complete framing, blank line included, still is.</span>
 
 <span class="sd">    &gt;&gt;&gt; dechunk_aws_chunked(b'5\\r\\nhello\\r\\n0\\r\\n\\r\\n')</span>
 <span class="sd">    b'hello'</span>
@@ -328,28 +335,22 @@
 <span class="sd">    b'abcde'</span>
 <span class="sd">    &gt;&gt;&gt; dechunk_aws_chunked(b'cafe is hex-ish but not framed')</span>
 <span class="sd">    b'cafe is hex-ish but not framed'</span>
+<span class="sd">    &gt;&gt;&gt; dechunk_aws_chunked(b'0\\r\\n\\r\\n')  # an empty object</span>
+<span class="sd">    b''</span>
+<span class="sd">    &gt;&gt;&gt; dechunk_aws_chunked(b'0\\r\\n1\\r\\n')  # a text file</span>
+<span class="sd">    b'0\\r\\n1\\r\\n'</span>
 <span class="sd">    """</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">_CHUNK_HEAD</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">data</span><span class="p">):</span>
-        <span class="k">return</span> <span class="n">data</span>
     <span class="n">parts</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="n">position</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
-        <span class="n">crlf</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="sa">b</span><span class="s2">"</span><span class="se">\r\n</span><span class="s2">"</span><span class="p">,</span> <span class="n">position</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">crlf</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">head</span> <span class="o">=</span> <span class="n">_CHUNK_HEAD</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">position</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">head</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">data</span>
-        <span class="n">size_token</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="n">position</span><span class="p">:</span><span class="n">crlf</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="sa">b</span><span class="s2">";"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-        <span class="k">try</span><span class="p">:</span>
-            <span class="n">size</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">size_token</span><span class="p">,</span> <span class="mi">16</span><span class="p">)</span>
-        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">data</span>
-        <span class="n">body_start</span> <span class="o">=</span> <span class="n">crlf</span> <span class="o">+</span> <span class="mi">2</span>
+        <span class="n">size</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">head</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="mi">16</span><span class="p">)</span>
+        <span class="n">body_start</span> <span class="o">=</span> <span class="n">head</span><span class="o">.</span><span class="n">end</span><span class="p">()</span>
         <span class="k">if</span> <span class="n">size</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="c1"># Trailer (e.g. x-amz-checksum-crc32:…) then blank line — accept</span>
-            <span class="c1"># anything through the final CRLFCRLF (or end of payload).</span>
-            <span class="n">rest</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="n">body_start</span><span class="p">:]</span>
-            <span class="k">if</span> <span class="n">rest</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">rest</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="sa">b</span><span class="s2">"</span><span class="se">\r\n</span><span class="s2">"</span><span class="p">):</span>
-                <span class="k">return</span> <span class="n">data</span>
-            <span class="k">return</span> <span class="sa">b</span><span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span>
+            <span class="n">is_terminal</span> <span class="o">=</span> <span class="n">_CHUNK_TRAILERS</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">body_start</span><span class="p">)</span>
+            <span class="k">return</span> <span class="sa">b</span><span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span> <span class="k">if</span> <span class="n">is_terminal</span> <span class="k">else</span> <span class="n">data</span>
         <span class="n">chunk</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="n">body_start</span> <span class="p">:</span> <span class="n">body_start</span> <span class="o">+</span> <span class="n">size</span><span class="p">]</span>
         <span class="k">if</span> <span class="p">(</span>
             <span class="nb">len</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">size</span>
@@ -453,8 +454,11 @@
         <span class="k">return</span>  <span class="c1"># excluded branches, or v0 didn't mangle anything</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="n">environ</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">)</span>
-        <span class="n">v1_now</span> <span class="o">=</span> <span class="n">resolve</span><span class="p">(</span><span class="n">_spec_from_v0_args</span><span class="p">(</span><span class="n">v0_args</span><span class="p">),</span> <span class="n">environ</span><span class="p">)</span>
-        <span class="n">v0_was</span> <span class="o">=</span> <span class="n">resolve</span><span class="p">(</span><span class="n">_spec_from_v0_args</span><span class="p">(</span><span class="n">effective</span><span class="p">),</span> <span class="n">environ</span><span class="p">)</span>
+        <span class="n">v1_spec</span><span class="p">,</span> <span class="n">v0_spec</span> <span class="o">=</span> <span class="n">_spec_from_v0_args</span><span class="p">(</span><span class="n">v0_args</span><span class="p">),</span> <span class="n">_spec_from_v0_args</span><span class="p">(</span><span class="n">effective</span><span class="p">)</span>
+        <span class="n">v1_now</span><span class="p">,</span> <span class="n">v0_was</span> <span class="o">=</span> <span class="n">resolve</span><span class="p">(</span><span class="n">v1_spec</span><span class="p">,</span> <span class="n">environ</span><span class="p">),</span> <span class="n">resolve</span><span class="p">(</span><span class="n">v0_spec</span><span class="p">,</span> <span class="n">environ</span><span class="p">)</span>
+        <span class="n">same_credentials</span> <span class="o">=</span> <span class="n">_credential_identity</span><span class="p">(</span>
+            <span class="n">v1_spec</span><span class="p">,</span> <span class="n">environ</span>
+        <span class="p">)</span> <span class="o">==</span> <span class="n">_credential_identity</span><span class="p">(</span><span class="n">v0_spec</span><span class="p">,</span> <span class="n">environ</span><span class="p">)</span>
     <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
         <span class="k">return</span>  <span class="c1"># the differential must never break the construction</span>
     <span class="n">moved</span> <span class="o">=</span> <span class="p">[</span>
@@ -462,7 +466,7 @@
         <span class="k">for</span> <span class="n">axis</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"endpoint_url"</span><span class="p">,</span> <span class="s2">"region_name"</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">v1_now</span><span class="p">,</span> <span class="n">axis</span><span class="p">)</span><span class="o">.</span><span class="n">value</span> <span class="o">!=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">v0_was</span><span class="p">,</span> <span class="n">axis</span><span class="p">)</span><span class="o">.</span><span class="n">value</span>
     <span class="p">]</span>
-    <span class="k">if</span> <span class="n">v1_now</span><span class="o">.</span><span class="n">credential_provenance</span> <span class="o">!=</span> <span class="n">v0_was</span><span class="o">.</span><span class="n">credential_provenance</span><span class="p">:</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">same_credentials</span><span class="p">:</span>
         <span class="n">moved</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"credential identity"</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">moved</span><span class="p">:</span>
         <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
@@ -579,7 +583,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=55dcc843"></script>
+</div><script src="../../_static/documentation_options.js?v=813086b8"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
