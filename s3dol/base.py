@@ -682,7 +682,8 @@ class BucketReader(BucketCollection, KvReader):
 class BucketStore(BucketReader, KvPersister):
     """+ ``__setitem__`` / ``__delitem__``. The user-facing read-write store."""
 
-    @translate_s3_errors(operation="PutObject", key_arg="k")
+    # ``deny_means_absent`` is about reads: a refused write is never an absent object.
+    @translate_s3_errors(operation="PutObject", key_arg="k", deny_means_absent=False)
     def __setitem__(self, k, v):
         self._refuse_anonymous_write("__setitem__")
         self._write_wire(self._id_of_key(k), v, self._op_write)
@@ -703,7 +704,7 @@ class BucketStore(BucketReader, KvPersister):
                 raise
         self._mark_bucket_reachable()
 
-    @translate_s3_errors(operation="DeleteObject", key_arg="k")
+    @translate_s3_errors(operation="DeleteObject", key_arg="k", deny_means_absent=False)
     def __delitem__(self, k):
         self._refuse_anonymous_write("__delitem__")
         _id = self._id_of_key(k)
@@ -1076,7 +1077,7 @@ class EndpointStore(EndpointReader, KvPersister):
 
     _bucket_class = BucketStore
 
-    @translate_s3_errors(operation="CreateBucket", key_arg="k")
+    @translate_s3_errors(operation="CreateBucket", key_arg="k", deny_means_absent=False)
     def __setitem__(self, k: str, v: Mapping):
         """Create bucket ``k`` and populate it from mapping ``v`` (pass ``{}``
         to just create)."""
@@ -1094,7 +1095,7 @@ class EndpointStore(EndpointReader, KvPersister):
         for key, value in v.items():
             bucket[key] = value
 
-    @translate_s3_errors(operation="DeleteBucket", key_arg="k")
+    @translate_s3_errors(operation="DeleteBucket", key_arg="k", deny_means_absent=False)
     def __delitem__(self, k: str):
         if self.connection.anon:
             raise CredentialsError("Anonymous credentials cannot delete buckets.")

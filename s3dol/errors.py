@@ -523,6 +523,13 @@ def _describe(
     return redact(msg)
 
 
+_DENIED_READ_HINT = (
+    " If this key may simply be absent, note that the canonical least-privilege policy "
+    "(no s3:ListBucket) makes every miss a 403; opt into that reading with "
+    "S3Connection(deny_means_absent=True)."
+)
+
+
 def translate_client_error(
     error: Any,
     *,
@@ -588,6 +595,7 @@ def translate_client_error(
         if deny_means_absent and key is not None and permission_code:
             kind = "object_absent"
         else:
+            is_read = (operation or "").startswith(("Get", "Head", "List"))
             return AccessDenied(
                 _describe(
                     operation=operation,
@@ -595,12 +603,8 @@ def translate_client_error(
                     bucket=bucket,
                     key=key,
                     endpoint=endpoint,
-                    detail=(
-                        "Permission denied. If this key may simply be absent, note "
-                        "that the canonical least-privilege policy (no s3:ListBucket) "
-                        "makes every miss a 403; opt into that reading with "
-                        "S3Connection(deny_means_absent=True)."
-                    ),
+                    detail="Permission denied."
+                    + (_DENIED_READ_HINT if is_read else ""),
                 )
             )
 
