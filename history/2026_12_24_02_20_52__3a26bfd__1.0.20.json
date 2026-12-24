@@ -1,0 +1,46 @@
+{
+  "collection_duration_seconds": 2.2752935886383057,
+  "commit_message": "S3Store: read text that starts with a 0 line as it is; warn only when the credentials differ\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+  "commit_sha": "3a26bfd348f3131f26d1de9d31b90aae9b91172d",
+  "metrics": {
+    "coverage": {
+      "branch_coverage": 0.0,
+      "error": "No coverage file found",
+      "line_coverage": 0.0,
+      "statements_covered": 0,
+      "statements_total": 0
+    },
+    "umpyre_stats": {
+      "comment_lines": 415,
+      "comment_lines_ratio": 0.04816620241411328,
+      "docs_lines": 976,
+      "empty_lines": 1383,
+      "empty_lines_ratio": 0.16051532033426183,
+      "files_analyzed": 19,
+      "function_lines": 5395,
+      "function_lines_ratio": 0.6261606313834726,
+      "mean_lines_per_function": 11.381856540084389,
+      "num_classes": 103,
+      "num_functions": 474,
+      "pypi_version": "1.0.20",
+      "total_lines": 8616
+    },
+    "wily": {
+      "cyclomatic_avg": 2.7024154589371983,
+      "files_analyzed": 43,
+      "maintainability_index": 50.379843277235764,
+      "total_loc": 14059
+    },
+    "workflow_status": {
+      "last_run_status": "success",
+      "last_success_timestamp": "2026-12-22T19:54:43Z",
+      "recent_failure_count": 0,
+      "run_url": "https://github.com/i2mint/s3dol/actions/runs/51154619651",
+      "total_runs_analyzed": 10
+    }
+  },
+  "python_version": "3.10",
+  "schema_version": "1.0",
+  "timestamp": "2026-12-24T02:20:52.218422Z",
+  "workflow_status": {}
+}
