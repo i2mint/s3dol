@@ -268,6 +268,54 @@ def redact_url(url: Optional[str]) -> Optional[str]:
     )
 
 
+def _display_safe(value):
+    """``value`` as a repr shows it: a string like :func:`redact_url` does, whatever the
+    string is; anything else as it is.
+
+    A field takes its string as given, and a wrong one is refused only later, so any
+    field can hold a URL or a ``user:password@host``. Never raises. An ``@`` without a
+    ``:`` before it is no userinfo, and is kept.
+
+    >>> _display_safe('user:pw@minio.internal'), _display_safe('https://h/x?sig=abc#f')
+    ('REDACTED@minio.internal', 'https://h/x?<redacted>')
+    >>> _display_safe('/opt/openssl@3/cert.pem'), _display_safe(True)
+    ('/opt/openssl@3/cert.pem', True)
+    """
+    if not isinstance(value, str):
+        return value
+    text = value
+    before, _, host = text.rpartition("@")
+    if re.search(":|%3a", before, flags=re.IGNORECASE):
+        scheme = re.match(r"([a-z][a-z0-9+.-]*://)?", before, flags=re.IGNORECASE)[0]
+        if "?" in before or "#" in before:
+            host = ""  # the ``@`` may be a part of the query
+        text = f"{scheme}REDACTED@{host}"
+    if "://" in text:
+        text = text.partition("#")[0]
+    text, query, _ = text.partition("?")
+    return redact(f"{text}?<redacted>" if query else text)
+
+
+#: A region or a part of a host name, or a template of one; maybe with a port.
+_HOST_PART = r"[\w. {}-]*(:\d{1,5})?"
+#: A profile name: ``me@corp`` and ``corp/admin`` are, ``key:secret`` and ``a/b@c`` are not.
+_PROFILE_NAME = r"[\w. +,/()-]*|[\w. +,@-]*"
+
+
+def _display_safe_name(value, *, pattern: str = _HOST_PART):
+    """``value`` if it matches ``pattern``, else ``'REDACTED'``. Anything but a string is
+    returned as it is.
+
+    >>> _display_safe_name('us-east-1'), _display_safe_name('localhost:9000')
+    ('us-east-1', 'localhost:9000')
+    >>> _display_safe_name('user:pw@host'), _display_safe_name('me@corp', pattern=_PROFILE_NAME)
+    ('REDACTED', 'me@corp')
+    """
+    if not isinstance(value, str):
+        return value
+    return value if re.fullmatch(pattern, value) else "REDACTED"
+
+
 def redact(text: str) -> str:
     """Redact signed-URL query secrets from ``text``.
 
