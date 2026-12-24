@@ -1,7 +1,7 @@
 {
-  "collection_duration_seconds": 1.9875295162200928,
-  "commit_message": "Merge 361bbbc3cf5c749cda43c791b3bfcfbb2ec8c5a4 into c9e1469760d6e60465ec3c6d0badac2c8e41a196",
-  "commit_sha": "fba137a89bec26b7a923d4dea602f5c6328afbc8",
+  "collection_duration_seconds": 1.832158088684082,
+  "commit_message": "deny_means_absent is about reads: a refused write or delete of a store is AccessDenied\n\nAs for a handle since #52. The same for creating and deleting a bucket of an endpoint.\n\nCloses #53",
+  "commit_sha": "361bbbc3cf5c749cda43c791b3bfcfbb2ec8c5a4",
   "metrics": {
     "coverage": {
       "branch_coverage": 0.0,
@@ -41,6 +41,6 @@
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-24T06:00:23.543117Z",
+  "timestamp": "2026-12-24T06:00:30.016572Z",
   "workflow_status": {}
 }
