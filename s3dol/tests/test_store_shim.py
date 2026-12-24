@@ -155,6 +155,8 @@ def test_dechunk_is_full_parse_or_passthrough(payload):
         b"0;1;2\r\n\r\n",
         b"0\r\nsome text\r\n\r\n",
         b"3\r\nabc\r\n0\r\nsome text\r\n",  # a column of text: 3, abc, 0, some text
+        b"3\r\nabc\r\n0\r\n",
+        b"1\r\n5\r\n1\r\n7\r\n0\r\n",  # a column of numbers
     ],
 )
 def test_dechunk_leaves_text_with_a_zero_line_alone(payload):
@@ -168,7 +170,7 @@ def test_dechunk_leaves_text_with_a_zero_line_alone(payload):
     [
         (b"0\r\n\r\n", b""),
         (b"0\r\nx-amz-checksum-crc32:AAAAAA==\r\n\r\n", b""),
-        (b"5\r\nhello\r\n0\r\n", b"hello"),
+        (b"5\r\nhello\r\n0\r\n\r\n", b"hello"),
         (
             b"5;chunk-signature=0a1b\r\nhello\r\n"
             b"0;chunk-signature=2c3d\r\n"

@@ -53,7 +53,7 @@ _CHUNK_HEAD = re.compile(
     rb"([0-9a-fA-F]{1,16})(?:;chunk-signature=[0-9a-fA-F]+\**)?\r\n"
 )
 #: What follows the terminal ``0`` chunk: ``x-amz-…`` trailers, then a blank line.
-_CHUNK_TRAILERS = re.compile(rb"(?:x-amz-[0-9a-z-]+:[^\r\n]*\r\n)*(?:\r\n)?", re.I)
+_CHUNK_TRAILERS = re.compile(rb"(?:x-amz-[0-9a-z-]+:[^\r\n]*\r\n)*\r\n", re.I)
 
 
 def dechunk_aws_chunked(data: bytes) -> bytes:
@@ -66,9 +66,9 @@ def dechunk_aws_chunked(data: bytes) -> bytes:
     misfired on payloads that merely *started* with hex digits; requiring a
     complete valid parse removes both failure modes (a random payload that
     happens to be a complete chunked document is astronomically unlikely).
-    Since an empty framed object is short, its ``0`` chunk must be followed by the
-    blank line or the checksum trailer that framing always writes: a text file whose
-    first line is ``0`` is not one.
+    The ``0`` chunk must be followed by what framing always writes, the trailers if
+    any and a blank line, so a text file that has or ends in a ``0`` line is not
+    taken for one (only ``0`` and a blank line, alone, reads as an empty object).
 
     >>> dechunk_aws_chunked(b'5\\r\\nhello\\r\\n0\\r\\n\\r\\n')
     b'hello'
@@ -91,8 +91,7 @@ def dechunk_aws_chunked(data: bytes) -> bytes:
         size = int(head[1], 16)
         body_start = head.end()
         if size == 0:
-            rest = data[body_start:]
-            is_terminal = _CHUNK_TRAILERS.fullmatch(rest) and (parts or rest)
+            is_terminal = _CHUNK_TRAILERS.fullmatch(data, body_start)
             return b"".join(parts) if is_terminal else data
         chunk = data[body_start : body_start + size]
         if (
@@ -195,6 +194,9 @@ def _warn_if_resolution_changed(v0_args: dict) -> None:
         environ = dict(os.environ)
         v1_spec, v0_spec = _spec_from_v0_args(v0_args), _spec_from_v0_args(effective)
         v1_now, v0_was = resolve(v1_spec, environ), resolve(v0_spec, environ)
+        same_credentials = _credential_identity(
+            v1_spec, environ
+        ) == _credential_identity(v0_spec, environ)
     except Exception:
         return  # the differential must never break the construction
     moved = [
@@ -202,7 +204,7 @@ def _warn_if_resolution_changed(v0_args: dict) -> None:
         for axis in ("endpoint_url", "region_name")
         if getattr(v1_now, axis).value != getattr(v0_was, axis).value
     ]
-    if _credential_identity(v1_spec, environ) != _credential_identity(v0_spec, environ):
+    if not same_credentials:
         moved.append("credential identity")
     if moved:
         warnings.warn(
