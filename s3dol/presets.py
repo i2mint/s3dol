@@ -38,7 +38,8 @@ from s3dol.errors import (
     InvalidEndpoint,
     Rule,
     UnknownPresetParam,
-    _display_safe_label,
+    _display_safe,
+    _display_safe_name,
 )
 
 # --------------------------------------------------------------------------- #
@@ -188,13 +189,15 @@ class Preset:
             and not _template_params(self.region_name)
         )
 
-    def __repr__(self):  # the dataclass repr, with the values that bind() took checked
-        shown = {f.name: getattr(self, f.name) for f in fields(self)}
-        shown["params"] = tuple((k, _display_safe_label(v)) for k, v in self.params)
-        if isinstance(self.region_name, str):
-            shown["region_name"] = _display_safe_label(self.region_name)
+    def __repr__(self):  # the dataclass repr, with display-safe strings
+        shown = {f.name: _display_safe(getattr(self, f.name)) for f in fields(self)}
+        shown["region_name"] = _display_safe_name(self.region_name)
+        shown["params"] = tuple(
+            (k, _display_safe_name(v)) for k, v in dict(self.params).items()
+        )
+        shown["host_patterns"] = tuple(map(_display_safe, self.host_patterns))
         inner = ", ".join(f"{name}={value!r}" for name, value in shown.items())
-        return f"{type(self).__name__}({inner})"
+        return f"{type(self).__qualname__}({inner})"
 
     def __post_init__(self):
         if self.addressing_style not in ("path", "virtual"):

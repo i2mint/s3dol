@@ -268,36 +268,52 @@ def redact_url(url: Optional[str]) -> Optional[str]:
     )
 
 
-def _display_safe(text: str) -> str:
-    """``text`` as a repr shows it: like :func:`redact_url`, for any string.
+def _display_safe(value):
+    """``value`` as a repr shows it: a string like :func:`redact_url` does, whatever the
+    string is; anything else as it is.
 
     A field takes its string as given, and a wrong one is refused only later, so any
     field can hold a URL or a ``user:password@host``. Never raises. An ``@`` without a
-    ``:`` before it (a profile named ``me@corp``) is kept.
+    ``:`` before it is no userinfo, and is kept.
 
     >>> _display_safe('user:pw@minio.internal'), _display_safe('https://h/x?sig=abc#f')
     ('REDACTED@minio.internal', 'https://h/x?<redacted>')
-    >>> _display_safe('me@corp'), _display_safe('/etc/ssl/ca.pem')
-    ('me@corp', '/etc/ssl/ca.pem')
+    >>> _display_safe('/opt/openssl@3/cert.pem'), _display_safe(True)
+    ('/opt/openssl@3/cert.pem', True)
     """
+    if not isinstance(value, str):
+        return value
+    text = value
     before, _, host = text.rpartition("@")
-    if ":" in before:
-        scheme, separator, _ = before.partition("://")
-        text = f"{scheme + separator if separator else ''}REDACTED@{host}"
+    if re.search(":|%3a", before, flags=re.IGNORECASE):
+        scheme = re.match(r"([a-z][a-z0-9+.-]*://)?", before, flags=re.IGNORECASE)[0]
+        if "?" in before or "#" in before:
+            host = ""  # the ``@`` may be a part of the query
+        text = f"{scheme}REDACTED@{host}"
     if "://" in text:
         text = text.partition("#")[0]
     text, query, _ = text.partition("?")
-    return f"{text}?<redacted>" if query else text
+    return redact(f"{text}?<redacted>" if query else text)
 
 
-def _display_safe_label(text: str) -> str:
-    """``text`` if it can be a part of a host name (a region, an account id; or a template
-    for one), else ``'REDACTED'``.
+#: A region or a part of a host name, or a template of one; maybe with a port.
+_HOST_PART = r"[\w. {}-]*(:\d{1,5})?"
+#: A profile name: ``me@corp`` is one, ``key:secret`` is not.
+_PROFILE_NAME = r"[\w. @+=,-]*"
 
-    >>> _display_safe_label('us-east-1'), _display_safe_label('user:pw@host')
-    ('us-east-1', 'REDACTED')
+
+def _display_safe_name(value, *, pattern: str = _HOST_PART):
+    """``value`` if it matches ``pattern``, else ``'REDACTED'``. Anything but a string is
+    returned as it is.
+
+    >>> _display_safe_name('us-east-1'), _display_safe_name('localhost:9000')
+    ('us-east-1', 'localhost:9000')
+    >>> _display_safe_name('user:pw@host'), _display_safe_name('me@corp', pattern=_PROFILE_NAME)
+    ('REDACTED', 'me@corp')
     """
-    return text if re.fullmatch(r"[\w.{}-]*", text) else "REDACTED"
+    if not isinstance(value, str):
+        return value
+    return value if re.fullmatch(pattern, value) else "REDACTED"
 
 
 def redact(text: str) -> str:

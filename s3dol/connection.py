@@ -60,8 +60,9 @@ from s3dol.errors import (
     MissingPresetParam,
     PresetConflict,
     PresetHostMismatch,
+    _PROFILE_NAME,
     _display_safe,
-    _display_safe_label,
+    _display_safe_name,
 )
 from s3dol.presets import (
     Capabilities,
@@ -151,10 +152,12 @@ class ProfileCredentials(CredentialProvider):
     profile: str
 
     def provenance(self) -> str:
-        return f"profile:{_display_safe(self.profile)} (via credentials=)"
+        name = _display_safe_name(self.profile, pattern=_PROFILE_NAME)
+        return f"profile:{name} (via credentials=)"
 
     def __repr__(self):
-        return f"{type(self).__name__}(profile={_display_safe(self.profile)!r})"
+        name = _display_safe_name(self.profile, pattern=_PROFILE_NAME)
+        return f"{type(self).__name__}(profile={name!r})"
 
     def _load_botocore_credentials(self):
         import botocore.session
@@ -1003,9 +1006,6 @@ class S3Connection:
     # -- repr: non-default fields only; secrets never (D1 §4) -------------- #
 
     def __repr__(self):
-        def display(value):
-            return _display_safe(value) if isinstance(value, str) else value
-
         shown = []
         for f in fields(self):
             value = getattr(self, f.name)
@@ -1013,12 +1013,14 @@ class S3Connection:
                 continue  # only non-defaults, so the repr stays readable
             if f.name == "client_kwargs":
                 value = tuple(
-                    (key, "***" if _looks_secret(key) else display(item))
+                    (key, "***" if _looks_secret(key) else _display_safe(item))
                     for key, item in value
                 )
-            elif f.name == "region_name" and isinstance(value, str):
-                value = _display_safe_label(value)
+            elif f.name == "region_name":
+                value = _display_safe_name(value)
+            elif f.name == "profile":
+                value = _display_safe_name(value, pattern=_PROFILE_NAME)
             else:
-                value = display(value)
+                value = _display_safe(value)
             shown.append(f"{f.name}={value!r}")
         return f"{type(self).__name__}({', '.join(shown)})"

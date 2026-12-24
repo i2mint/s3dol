@@ -720,6 +720,15 @@ _FIELDS = {
     "preset region": lambda text: S3Connection(
         preset=Preset(name="x", addressing_style="path", region_name=text)
     ),
+    "preset endpoint": lambda text: S3Connection(
+        preset=Preset(name="x", addressing_style="path", endpoint_url=text)
+    ),
+    "preset presign endpoint": lambda text: S3Connection(
+        preset=Preset(name="x", addressing_style="path", presign_endpoint_url=text)
+    ),
+    "preset host pattern": lambda text: S3Connection(
+        preset=Preset(name="x", addressing_style="path", host_patterns=(text,))
+    ),
 }
 
 
@@ -731,11 +740,16 @@ _FIELDS = {
         "https://user:sEkR3tVALUE@minio.internal:9000",
         "https://user:sEkR3t/VALUE@minio.internal",
         "https://sEkR3tVALUE@minio.internal",
+        "user:sEkR3t://VALUE@minio.internal",
         "user:a@b:sEkR3tVALUE@minio.internal",
         "https://minio.internal/x?sig=sEkR3tVALUE",
         "minio.internal?sig=sEkR3tVALUE",
         "https://minio.internal#sEkR3tVALUE",
         "http://[minio.internal?sig=sEkR3tVALUE",
+        "https://minio.internal/x?sig=a@sEkR3tVALUE",
+        "https://user:a?b@sEkR3tVALUE",
+        "user%3AsEkR3tVALUE@minio.internal",
+        "X-Amz-Signature=sEkR3tVALUE&x=1",
     ],
 )
 def test_repr_shows_no_userinfo_or_query_in_any_field(field, text):
@@ -746,13 +760,32 @@ def test_repr_shows_no_userinfo_or_query_in_any_field(field, text):
     assert "sEkR3t" not in repr(spec) and "VALUE" not in repr(spec)
 
 
+@pytest.mark.parametrize("field", ["profile", "credentials", "region_name"])
+def test_repr_of_a_name_field_shows_names_only(field):
+    assert "sEkR3tVALUE" not in repr(_FIELDS[field]("AKIAEXAMPLE:sEkR3tVALUE"))
+    assert "REDACTED" in repr(_FIELDS[field]("AKIAEXAMPLE:sEkR3tVALUE"))
+
+
+def test_repr_takes_values_that_are_not_strings():
+    assert repr(ProfileCredentials(None)) == "ProfileCredentials(profile=None)"
+    assert ProfileCredentials(None).provenance() == "profile:None (via credentials=)"
+    preset = Preset(
+        name="x",
+        addressing_style="path",
+        endpoint_url="http://{ab}.{host}",
+        params={"host": "a", "ab": "b"},
+    )
+    assert "params=(('host', 'a'), ('ab', 'b'))" in repr(preset)
+    assert "verify=False" in repr(S3Connection(verify=False))
+
+
 def test_repr_shows_ordinary_values_as_given():
     spec = S3Connection(
         preset=get_preset("r2").bind(account_id="abc123"),
         endpoint_url="https://minio.internal:9000/base",
         region_name="us-east-1",
         profile="me@corp",
-        verify="/etc/ssl/corp-ca.pem",
+        verify="/opt/openssl@3/corp-ca.pem",
         client_kwargs={"use_ssl": True, "api_version": "2006-03-01"},
     )
     for shown in (
@@ -761,10 +794,14 @@ def test_repr_shows_ordinary_values_as_given():
         "endpoint_url='https://minio.internal:9000/base'",
         "region_name='us-east-1'",
         "profile='me@corp'",
-        "verify='/etc/ssl/corp-ca.pem'",
+        "verify='/opt/openssl@3/corp-ca.pem'",
         "(('api_version', '2006-03-01'), ('use_ssl', True))",
     ):
         assert shown in repr(spec)
+    local = Preset(
+        name="x", addressing_style="path", endpoint_url="http://{host}"
+    ).bind(host="localhost:9000")
+    assert "(('host', 'localhost:9000'),)" in repr(local)
     assert repr(S3Connection(credentials="prod")) == (
         "S3Connection(credentials=ProfileCredentials(profile='prod'))"
     )
