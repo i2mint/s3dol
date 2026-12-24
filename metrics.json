@@ -1,7 +1,7 @@
 {
-  "collection_duration_seconds": 2.2085790634155273,
-  "commit_message": "Merge e038e5f18dc8edc99c5d6334d8605cb180ed2ff7 into a419c730aa3b294c7d8e28dbae1c989d67ec5915",
-  "commit_sha": "0ef089dd24ff59a635d1369253bed95ac1239929",
+  "collection_duration_seconds": 2.209548234939575,
+  "commit_message": "S3Store: read text that starts with a 0 line as it is; warn only when the credentials differ (#51)\n\n* S3Store: read text that starts with a 0 line as it is; warn only when the credentials differ\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Framing ends with a blank line, so text that ends in a 0 line is left alone\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Test text after a complete framing, other trailers and padded signatures\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+  "commit_sha": "d719c44975ecf67b02e444a04ecea7b6ccd6503a",
   "metrics": {
     "coverage": {
       "branch_coverage": 0.0,
@@ -41,6 +41,6 @@
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-24T02:43:19.717984Z",
+  "timestamp": "2026-12-24T02:49:57.970533Z",
   "workflow_status": {}
 }
