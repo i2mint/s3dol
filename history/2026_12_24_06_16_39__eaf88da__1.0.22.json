@@ -1,0 +1,46 @@
+{
+  "collection_duration_seconds": 1.9216434955596924,
+  "commit_message": "deny_means_absent is about reads: a refused write or delete of a store is AccessDenied (#54)\n\nAs for a handle since #52. The same for put_if_absent, delete_bucket, and creating and\ndeleting a bucket of an endpoint. The message of a refused write does not suggest the\noption any more.\n\nCloses #53",
+  "commit_sha": "eaf88da46b0693eaa5e44196bff8084bc2e29498",
+  "metrics": {
+    "coverage": {
+      "branch_coverage": 0.0,
+      "error": "No coverage file found",
+      "line_coverage": 0.0,
+      "statements_covered": 0,
+      "statements_total": 0
+    },
+    "umpyre_stats": {
+      "comment_lines": 419,
+      "comment_lines_ratio": 0.04819970090877718,
+      "docs_lines": 987,
+      "empty_lines": 1392,
+      "empty_lines_ratio": 0.1601288392959853,
+      "files_analyzed": 19,
+      "function_lines": 5453,
+      "function_lines_ratio": 0.6272863223283102,
+      "mean_lines_per_function": 11.384133611691023,
+      "num_classes": 103,
+      "num_functions": 479,
+      "pypi_version": "1.0.22",
+      "total_lines": 8693
+    },
+    "wily": {
+      "cyclomatic_avg": 2.6816901408450704,
+      "files_analyzed": 44,
+      "maintainability_index": 49.89565981829403,
+      "total_loc": 14440
+    },
+    "workflow_status": {
+      "last_run_status": "success",
+      "last_success_timestamp": "2026-12-24T06:15:12Z",
+      "recent_failure_count": 0,
+      "run_url": "https://github.com/i2mint/s3dol/actions/runs/51524611029",
+      "total_runs_analyzed": 10
+    }
+  },
+  "python_version": "3.10",
+  "schema_version": "1.0",
+  "timestamp": "2026-12-24T06:16:38.805032Z",
+  "workflow_status": {}
+}

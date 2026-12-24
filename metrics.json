@@ -1,5 +1,5 @@
 {
-  "collection_duration_seconds": 2.5084075927734375,
+  "collection_duration_seconds": 1.9216434955596924,
   "commit_message": "deny_means_absent is about reads: a refused write or delete of a store is AccessDenied (#54)\n\nAs for a handle since #52. The same for put_if_absent, delete_bucket, and creating and\ndeleting a bucket of an endpoint. The message of a refused write does not suggest the\noption any more.\n\nCloses #53",
   "commit_sha": "eaf88da46b0693eaa5e44196bff8084bc2e29498",
   "metrics": {
@@ -41,6 +41,6 @@
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-24T06:16:35.982018Z",
+  "timestamp": "2026-12-24T06:16:38.805032Z",
   "workflow_status": {}
 }
