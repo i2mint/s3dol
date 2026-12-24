@@ -1218,7 +1218,9 @@ def put_if_absent(store, key: str, value) -> bool:
         wire_key = leaf._id_of_key(key)
     from botocore.exceptions import ClientError
 
-    with translating_s3_errors(leaf, operation="PutObject", key=key):
+    with translating_s3_errors(
+        leaf, operation="PutObject", key=key, deny_means_absent=False
+    ):
         try:
             leaf._write_wire(wire_key, value, leaf._op_write_if_absent)
         except ClientError as error:
@@ -1332,7 +1334,9 @@ def delete_bucket(endpoint, name: str, *, force: bool = False) -> None:
     if endpoint.connection.anon:
         raise CredentialsError("Anonymous credentials cannot delete buckets.")
     client = endpoint.client
-    with translating_s3_errors(endpoint, operation="DeleteBucket", key=name):
+    with translating_s3_errors(
+        endpoint, operation="DeleteBucket", key=name, deny_means_absent=False
+    ):
         if force:
             paginator = client.get_paginator("list_objects_v2")
             for page in paginator.paginate(Bucket=name):
