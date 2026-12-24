@@ -1,5 +1,5 @@
 {
-  "collection_duration_seconds": 1.767789363861084,
+  "collection_duration_seconds": 2.35295033454895,
   "commit_message": "Merge remote-tracking branch 'origin/master' into repr-values",
   "commit_sha": "6d9b1b246a0db95e9b18a74d5cad121bc9b380ca",
   "metrics": {
@@ -33,14 +33,14 @@
     },
     "workflow_status": {
       "last_run_status": "success",
-      "last_success_timestamp": "2026-12-24T06:18:03Z",
+      "last_success_timestamp": "2026-12-24T06:23:15Z",
       "recent_failure_count": 0,
-      "run_url": "https://github.com/i2mint/s3dol/actions/runs/51525197984",
+      "run_url": "https://github.com/i2mint/s3dol/actions/runs/51525831565",
       "total_runs_analyzed": 10
     }
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-24T06:23:19.323290Z",
+  "timestamp": "2026-12-24T06:23:24.346637Z",
   "workflow_status": {}
 }
