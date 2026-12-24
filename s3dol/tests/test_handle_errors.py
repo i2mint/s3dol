@@ -156,15 +156,18 @@ def test_a_missing_object_in_a_bucket_that_may_not_be_asked_for(tmp_path):
         lambda: handle().info(),
         lambda: handle().download_to(tmp_path / "out"),
     ):
-        with pytest.raises(AccessDenied, match="HeadBucket|HeadObject"):
+        with pytest.raises(AccessDenied, match="HeadBucket") as excinfo:
             ask()
+        assert excinfo.value.__cause__.operation_name == "HeadBucket"
     assert handle(deny_means_absent=True).exists() is False
     with pytest.raises(ObjectNotFound):
         handle(deny_means_absent=True).info()
 
 
-def test_a_bucket_that_cannot_be_asked_for_now_is_not_missing():
-    handle = s3dol.handles(_store(_RefusingClient("404", 404, bucket_status=503)))["k"]
+@pytest.mark.parametrize("deny_means_absent", [False, True])
+def test_a_bucket_that_cannot_be_asked_for_now_is_not_missing(deny_means_absent):
+    client = _RefusingClient("404", 404, bucket_status=503)
+    handle = s3dol.handles(_store(client, deny_means_absent=deny_means_absent))["k"]
     for ask in (handle.exists, handle.info):
         with pytest.raises(ClientError, match="HeadBucket"):
             ask()

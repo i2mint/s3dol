@@ -452,9 +452,9 @@ class FakeObjectHandle:
         return target
 
     def write(self, value) -> None:
-        self._check_bucket("PutObject")
         if isinstance(value, str):
             reject_str_value(value)
+        self._check_bucket("PutObject")
         if is_bytes_like(value):
             self._backing.record_write(self.key, bytes(value), self.writes)
         else:

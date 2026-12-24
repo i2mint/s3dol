@@ -216,7 +216,7 @@ class _BucketBase:
         built = self.connection.__dict__.get("_client")
         if built is not None:
             return redact_url(getattr(built.meta, "endpoint_url", None))
-        return redact_url(self._resolution().endpoint_url.value)
+        return self._resolution().endpoint_url.value  # redacted by the resolution
 
     def _mark_bucket_reachable(self):
         self._bucket_reachable = True
@@ -553,7 +553,7 @@ class BucketCollection(_BucketBase, DolCollection):
                         continue
                     yield self._key_of_id(_id)
 
-    @translate_s3_errors(operation="HeadObject", key_arg="k")
+    @translate_s3_errors(operation=None, key_arg="k")  # HeadObject, maybe HeadBucket
     def __contains__(self, k) -> bool:
         return self._has_id(self._id_of_key(k))
 
@@ -935,7 +935,7 @@ class ObjectHandle:
             raise CredentialsError("Anonymous credentials cannot sign writes.")
         self.client.delete_object(Bucket=self.bucket, Key=self.key)
 
-    @translate_s3_errors(operation="HeadObject")
+    @translate_s3_errors(operation=None)  # HeadObject, maybe HeadBucket
     def exists(self) -> bool:
         """Whether the object is there, by the rules of ``key in store``: a missing
         bucket, or a refused or failed request, raises."""
@@ -1018,7 +1018,7 @@ class _EndpointBase:
         )
 
     def __repr__(self):
-        endpoint = redact_url(self.connection.resolution().endpoint_url.value)
+        endpoint = self.connection.resolution().endpoint_url.value
         inner = "" if not endpoint else f"endpoint={endpoint!r}"
         return f"{type(self).__name__}({inner})"
 

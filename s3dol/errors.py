@@ -498,7 +498,8 @@ def translate_client_error(
 
     ``deny_means_absent=True`` classifies an object-op 403 as
     ``ObjectNotFound`` — for deployments knowingly running the canonical
-    least-privilege policy that omits ``s3:ListBucket`` (ADR-0004 §3).
+    least-privilege policy that omits ``s3:ListBucket`` (ADR-0004 §3). So does a 403
+    to the question of the paragraph above.
     """
     code, status = code_of(error), status_of(error)
     classified = classify_client_error(operation, code, status, overrides=overrides)
@@ -528,6 +529,7 @@ def translate_client_error(
             )
             if replacement is None:
                 raise
+            replacement.__cause__ = bucket_error  # not the HeadObject 404
             return replacement
 
     if kind == "access_denied":
@@ -608,7 +610,7 @@ def translating_s3_errors(store, *, operation: str, key=None, **translate_kwargs
         replacement = translate_client_error(error, operation=operation, **context)
         if replacement is None:
             raise
-        raise replacement from error
+        raise replacement from (replacement.__cause__ or error)
     except NoCredentialsError as error:
         raise CredentialsError(
             "No AWS credentials found. Configure credentials (env vars, "
@@ -668,7 +670,7 @@ def translate_s3_errors(
                 )
                 if replacement is None:
                     raise
-                raise replacement from error
+                raise replacement from (replacement.__cause__ or error)
             except NoCredentialsError as error:
                 raise CredentialsError(
                     "No AWS credentials found. Configure credentials (env vars, "
