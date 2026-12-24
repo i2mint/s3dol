@@ -1,10 +1,8 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-24T02:21:02.179920Z
-commit_sha,bb420c260ba73ed71a580d07dbca8900297af441
-commit_message,"ObjectHandle follows the error rules of its store
-
-Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+timestamp,2026-12-24T02:21:04.876364Z
+commit_sha,f1ead087f0e8cc65b6de836fba4608f9ff47f1c7
+commit_message,Merge bb420c260ba73ed71a580d07dbca8900297af441 into a419c730aa3b294c7d8e28dbae1c989d67ec5915
 python_version,3.10
 metrics.umpyre_stats.num_functions,478
 metrics.umpyre_stats.num_classes,103
@@ -33,4 +31,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,2.1018552780151367
+collection_duration_seconds,2.317317008972168
