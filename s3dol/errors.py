@@ -512,7 +512,23 @@ def translate_client_error(
             # bound we propagate the backend error untouched (loud) rather
             # than manufacture an absence a caller's .get() would swallow.
             return None
-        kind = "object_absent" if head_ambiguity_resolver() else "bucket_absent"
+        from botocore.exceptions import ClientError
+
+        try:
+            kind = "object_absent" if head_ambiguity_resolver() else "bucket_absent"
+        except ClientError as bucket_error:  # the question itself was refused
+            replacement = translate_client_error(
+                bucket_error,
+                operation="HeadBucket",
+                bucket=bucket,
+                key=key,
+                endpoint=endpoint,
+                overrides=overrides,
+                deny_means_absent=deny_means_absent,
+            )
+            if replacement is None:
+                raise
+            return replacement
 
     if kind == "access_denied":
         # Only a genuine permission code may be read as absence. A 403 that
@@ -603,12 +619,15 @@ def translating_s3_errors(store, *, operation: str, key=None, **translate_kwargs
 
 def translate_s3_errors(
     *,
-    operation: str,
+    operation: Optional[str],
     key_arg: Optional[str] = None,
     **translate_kwargs,
 ):
     """The one seam: decorate a Layer B method so botocore's ``ClientError``
     becomes the s3dol taxonomy (ADR-0004 §1).
+
+    ``operation`` is the S3 operation the method runs, or ``None`` for one that runs
+    several: the error then says which one failed.
 
     ``key_arg`` names the decorated function's key *parameter* (resolved via
     the call's kwargs/positionals — never an attribute, so the key is not lost
@@ -645,7 +664,7 @@ def translate_s3_errors(
                     key = bound.arguments.get(key_arg)
                 context = _translation_context(self, key, translate_kwargs)
                 replacement = translate_client_error(
-                    error, operation=operation, **context
+                    error, operation=operation or error.operation_name, **context
                 )
                 if replacement is None:
                     raise

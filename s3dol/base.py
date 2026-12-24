@@ -48,6 +48,7 @@ from s3dol.errors import (
     S3Error,
     classify_client_error,
     code_of,
+    redact_url,
     status_of,
     translate_s3_errors,
     translating_s3_errors,
@@ -211,10 +212,11 @@ class _BucketBase:
         return cached
 
     def _endpoint_label(self) -> Optional[str]:
+        """The endpoint, in a form to display."""
         built = self.connection.__dict__.get("_client")
         if built is not None:
-            return getattr(built.meta, "endpoint_url", None)
-        return self._resolution().endpoint_url.value
+            return redact_url(getattr(built.meta, "endpoint_url", None))
+        return redact_url(self._resolution().endpoint_url.value)
 
     def _mark_bucket_reachable(self):
         self._bucket_reachable = True
@@ -569,8 +571,22 @@ class BucketCollection(_BucketBase, DolCollection):
                 overrides=self._error_context()["overrides"],
             )
             if classified.kind == "ambiguous_head":
-                if self._head_ambiguity_resolver():
-                    return False  # bucket proven reachable: the object is absent
+                try:
+                    if self._head_ambiguity_resolver():
+                        return False  # bucket proven reachable: the object is absent
+                except ClientError as bucket_error:
+                    refused = classify_client_error(
+                        "HeadBucket",
+                        code_of(bucket_error),
+                        status_of(bucket_error),
+                        overrides=self._error_context()["overrides"],
+                    )
+                    if (
+                        refused.kind == "access_denied"
+                        and self.connection.deny_means_absent
+                    ):
+                        return False
+                    raise
                 raise  # bucket absent: let the seam raise BucketNotFound
             if classified.kind == "object_absent":
                 return False
@@ -840,21 +856,24 @@ class ObjectHandle:
         #: how ``write`` reaches the wire: the store's strategy when the handle
         #: comes from ``handles(store)``, else the default.
         self.writes = writes if writes is not None else DEFAULT_WRITES
-        self._given_store = _store
+        #: whose error rules the handle follows, and whose knowledge that the bucket
+        #: is reachable it shares: the store it comes from, if any.
+        self._store = (
+            _store
+            if _store is not None
+            else BucketCollection(bucket, connection=self.connection)
+        )
+
+    def __getstate__(self):
+        return {k: v for k, v in self.__dict__.items() if k != "_store"}
+
+    def __setstate__(self, state):
+        self.__dict__.update(state)
+        self._store = BucketCollection(self.bucket, connection=self.connection)
 
     @property
     def client(self):
         return self.connection.client
-
-    @property
-    def _store(self) -> BucketCollection:
-        """The store whose error rules the handle follows (and whose knowledge that
-        the bucket is reachable it shares): the one it comes from, if any."""
-        if self._given_store is None:
-            self._given_store = BucketCollection(
-                self.bucket, connection=self.connection
-            )
-        return self._given_store
 
     def _error_context(self) -> dict:
         return {**self._store._error_context(), "key": self.key}
@@ -892,8 +911,7 @@ class ObjectHandle:
         body = self.client.get_object(Bucket=self.bucket, Key=self.key)["Body"]
         return iter(partial(body.read, chunk_size), b"")
 
-    # HeadObject: what boto3's download asks first, so where a missing object shows
-    @translate_s3_errors(operation="HeadObject")
+    @translate_s3_errors(operation=None)  # HeadObject, then one or more GetObject
     def download_to(self, path) -> str:
         """Download to disk (never fully in memory). Accepts a path or
         :class:`~s3dol.values.Filepath`; returns the path written."""
@@ -1000,7 +1018,7 @@ class _EndpointBase:
         )
 
     def __repr__(self):
-        endpoint = self.connection.resolution().endpoint_url.value
+        endpoint = redact_url(self.connection.resolution().endpoint_url.value)
         inner = "" if not endpoint else f"endpoint={endpoint!r}"
         return f"{type(self).__name__}({inner})"
 

@@ -452,6 +452,7 @@ class FakeObjectHandle:
         return target
 
     def write(self, value) -> None:
+        self._check_bucket("PutObject")
         if isinstance(value, str):
             reject_str_value(value)
         if is_bytes_like(value):
@@ -461,6 +462,7 @@ class FakeObjectHandle:
                 self._backing.record_write(self.key, fileobj.read(), self.writes)
 
     def delete(self) -> None:
+        self._check_bucket("DeleteObject")
         self._backing.data.pop(self.key, None)
 
     def exists(self) -> bool:

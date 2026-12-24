@@ -1,8 +1,11 @@
 """``handles(s)[k]`` fails as ``s[k]`` and ``k in s`` do."""
 
 import pickle
+from functools import partial
+from types import SimpleNamespace
 
 import pytest
+from botocore.exceptions import ClientError
 
 import s3dol
 from s3dol.base import BucketStore, ObjectHandle
@@ -10,7 +13,7 @@ from s3dol.connection import S3Connection
 from s3dol.errors import (
     AccessDenied,
     BucketNotFound,
-    CredentialsError,
+    ObjectArchived,
     ObjectNotFound,
 )
 from s3dol.testing import _FakeBackend, FakeBucketStore
@@ -39,8 +42,6 @@ class _RefusingClient:
         self.n_head_bucket = 0
 
     def _fail(self, operation, code, status):
-        from botocore.exceptions import ClientError
-
         response = {
             "Error": {"Code": code},
             "ResponseMetadata": {"HTTPStatusCode": status},
@@ -137,11 +138,56 @@ def test_a_refused_read(read, tmp_path):
     assert s3dol.handles(absent)["k"].exists() is False
 
 
-@pytest.mark.parametrize("code", ["RequestTimeTooSkewed", "ExpiredToken"])
-def test_exists_does_not_hide_a_credentials_error(code):
-    store = _store(_RefusingClient(code, 403), deny_means_absent=True)
-    with pytest.raises(CredentialsError):
-        s3dol.handles(store)["k"].exists()
+def test_exists_does_not_take_a_failed_request_for_an_absent_object():
+    """An expired token: a 400 without a word on it, since a HEAD answer has no body."""
+    store = _store(_RefusingClient("400", 400), deny_means_absent=True)
+    for ask in (s3dol.handles(store)["k"].exists, lambda: "k" in store):
+        with pytest.raises(ClientError):
+            ask()
+
+
+def test_a_missing_object_in_a_bucket_that_may_not_be_asked_for(tmp_path):
+    def handle(**kwargs):
+        client = _RefusingClient("404", 404, bucket_status=403)
+        return s3dol.handles(_store(client, **kwargs))["k"]
+
+    for ask in (
+        lambda: handle().exists(),
+        lambda: handle().info(),
+        lambda: handle().download_to(tmp_path / "out"),
+    ):
+        with pytest.raises(AccessDenied, match="HeadBucket|HeadObject"):
+            ask()
+    assert handle(deny_means_absent=True).exists() is False
+    with pytest.raises(ObjectNotFound):
+        handle(deny_means_absent=True).info()
+
+
+def test_a_bucket_that_cannot_be_asked_for_now_is_not_missing():
+    handle = s3dol.handles(_store(_RefusingClient("404", 404, bucket_status=503)))["k"]
+    for ask in (handle.exists, handle.info):
+        with pytest.raises(ClientError, match="HeadBucket"):
+            ask()
+
+
+def test_the_error_of_a_download_names_the_request_that_failed(tmp_path):
+    class Archived(_RefusingClient):
+        def download_file(self, bucket, key, target):
+            self.get_object()
+
+    store = _store(Archived("InvalidObjectState", 403))
+    with pytest.raises(ObjectArchived, match="GetObject"):
+        s3dol.handles(store)["k"].download_to(tmp_path / "out")
+
+
+def test_messages_show_the_endpoint_without_its_userinfo_and_query():
+    client = _RefusingClient("NoSuchKey", 404)
+    client.meta = SimpleNamespace(endpoint_url="https://user:word@s3.example:9000?q=v")
+    store = _store(client)
+    for ask in (s3dol.handles(store)["k"].read, lambda: store["k"]):
+        with pytest.raises(ObjectNotFound, match="s3.example:9000") as excinfo:
+            ask()
+        assert "word" not in str(excinfo.value) and "q=v" not in str(excinfo.value)
 
 
 @pytest.mark.parametrize(
@@ -179,9 +225,20 @@ def test_a_handle_pickles_with_its_error_rules():
     assert clone._error_context()["deny_means_absent"] is True
 
 
+def test_a_handle_pickles_whatever_the_store_reads_with():
+    store = BucketStore(
+        "b",
+        connection=S3Connection(region_name="us-east-1"),
+        reads=lambda client, bucket, key: b"",
+    )
+    handle = s3dol.handles(store)["k"]
+    assert pickle.loads(pickle.dumps(handle)) == handle
+
+
 def test_the_fake_handle_raises_on_a_missing_bucket():
     store = FakeBucketStore("b", backing=_FakeBackend(bucket_exists=False))
     handle = s3dol.handles(store)["k"]
-    for ask in (handle.exists, handle.read, handle.info):
+    write = partial(handle.write, b"v")
+    for ask in (handle.exists, handle.read, handle.info, write, handle.delete):
         with pytest.raises(BucketNotFound):
             ask()
