@@ -1,7 +1,7 @@
 {
-  "collection_duration_seconds": 1.7641880512237549,
-  "commit_message": "ObjectHandle follows the error rules of its store (#52)\n\n* ObjectHandle follows the error rules of its store\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Handles: answer when the bucket may not be asked for, name the request that failed, pickle without the store\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* An error of the bucket question names it and has it as its cause\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
-  "commit_sha": "bf2a15523d1c0b368ff1d2314eb35d3f4fc14919",
+  "collection_duration_seconds": 1.9078872203826904,
+  "commit_message": "deny_means_absent is about reads: a refused write or delete of a store is AccessDenied\n\nAs for a handle since #52. The same for creating and deleting a bucket of an endpoint.\n\nCloses #53",
+  "commit_sha": "361bbbc3cf5c749cda43c791b3bfcfbb2ec8c5a4",
   "metrics": {
     "coverage": {
       "branch_coverage": 0.0,
@@ -11,36 +11,36 @@
       "statements_total": 0
     },
     "umpyre_stats": {
-      "comment_lines": 418,
-      "comment_lines_ratio": 0.048134500230308616,
+      "comment_lines": 419,
+      "comment_lines_ratio": 0.04824409902130109,
       "docs_lines": 987,
       "empty_lines": 1390,
-      "empty_lines_ratio": 0.1600644864117918,
+      "empty_lines_ratio": 0.1600460564191134,
       "files_analyzed": 19,
       "function_lines": 5452,
-      "function_lines_ratio": 0.6278212805158913,
+      "function_lines_ratio": 0.6277489925158319,
       "mean_lines_per_function": 11.382045929018789,
       "num_classes": 103,
       "num_functions": 479,
-      "pypi_version": "1.0.21",
-      "total_lines": 8684
+      "pypi_version": "1.0.22",
+      "total_lines": 8685
     },
     "wily": {
-      "cyclomatic_avg": 2.680150517403575,
+      "cyclomatic_avg": 2.6779342723004693,
       "files_analyzed": 44,
-      "maintainability_index": 49.86779564376232,
-      "total_loc": 14379
+      "maintainability_index": 49.83589323635069,
+      "total_loc": 14422
     },
     "workflow_status": {
       "last_run_status": "success",
-      "last_success_timestamp": "2026-12-24T02:51:30Z",
+      "last_success_timestamp": "2026-12-24T02:54:46Z",
       "recent_failure_count": 0,
-      "run_url": "https://github.com/i2mint/s3dol/actions/runs/51495078224",
+      "run_url": "https://github.com/i2mint/s3dol/actions/runs/51495540121",
       "total_runs_analyzed": 10
     }
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-24T02:53:11.201491Z",
+  "timestamp": "2026-12-24T06:00:18.812102Z",
   "workflow_status": {}
 }
