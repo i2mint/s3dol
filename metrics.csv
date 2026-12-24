@@ -1,34 +1,40 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-24T06:15:05.511609Z
-commit_sha,6bc3138507813a18fe83482d15f273f7f891e286
-commit_message,Merge 0c8aa198f0f4e14ab0ed58ba3bfec522aa47b9d9 into c9e1469760d6e60465ec3c6d0badac2c8e41a196
+timestamp,2026-12-24T06:16:35.982018Z
+commit_sha,eaf88da46b0693eaa5e44196bff8084bc2e29498
+commit_message,"deny_means_absent is about reads: a refused write or delete of a store is AccessDenied (#54)
+
+As for a handle since #52. The same for put_if_absent, delete_bucket, and creating and
+deleting a bucket of an endpoint. The message of a refused write does not suggest the
+option any more.
+
+Closes #53"
 python_version,3.10
-metrics.umpyre_stats.num_functions,483
+metrics.umpyre_stats.num_functions,479
 metrics.umpyre_stats.num_classes,103
-metrics.umpyre_stats.total_lines,8755
-metrics.umpyre_stats.empty_lines,1400
-metrics.umpyre_stats.comment_lines,420
-metrics.umpyre_stats.docs_lines,1005
-metrics.umpyre_stats.function_lines,5506
-metrics.umpyre_stats.empty_lines_ratio,0.1599086236436322
-metrics.umpyre_stats.comment_lines_ratio,0.047972587093089665
-metrics.umpyre_stats.function_lines_ratio,0.6288977727013135
-metrics.umpyre_stats.mean_lines_per_function,11.399585921325052
+metrics.umpyre_stats.total_lines,8693
+metrics.umpyre_stats.empty_lines,1392
+metrics.umpyre_stats.comment_lines,419
+metrics.umpyre_stats.docs_lines,987
+metrics.umpyre_stats.function_lines,5453
+metrics.umpyre_stats.empty_lines_ratio,0.1601288392959853
+metrics.umpyre_stats.comment_lines_ratio,0.04819970090877718
+metrics.umpyre_stats.function_lines_ratio,0.6272863223283102
+metrics.umpyre_stats.mean_lines_per_function,11.384133611691023
 metrics.umpyre_stats.files_analyzed,19
 metrics.umpyre_stats.pypi_version,1.0.22
 metrics.workflow_status.last_run_status,success
-metrics.workflow_status.last_success_timestamp,2026-12-24T06:15:00Z
+metrics.workflow_status.last_success_timestamp,2026-12-24T06:15:12Z
 metrics.workflow_status.recent_failure_count,0
-metrics.workflow_status.run_url,https://github.com/i2mint/s3dol/actions/runs/51524603526
+metrics.workflow_status.run_url,https://github.com/i2mint/s3dol/actions/runs/51524611029
 metrics.workflow_status.total_runs_analyzed,10
-metrics.wily.cyclomatic_avg,2.690587138863001
-metrics.wily.maintainability_index,49.66805136061428
-metrics.wily.total_loc,14570
+metrics.wily.cyclomatic_avg,2.6816901408450704
+metrics.wily.maintainability_index,49.89565981829403
+metrics.wily.total_loc,14440
 metrics.wily.files_analyzed,44
 metrics.coverage.line_coverage,0.0
 metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,2.342231035232544
+collection_duration_seconds,2.5084075927734375
