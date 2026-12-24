@@ -68,7 +68,7 @@ def dechunk_aws_chunked(data: bytes) -> bytes:
     happens to be a complete chunked document is astronomically unlikely).
     The ``0`` chunk must be followed by what framing always writes, the trailers if
     any and a blank line, so a text file that has or ends in a ``0`` line is not
-    taken for one (only ``0`` and a blank line, alone, reads as an empty object).
+    taken for one. Text that is a complete framing, blank line included, still is.
 
     >>> dechunk_aws_chunked(b'5\\r\\nhello\\r\\n0\\r\\n\\r\\n')
     b'hello'
