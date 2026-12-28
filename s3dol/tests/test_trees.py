@@ -1,5 +1,6 @@
 """A folder to a store and back: content, links, resuming, corruption, bad manifests."""
 
+import errno
 import json
 import os
 import sys
@@ -211,6 +212,51 @@ def test_a_pipe_or_a_loop_is_refused_not_skipped(tmp_path):
     (loop / "b").symlink_to("a")
     with pytest.raises(ValueError, match="broken"):
         s3dol.tree_manifest(loop)
+
+
+@pytest.mark.parametrize("fail_on", ["link", "target_parent"])
+def test_pull_retries_a_link_replaced_during_resolution(tmp_path, monkeypatch, fail_on):
+    target = tmp_path / "folder" / "blob"
+    target.parent.mkdir()
+    target.write_bytes(b"data")
+    link = tmp_path / "latest"
+    manifest = {"files": {}, "links": {"latest": "folder/blob"}}
+    busy = link if fail_on == "link" else target.parent
+    realpath = os.path.realpath
+    failures = 0
+
+    def replaced(path, *args, **kwargs):
+        nonlocal failures
+        if path == busy and failures < 2:
+            failures += 1
+            raise OSError(errno.EINVAL, "link replaced")
+        return realpath(path, *args, **kwargs)
+
+    monkeypatch.setattr(os.path, "realpath", replaced)
+    assert s3dol.pull_tree(mock_s3(), tmp_path, manifest) == ["latest"]
+    assert failures == 2
+    assert link.read_bytes() == b"data"
+    assert s3dol.pull_tree(mock_s3(), tmp_path, manifest) == []
+
+
+@pytest.mark.parametrize("code, attempts", [(errno.EINVAL, 3), (errno.EACCES, 1)])
+def test_pull_propagates_resolution_errors(tmp_path, monkeypatch, code, attempts):
+    realpath = os.path.realpath
+    calls = 0
+
+    def fail(path, *args, **kwargs):
+        nonlocal calls
+        if path == tmp_path / "latest":
+            calls += 1
+            raise OSError(code, "cannot resolve")
+        return realpath(path, *args, **kwargs)
+
+    monkeypatch.setattr(os.path, "realpath", fail)
+    manifest = {"files": {}, "links": {"latest": "blob"}}
+    with pytest.raises(OSError) as exc:
+        s3dol.pull_tree(mock_s3(), tmp_path, manifest)
+    assert exc.value.errno == code
+    assert calls == attempts
 
 
 def test_concurrent_pulls_of_one_tree(hub, tmp_path):

@@ -36,6 +36,7 @@ file that differs only when asked to (``differing="replace"``).
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import os
 import shutil
@@ -273,7 +274,7 @@ def pull_tree(
         if (
             rel in links
         ):  # it leads where the manifest says, there or not, however written
-            return os.path.realpath(path) == os.path.realpath(root / links[rel])
+            return _link_realpath(path) == _link_realpath(root / links[rel])
         try:
             info = path.stat()
         except FileNotFoundError:
@@ -436,13 +437,25 @@ def _link_target(path: Path, root: Path) -> str:
         ) from None
 
 
+def _link_realpath(path: Path) -> str:
+    """Resolve a path while another pull may be replacing one of its links."""
+    # On macOS, readlink during os.replace can briefly fail with EINVAL.
+    for _ in range(2):
+        try:
+            return os.path.realpath(path)
+        except OSError as error:
+            if error.errno != errno.EINVAL:
+                raise
+    return os.path.realpath(path)
+
+
 def _make_link(path: Path, target: Path) -> None:
     """Make ``path`` a relative link to ``target``, in one step (others may be doing it)."""
     part = path.with_name(_PART.format(uuid.uuid4().hex))
     part.symlink_to(
         os.path.relpath(
-            os.path.join(os.path.realpath(target.parent), target.name),
-            os.path.realpath(path.parent),
+            os.path.join(_link_realpath(target.parent), target.name),
+            _link_realpath(path.parent),
         ),
         target_is_directory=target.is_dir(),
     )
