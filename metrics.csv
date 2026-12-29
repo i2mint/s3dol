@@ -1,8 +1,10 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-29T19:36:25.446403Z
-commit_sha,7f9b51517dc52e441e43ee2f4ad9fabf9c121f50
-commit_message,Merge 1efef16c0f14a8fa741b2affd07bb6acf8b5bef8 into 2ae57b28e0baba58b71451a745b7ab42ca455707
+timestamp,2026-12-29T19:36:27.079611Z
+commit_sha,1efef16c0f14a8fa741b2affd07bb6acf8b5bef8
+commit_message,"Display an endpoint from its own text, and decide from the one used
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 python_version,3.10
 metrics.umpyre_stats.num_functions,492
 metrics.umpyre_stats.num_classes,105
@@ -31,4 +33,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,1.3426785469055176
+collection_duration_seconds,1.2658076286315918
