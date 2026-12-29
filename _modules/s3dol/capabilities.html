@@ -864,7 +864,7 @@
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_require_annotations</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">operation</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">row</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resolution</span><span class="p">()</span><span class="o">.</span><span class="n">preset</span>
-        <span class="n">host</span> <span class="o">=</span> <span class="n">urlsplit</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_endpoint_label</span><span class="p">()</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">hostname</span> <span class="ow">or</span> <span class="s2">""</span>
+        <span class="n">host</span> <span class="o">=</span> <span class="n">urlsplit</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_endpoint</span><span class="p">()</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">hostname</span> <span class="ow">or</span> <span class="s2">""</span>
         <span class="n">on_aws</span> <span class="o">=</span> <span class="n">host</span><span class="o">.</span><span class="n">endswith</span><span class="p">((</span><span class="s2">".amazonaws.com"</span><span class="p">,</span> <span class="s2">".amazonaws.com.cn"</span><span class="p">))</span>
         <span class="k">if</span> <span class="p">(</span>
             <span class="n">row</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
@@ -1749,7 +1749,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=a1811c53"></script>
+</div><script src="../../_static/documentation_options.js?v=49a25de3"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

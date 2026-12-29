@@ -304,6 +304,7 @@
     <span class="n">S3Error</span><span class="p">,</span>
     <span class="n">classify_client_error</span><span class="p">,</span>
     <span class="n">code_of</span><span class="p">,</span>
+    <span class="n">_display_safe_endpoint</span><span class="p">,</span>
     <span class="n">redact_url</span><span class="p">,</span>
     <span class="n">status_of</span><span class="p">,</span>
     <span class="n">translate_s3_errors</span><span class="p">,</span>
@@ -470,12 +471,19 @@
             <span class="bp">self</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">[</span><span class="s2">"_resolution_cache"</span><span class="p">]</span> <span class="o">=</span> <span class="n">cached</span>
         <span class="k">return</span> <span class="n">cached</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_endpoint</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""The endpoint that is used, without user info and query. Not for display."""</span>
+        <span class="n">built</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">connection</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"_client"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">built</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">redact_url</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">built</span><span class="o">.</span><span class="n">meta</span><span class="p">,</span> <span class="s2">"endpoint_url"</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resolution</span><span class="p">()</span><span class="o">.</span><span class="n">endpoint_url</span><span class="o">.</span><span class="n">value</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_endpoint_label</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""The endpoint, in a form to display."""</span>
         <span class="n">built</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">connection</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"_client"</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">built</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">redact_url</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">built</span><span class="o">.</span><span class="n">meta</span><span class="p">,</span> <span class="s2">"endpoint_url"</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resolution</span><span class="p">()</span><span class="o">.</span><span class="n">endpoint_url</span><span class="o">.</span><span class="n">value</span>  <span class="c1"># redacted by the resolution</span>
+            <span class="k">return</span> <span class="n">_display_safe_endpoint</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">built</span><span class="o">.</span><span class="n">meta</span><span class="p">,</span> <span class="s2">"endpoint_url"</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resolution</span><span class="p">()</span><span class="o">.</span><span class="n">endpoint_url</span><span class="o">.</span><span class="n">displayed</span><span class="p">()</span><span class="o">.</span><span class="n">value</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_mark_bucket_reachable</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_bucket_reachable</span> <span class="o">=</span> <span class="kc">True</span>
@@ -776,7 +784,11 @@
         <span class="k">if</span> <span class="n">endpoint</span><span class="p">:</span>
             <span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlsplit</span>
 
-            <span class="n">bits</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"endpoint=</span><span class="si">{</span><span class="n">urlsplit</span><span class="p">(</span><span class="n">endpoint</span><span class="p">)</span><span class="o">.</span><span class="n">hostname</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">host</span> <span class="o">=</span> <span class="n">urlsplit</span><span class="p">(</span><span class="n">endpoint</span><span class="p">)</span><span class="o">.</span><span class="n">hostname</span>
+            <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>  <span class="c1"># the environment may hold anything</span>
+                <span class="n">host</span> <span class="o">=</span> <span class="s2">"&lt;not a readable URL&gt;"</span>
+            <span class="n">bits</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"endpoint=</span><span class="si">{</span><span class="n">host</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">connection</span><span class="o">.</span><span class="n">anon</span><span class="p">:</span>
             <span class="n">bits</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"anon=True"</span><span class="p">)</span>
         <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">(</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">bits</span><span class="p">)</span><span class="si">}</span><span class="s2">)"</span>
@@ -1332,7 +1344,7 @@
         <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="n">endpoint</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">connection</span><span class="o">.</span><span class="n">resolution</span><span class="p">()</span><span class="o">.</span><span class="n">endpoint_url</span><span class="o">.</span><span class="n">value</span>
+        <span class="n">endpoint</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">connection</span><span class="o">.</span><span class="n">resolution</span><span class="p">()</span><span class="o">.</span><span class="n">endpoint_url</span><span class="o">.</span><span class="n">displayed</span><span class="p">()</span><span class="o">.</span><span class="n">value</span>
         <span class="n">inner</span> <span class="o">=</span> <span class="s2">""</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">endpoint</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"endpoint=</span><span class="si">{</span><span class="n">endpoint</span><span class="si">!r}</span><span class="s2">"</span>
         <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">(</span><span class="si">{</span><span class="n">inner</span><span class="si">}</span><span class="s2">)"</span>
 
@@ -1489,7 +1501,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=a1811c53"></script>
+</div><script src="../../_static/documentation_options.js?v=49a25de3"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

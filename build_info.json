@@ -1,36 +1,36 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-24T06:26:31Z",
+  "built_at": "2026-12-29T20:07:46Z",
   "package": {
     "name": "s3dol",
-    "version": "1.0.23",
+    "version": "1.0.24",
     "display_name": "s3dol",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "8c809e8b65dd84f52a29b6ef413e8ee27d0f3608",
-    "short_commit": "8c809e8",
+    "commit": "0ef1072102da6e69e65d94b15357ef8f138d4597",
+    "short_commit": "0ef1072",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/s3dol",
-    "commit_url": "https://github.com/i2mint/s3dol/commit/8c809e8b65dd84f52a29b6ef413e8ee27d0f3608",
+    "commit_url": "https://github.com/i2mint/s3dol/commit/0ef1072102da6e69e65d94b15357ef8f138d4597",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/s3dol",
-    "sha": "8c809e8b65dd84f52a29b6ef413e8ee27d0f3608",
+    "sha": "0ef1072102da6e69e65d94b15357ef8f138d4597",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "51526290342",
-    "run_url": "https://github.com/i2mint/s3dol/actions/runs/51526290342",
+    "run_id": "52603169927",
+    "run_url": "https://github.com/i2mint/s3dol/actions/runs/52603169927",
     "server_url": "https://github.com"
   },
   "tools": {
-    "epythet": "0.2.32",
+    "epythet": "0.2.36",
     "sphinx": "9.1.1",
     "docutils": "0.22.4",
     "python": "3.12.16"
@@ -56,15 +56,15 @@
   },
   "site": {
     "modules_documented": 16,
-    "objects_documented": 344
+    "objects_documented": 345
   },
   "pypi": {
     "checked": true,
-    "latest": "1.0.23",
+    "latest": "1.0.24",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/s3dol && cd s3dol\ngit checkout 8c809e8b65dd84f52a29b6ef413e8ee27d0f3608\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/s3dol && cd s3dol\ngit checkout 0ef1072102da6e69e65d94b15357ef8f138d4597\npip install \"epythet==0.2.36\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

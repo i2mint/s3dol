@@ -312,13 +312,17 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">s3dol.errors</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">AmbiguousResolution</span><span class="p">,</span>
     <span class="n">ConfigurationError</span><span class="p">,</span>
+    <span class="n">InvalidEndpoint</span><span class="p">,</span>
     <span class="n">MissingEndpoint</span><span class="p">,</span>
     <span class="n">MissingPresetParam</span><span class="p">,</span>
     <span class="n">PresetConflict</span><span class="p">,</span>
     <span class="n">PresetHostMismatch</span><span class="p">,</span>
     <span class="n">_PROFILE_NAME</span><span class="p">,</span>
     <span class="n">_display_safe</span><span class="p">,</span>
+    <span class="n">_display_safe_arg</span><span class="p">,</span>
+    <span class="n">_display_safe_endpoint</span><span class="p">,</span>
     <span class="n">_display_safe_name</span><span class="p">,</span>
+    <span class="n">redact_url</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">s3dol.presets</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">Capabilities</span><span class="p">,</span>
@@ -632,8 +636,43 @@
 
     <span class="n">value</span><span class="p">:</span> <span class="n">Any</span>
     <span class="n">source</span><span class="p">:</span> <span class="nb">str</span>
-    <span class="n">passed</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span></div>
+    <span class="n">passed</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
 
+<div class="viewcode-block" id="Sourced.displayed">
+<a class="viewcode-back" href="../../_autosummary/s3dol.connection.html#s3dol.Sourced.displayed">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">displayed</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Sourced"</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The same with the value display-safe, as in the repr of a connection"""</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_replace</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">_display_safe_arg</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">))</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">value</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">passed</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">displayed</span><span class="p">()</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"Sourced(value=</span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s2">, source=</span><span class="si">{</span><span class="n">source</span><span class="si">!r}</span><span class="s2">, passed=</span><span class="si">{</span><span class="n">passed</span><span class="si">!r}</span><span class="s2">)"</span></div>
+
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">_SourcedEndpoint</span><span class="p">(</span><span class="n">Sourced</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""A ``Sourced`` endpoint. One that the environment sets is ``value`` without its user</span>
+<span class="sd">    info and query, and remembers how to display the text that this was read from."""</span>
+
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">from_text</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"_SourcedEndpoint"</span><span class="p">:</span>
+        <span class="bp">self</span> <span class="o">=</span> <span class="bp">cls</span><span class="p">(</span><span class="n">redact_url</span><span class="p">(</span><span class="n">text</span><span class="p">),</span> <span class="n">source</span><span class="p">,</span> <span class="n">passed</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">[</span><span class="s2">"shown"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_display_safe_endpoint</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">displayed</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">shown</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"shown"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">_display_safe_endpoint</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_replace</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">shown</span><span class="p">)</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">_SourcedName</span><span class="p">(</span><span class="n">Sourced</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""A ``Sourced`` region: anything but a name is hidden"""</span>
+
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">displayed</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_replace</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">_display_safe_name</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">))</span>
 
 
 <div class="viewcode-block" id="Resolution">
@@ -719,11 +758,13 @@
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_redact_env_value</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""A display-safe form of a consulted environment value."""</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">s3dol.errors</span><span class="w"> </span><span class="kn">import</span> <span class="n">redact_url</span>
-
-    <span class="k">if</span> <span class="n">value</span> <span class="ow">and</span> <span class="s2">"ENDPOINT"</span> <span class="ow">in</span> <span class="n">key</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">redact_url</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">value</span>
+    <span class="k">if</span> <span class="n">key</span> <span class="o">==</span> <span class="s2">"AWS_PROFILE"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">_display_safe_name</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">pattern</span><span class="o">=</span><span class="n">_PROFILE_NAME</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">key</span> <span class="o">==</span> <span class="s2">"AWS_DEFAULT_REGION"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">_display_safe_name</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">_ENV_ENDPOINT_KEYS</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">_display_safe_endpoint</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">_display_safe</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_scrub_credentials</span><span class="p">(</span><span class="n">config</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
@@ -766,12 +807,10 @@
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_lower_rung_endpoint</span><span class="p">(</span>
     <span class="n">environ</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">aws_config</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">profile</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]:</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Sourced</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""The endpoint the rungs *below* s3dol's two would supply — read purely,</span>
 <span class="sd">    for diagnose() and the C1/C2 guards **only**, never to override (ADR-0012</span>
 <span class="sd">    D3; and never pass ``Config(ignore_configured_endpoint_urls=True)``)."""</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">s3dol.errors</span><span class="w"> </span><span class="kn">import</span> <span class="n">redact_url</span>
-
     <span class="k">for</span> <span class="n">env_key</span> <span class="ow">in</span> <span class="n">_ENV_ENDPOINT_KEYS</span><span class="p">:</span>
         <span class="n">value</span> <span class="o">=</span> <span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">env_key</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">value</span><span class="p">:</span>
@@ -779,7 +818,10 @@
             <span class="c1"># reads the env itself), only reported — so the Resolution, the C2</span>
             <span class="c1"># messages and diagnose all become leak-proof at once, while the</span>
             <span class="c1"># host survives for detection and the guards.</span>
-            <span class="k">return</span> <span class="n">redact_url</span><span class="p">(</span><span class="n">value</span><span class="p">),</span> <span class="sa">f</span><span class="s2">"env:</span><span class="si">{</span><span class="n">env_key</span><span class="si">}</span><span class="s2">"</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">_SourcedEndpoint</span><span class="o">.</span><span class="n">from_text</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"env:</span><span class="si">{</span><span class="n">env_key</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="n">InvalidEndpoint</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">env_key</span><span class="si">}</span><span class="s2"> is not a readable URL."</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
     <span class="k">if</span> <span class="n">aws_config</span><span class="p">:</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="kn">from</span><span class="w"> </span><span class="nn">botocore.configprovider</span><span class="w"> </span><span class="kn">import</span> <span class="n">ConfiguredEndpointProvider</span>
@@ -792,7 +834,7 @@
             <span class="p">)</span>
             <span class="n">value</span> <span class="o">=</span> <span class="n">provider</span><span class="o">.</span><span class="n">provide</span><span class="p">()</span>
             <span class="k">if</span> <span class="n">value</span><span class="p">:</span>
-                <span class="k">return</span> <span class="n">redact_url</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">value</span><span class="p">)),</span> <span class="s2">"aws-config"</span>
+                <span class="k">return</span> <span class="n">_SourcedEndpoint</span><span class="o">.</span><span class="n">from_text</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">value</span><span class="p">),</span> <span class="s2">"aws-config"</span><span class="p">)</span>
         <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>  <span class="c1"># config parsing must never fail resolution</span>
             <span class="k">return</span> <span class="kc">None</span>
     <span class="k">return</span> <span class="kc">None</span>
@@ -845,18 +887,18 @@
     <span class="c1"># -- endpoint ladder (D3): s3dol owns two rungs, then stops</span>
     <span class="n">endpoint</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Sourced</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="k">if</span> <span class="n">spec</span><span class="o">.</span><span class="n">endpoint_url</span><span class="p">:</span>
-        <span class="n">endpoint</span> <span class="o">=</span> <span class="n">Sourced</span><span class="p">(</span><span class="n">spec</span><span class="o">.</span><span class="n">endpoint_url</span><span class="p">,</span> <span class="s2">"endpoint_url="</span><span class="p">,</span> <span class="n">passed</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">endpoint</span> <span class="o">=</span> <span class="n">_SourcedEndpoint</span><span class="p">(</span><span class="n">spec</span><span class="o">.</span><span class="n">endpoint_url</span><span class="p">,</span> <span class="s2">"endpoint_url="</span><span class="p">,</span> <span class="n">passed</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="k">elif</span> <span class="n">named</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">bound</span> <span class="o">=</span> <span class="n">named</span><span class="o">.</span><span class="n">bound_endpoint</span><span class="p">(</span><span class="n">region_name</span><span class="o">=</span><span class="n">spec</span><span class="o">.</span><span class="n">region_name</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">bound</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">validate_endpoint_hygiene</span><span class="p">(</span><span class="n">bound</span><span class="p">,</span> <span class="n">what</span><span class="o">=</span><span class="sa">f</span><span class="s2">"preset:</span><span class="si">{</span><span class="n">named</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> endpoint"</span><span class="p">)</span>
-            <span class="n">endpoint</span> <span class="o">=</span> <span class="n">Sourced</span><span class="p">(</span><span class="n">bound</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"preset:</span><span class="si">{</span><span class="n">named</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">passed</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="n">endpoint</span> <span class="o">=</span> <span class="n">_SourcedEndpoint</span><span class="p">(</span><span class="n">bound</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"preset:</span><span class="si">{</span><span class="n">named</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">passed</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
     <span class="n">lower</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="k">if</span> <span class="n">endpoint</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">lower</span> <span class="o">=</span> <span class="n">_lower_rung_endpoint</span><span class="p">(</span><span class="n">environ</span><span class="p">,</span> <span class="n">config</span><span class="p">(),</span> <span class="n">spec</span><span class="o">.</span><span class="n">profile</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">lower</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">endpoint</span> <span class="o">=</span> <span class="n">Sourced</span><span class="p">(</span><span class="n">lower</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">lower</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">passed</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+            <span class="n">endpoint</span> <span class="o">=</span> <span class="n">lower</span>
         <span class="k">elif</span> <span class="n">named</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">missing</span> <span class="o">=</span> <span class="n">named</span><span class="o">.</span><span class="n">missing_endpoint_params</span><span class="p">(</span><span class="n">region_name</span><span class="o">=</span><span class="n">spec</span><span class="o">.</span><span class="n">region_name</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
@@ -874,9 +916,9 @@
                     <span class="sa">f</span><span class="s2">"explicit endpoint and nothing supplied one. Pass "</span>
                     <span class="sa">f</span><span class="s2">"endpoint_url=, or set AWS_ENDPOINT_URL_S3 (ADR-0012 C1)."</span>
                 <span class="p">)</span>
-            <span class="n">endpoint</span> <span class="o">=</span> <span class="n">Sourced</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">"SDK resolver"</span><span class="p">,</span> <span class="n">passed</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+            <span class="n">endpoint</span> <span class="o">=</span> <span class="n">_SourcedEndpoint</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">"SDK resolver"</span><span class="p">,</span> <span class="n">passed</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="n">endpoint</span> <span class="o">=</span> <span class="n">Sourced</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">"SDK resolver"</span><span class="p">,</span> <span class="n">passed</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+            <span class="n">endpoint</span> <span class="o">=</span> <span class="n">_SourcedEndpoint</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">"SDK resolver"</span><span class="p">,</span> <span class="n">passed</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 
     <span class="c1"># -- C2 guard: a named, patterned row whose endpoint arrived from below</span>
     <span class="c1"># ADR-0012 C2 exempts no *named* row: `soft` governs detection (pass 2),</span>
@@ -895,7 +937,7 @@
                 <span class="k">raise</span> <span class="n">PresetHostMismatch</span><span class="p">(</span>
                     <span class="sa">f</span><span class="s2">"preset=</span><span class="si">{</span><span class="n">named</span><span class="o">.</span><span class="n">name</span><span class="si">!r}</span><span class="s2"> was named, but the endpoint that "</span>
                     <span class="sa">f</span><span class="s2">"resolved from the environment (</span><span class="si">{</span><span class="n">endpoint</span><span class="o">.</span><span class="n">source</span><span class="si">}</span><span class="s2">) matches "</span>
-                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">other</span><span class="o">.</span><span class="n">name</span><span class="si">!r}</span><span class="s2">'s host patterns: </span><span class="si">{</span><span class="n">endpoint</span><span class="o">.</span><span class="n">value</span><span class="si">!r}</span><span class="s2">. "</span>
+                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">other</span><span class="o">.</span><span class="n">name</span><span class="si">!r}</span><span class="s2">'s host patterns: </span><span class="si">{</span><span class="n">endpoint</span><span class="o">.</span><span class="n">displayed</span><span class="p">()</span><span class="o">.</span><span class="n">value</span><span class="si">!r}</span><span class="s2">. "</span>
                     <span class="sa">f</span><span class="s2">"Pass endpoint_url= explicitly (rung 1 never triggers "</span>
                     <span class="sa">f</span><span class="s2">"this guard), or name the right preset."</span>
                 <span class="p">)</span>
@@ -904,7 +946,7 @@
                     <span class="n">AmbiguousResolution</span><span class="p">,</span>
                     <span class="sa">f</span><span class="s2">"preset=</span><span class="si">{</span><span class="n">named</span><span class="o">.</span><span class="n">name</span><span class="si">!r}</span><span class="s2"> was named, but the endpoint that "</span>
                     <span class="sa">f</span><span class="s2">"resolved from the environment (</span><span class="si">{</span><span class="n">endpoint</span><span class="o">.</span><span class="n">source</span><span class="si">}</span><span class="s2">: "</span>
-                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">endpoint</span><span class="o">.</span><span class="n">value</span><span class="si">!r}</span><span class="s2">) matches none of its host patterns "</span>
+                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">endpoint</span><span class="o">.</span><span class="n">displayed</span><span class="p">()</span><span class="o">.</span><span class="n">value</span><span class="si">!r}</span><span class="s2">) matches none of its host patterns "</span>
                     <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">named</span><span class="o">.</span><span class="n">host_patterns</span><span class="si">}</span><span class="s2">. Proceeding; pass endpoint_url= to "</span>
                     <span class="sa">f</span><span class="s2">"silence this."</span><span class="p">,</span>
                 <span class="p">)</span>
@@ -927,8 +969,8 @@
     <span class="k">if</span> <span class="n">spec</span><span class="o">.</span><span class="n">region_name</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">row</span><span class="o">.</span><span class="n">pinned</span> <span class="ow">and</span> <span class="n">row_region</span> <span class="ow">and</span> <span class="n">spec</span><span class="o">.</span><span class="n">region_name</span> <span class="o">!=</span> <span class="n">row_region</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">PresetConflict</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"region_name=</span><span class="si">{</span><span class="n">spec</span><span class="o">.</span><span class="n">region_name</span><span class="si">!r}</span><span class="s2"> contradicts the verified "</span>
-                <span class="sa">f</span><span class="s2">"preset </span><span class="si">{</span><span class="n">row</span><span class="o">.</span><span class="n">name</span><span class="si">!r}</span><span class="s2">, which pins region </span><span class="si">{</span><span class="n">row_region</span><span class="si">!r}</span><span class="s2">."</span>
+                <span class="sa">f</span><span class="s2">"region_name=</span><span class="si">{</span><span class="n">_display_safe_name</span><span class="p">(</span><span class="n">spec</span><span class="o">.</span><span class="n">region_name</span><span class="p">)</span><span class="si">!r}</span><span class="s2"> contradicts the verified "</span>
+                <span class="sa">f</span><span class="s2">"preset </span><span class="si">{</span><span class="n">row</span><span class="o">.</span><span class="n">name</span><span class="si">!r}</span><span class="s2">, which pins region </span><span class="si">{</span><span class="n">_display_safe_name</span><span class="p">(</span><span class="n">row_region</span><span class="p">)</span><span class="si">!r}</span><span class="s2">."</span>
             <span class="p">)</span>
         <span class="n">region</span> <span class="o">=</span> <span class="n">Sourced</span><span class="p">(</span><span class="n">spec</span><span class="o">.</span><span class="n">region_name</span><span class="p">,</span> <span class="s2">"region_name="</span><span class="p">,</span> <span class="n">passed</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="k">elif</span> <span class="n">row_region</span><span class="p">:</span>
@@ -1017,7 +1059,8 @@
     <span class="k">elif</span> <span class="n">spec</span><span class="o">.</span><span class="n">credentials</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">provenance</span> <span class="o">=</span> <span class="n">spec</span><span class="o">.</span><span class="n">credentials</span><span class="o">.</span><span class="n">provenance</span><span class="p">()</span>
     <span class="k">elif</span> <span class="n">spec</span><span class="o">.</span><span class="n">profile</span><span class="p">:</span>
-        <span class="n">provenance</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"profile:</span><span class="si">{</span><span class="n">spec</span><span class="o">.</span><span class="n">profile</span><span class="si">}</span><span class="s2">"</span>
+        <span class="n">name</span> <span class="o">=</span> <span class="n">_display_safe_name</span><span class="p">(</span><span class="n">spec</span><span class="o">.</span><span class="n">profile</span><span class="p">,</span> <span class="n">pattern</span><span class="o">=</span><span class="n">_PROFILE_NAME</span><span class="p">)</span>
+        <span class="n">provenance</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"profile:</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span>
     <span class="k">elif</span> <span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"AWS_ACCESS_KEY_ID"</span><span class="p">):</span>
         <span class="n">provenance</span> <span class="o">=</span> <span class="s2">"chain (env credentials present)"</span>
     <span class="k">else</span><span class="p">:</span>
@@ -1025,7 +1068,7 @@
 
     <span class="k">return</span> <span class="n">Resolution</span><span class="p">(</span>
         <span class="n">endpoint_url</span><span class="o">=</span><span class="n">endpoint</span><span class="p">,</span>
-        <span class="n">region_name</span><span class="o">=</span><span class="n">region</span><span class="p">,</span>
+        <span class="n">region_name</span><span class="o">=</span><span class="n">_SourcedName</span><span class="p">(</span><span class="o">*</span><span class="n">region</span><span class="p">),</span>
         <span class="n">signature_version</span><span class="o">=</span><span class="n">signature</span><span class="p">,</span>
         <span class="n">addressing_style</span><span class="o">=</span><span class="n">addressing</span><span class="p">,</span>
         <span class="n">checksum</span><span class="o">=</span><span class="n">checksum</span><span class="p">,</span>
@@ -1103,12 +1146,12 @@
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">addressing_style</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">"path"</span><span class="p">,</span> <span class="s2">"virtual"</span><span class="p">):</span>
             <span class="k">raise</span> <span class="n">ConfigurationError</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s2">"addressing_style must be 'path', 'virtual', or None (ladder "</span>
-                <span class="sa">f</span><span class="s2">"continues); got </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">addressing_style</span><span class="si">!r}</span><span class="s2">. 'auto' is illegal."</span>
+                <span class="sa">f</span><span class="s2">"continues); got </span><span class="si">{</span><span class="n">_display_safe_name</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">addressing_style</span><span class="p">)</span><span class="si">!r}</span><span class="s2">. 'auto' is illegal."</span>
             <span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">checksum</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">"when_supported"</span><span class="p">,</span> <span class="s2">"when_required"</span><span class="p">):</span>
             <span class="k">raise</span> <span class="n">ConfigurationError</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s2">"checksum must be 'when_supported', 'when_required', or None; "</span>
-                <span class="sa">f</span><span class="s2">"got </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">checksum</span><span class="si">!r}</span><span class="s2">."</span>
+                <span class="sa">f</span><span class="s2">"got </span><span class="si">{</span><span class="n">_display_safe_name</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">checksum</span><span class="p">)</span><span class="si">!r}</span><span class="s2">."</span>
             <span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">signature_version</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">signature_version</span><span class="p">:</span>
             <span class="c1"># NOT a "None == do not override" field, unlike its neighbours:</span>
@@ -1119,7 +1162,7 @@
             <span class="c1"># setup), and client.meta.config reports 's3v4' while doing it.</span>
             <span class="k">raise</span> <span class="n">ConfigurationError</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s2">"signature_version must be a non-empty str (default 's3v4'); "</span>
-                <span class="sa">f</span><span class="s2">"got </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">signature_version</span><span class="si">!r}</span><span class="s2">. It is never left to botocore: "</span>
+                <span class="sa">f</span><span class="s2">"got </span><span class="si">{</span><span class="n">_display_safe_arg</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">signature_version</span><span class="p">)</span><span class="si">!r}</span><span class="s2">. It is never left to botocore: "</span>
                 <span class="sa">f</span><span class="s2">"that silently re-enables SigV2 presigning (ADR-0003 §4, "</span>
                 <span class="sa">f</span><span class="s2">"issue #10). Pass anon=True for unsigned access."</span>
             <span class="p">)</span>
@@ -1305,23 +1348,43 @@
 
     <span class="c1"># -- repr: non-default fields only; secrets never (D1 §4) -------------- #</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">__init_subclass__</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">__init_subclass__</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+        <span class="n">own</span> <span class="o">=</span> <span class="nb">vars</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"__repr__"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">own</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">own</span><span class="p">,</span> <span class="s2">"_is_inherited"</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>  <span class="c1"># a copy, as of slots</span>
+
+            <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>  <span class="c1"># for ``@dataclass`` to make none that shows all fields</span>
+                <span class="k">return</span> <span class="nb">super</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__repr__</span><span class="p">()</span>
+
+            <span class="fm">__repr__</span><span class="o">.</span><span class="n">_is_inherited</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="bp">cls</span><span class="o">.</span><span class="fm">__repr__</span> <span class="o">=</span> <span class="fm">__repr__</span>
+
     <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">shown</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">fields</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
             <span class="n">value</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">value</span> <span class="o">==</span> <span class="n">f</span><span class="o">.</span><span class="n">default</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">f</span><span class="o">.</span><span class="n">repr</span> <span class="ow">or</span> <span class="n">value</span> <span class="o">==</span> <span class="n">f</span><span class="o">.</span><span class="n">default</span><span class="p">:</span>
                 <span class="k">continue</span>  <span class="c1"># only non-defaults, so the repr stays readable</span>
             <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"client_kwargs"</span><span class="p">:</span>
                 <span class="n">value</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span>
-                    <span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="s2">"***"</span> <span class="k">if</span> <span class="n">_looks_secret</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="k">else</span> <span class="n">_display_safe</span><span class="p">(</span><span class="n">item</span><span class="p">))</span>
+                    <span class="p">(</span>
+                        <span class="n">_display_safe_name</span><span class="p">(</span><span class="n">key</span><span class="p">),</span>
+                        <span class="s2">"***"</span> <span class="k">if</span> <span class="n">_looks_secret</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="k">else</span> <span class="n">_display_safe_arg</span><span class="p">(</span><span class="n">item</span><span class="p">),</span>
+                    <span class="p">)</span>
                     <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">value</span>
                 <span class="p">)</span>
+            <span class="k">elif</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">S3Connection</span><span class="o">.</span><span class="n">__dataclass_fields__</span> <span class="ow">and</span> <span class="n">_looks_secret</span><span class="p">(</span>
+                <span class="n">f</span><span class="o">.</span><span class="n">name</span>
+            <span class="p">):</span>
+                <span class="n">value</span> <span class="o">=</span> <span class="s2">"***"</span>
+            <span class="k">elif</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"endpoint_url"</span><span class="p">:</span>
+                <span class="n">value</span> <span class="o">=</span> <span class="n">_display_safe_endpoint</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
             <span class="k">elif</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"region_name"</span><span class="p">:</span>
                 <span class="n">value</span> <span class="o">=</span> <span class="n">_display_safe_name</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
             <span class="k">elif</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"profile"</span><span class="p">:</span>
                 <span class="n">value</span> <span class="o">=</span> <span class="n">_display_safe_name</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">pattern</span><span class="o">=</span><span class="n">_PROFILE_NAME</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="n">value</span> <span class="o">=</span> <span class="n">_display_safe</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+                <span class="n">value</span> <span class="o">=</span> <span class="n">_display_safe_arg</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
             <span class="n">shown</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">f</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">=</span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
         <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">(</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">shown</span><span class="p">)</span><span class="si">}</span><span class="s2">)"</span></div>
 
@@ -1353,7 +1416,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=a1811c53"></script>
+</div><script src="../../_static/documentation_options.js?v=49a25de3"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

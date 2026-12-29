@@ -286,6 +286,7 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">wraps</span>
@@ -586,7 +587,10 @@
         <span class="k">return</span> <span class="n">url</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlsplit</span><span class="p">,</span> <span class="n">urlunsplit</span>
 
-    <span class="n">parts</span> <span class="o">=</span> <span class="n">urlsplit</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">parts</span> <span class="o">=</span> <span class="n">urlsplit</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>  <span class="c1"># its message quotes the URL</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Not a readable URL."</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
     <span class="n">netloc</span> <span class="o">=</span> <span class="n">parts</span><span class="o">.</span><span class="n">netloc</span>
     <span class="k">if</span> <span class="s2">"@"</span> <span class="ow">in</span> <span class="n">netloc</span><span class="p">:</span>
         <span class="n">netloc</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"REDACTED@</span><span class="si">{</span><span class="n">netloc</span><span class="o">.</span><span class="n">rsplit</span><span class="p">(</span><span class="s1">'@'</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
@@ -630,9 +634,49 @@
 <span class="n">_PROFILE_NAME</span> <span class="o">=</span> <span class="sa">r</span><span class="s2">"[\w. +,/()-]*|[\w. +,@-]*"</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_display_safe_endpoint</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""An endpoint that nothing has checked, with what is not the scheme, a host, a port and</span>
+<span class="sd">    a path hidden. Where there is an ``@``, all that is before the last one is.</span>
+
+<span class="sd">    &gt;&gt;&gt; _display_safe_endpoint('https://minio.internal:9000/x?sig=abc#f')</span>
+<span class="sd">    'https://minio.internal:9000/x?&lt;redacted&gt;'</span>
+<span class="sd">    &gt;&gt;&gt; _display_safe_endpoint('https://a#b@minio.internal'), _display_safe_endpoint('//k:s')</span>
+<span class="sd">    ('https://REDACTED@', '//REDACTED')</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">_display_safe_arg</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="n">scheme</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="s2">"(https?:)?(//)?"</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">flags</span><span class="o">=</span><span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">before</span><span class="p">,</span> <span class="n">at</span><span class="p">,</span> <span class="n">rest</span> <span class="o">=</span> <span class="n">value</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">scheme</span><span class="p">)</span> <span class="p">:]</span><span class="o">.</span><span class="n">rpartition</span><span class="p">(</span><span class="s2">"@"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="s2">"[?#]"</span><span class="p">,</span> <span class="n">before</span><span class="p">):</span>
+        <span class="n">rest</span> <span class="o">=</span> <span class="s2">""</span>  <span class="c1"># the ``@`` may be a part of the query</span>
+    <span class="n">rest</span><span class="p">,</span> <span class="n">query</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">rest</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">"#"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">"?"</span><span class="p">)</span>
+    <span class="n">host</span><span class="p">,</span> <span class="n">slash</span><span class="p">,</span> <span class="n">path</span> <span class="o">=</span> <span class="n">rest</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">re</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span>
+        <span class="sa">rf</span><span class="s2">"</span><span class="si">{</span><span class="n">_HOST_PART</span><span class="si">}</span><span class="s2">|\[[\da-fA-F:.]+(%[\w.-]+)?\](:\d</span><span class="se">{{</span><span class="s2">1,5</span><span class="se">}}</span><span class="s2">)?"</span><span class="p">,</span> <span class="n">host</span>
+    <span class="p">):</span>
+        <span class="n">host</span> <span class="o">=</span> <span class="s2">"REDACTED"</span>
+    <span class="n">user_info</span> <span class="o">=</span> <span class="s2">"REDACTED@"</span> <span class="k">if</span> <span class="n">at</span> <span class="k">else</span> <span class="s2">""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">scheme</span><span class="si">}{</span><span class="n">user_info</span><span class="si">}{</span><span class="n">host</span><span class="si">}{</span><span class="n">slash</span><span class="si">}{</span><span class="n">redact</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="si">}{</span><span class="s1">'?&lt;redacted&gt;'</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">query</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">''</span><span class="si">}</span><span class="s2">"</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_display_safe_arg</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""An argument, whatever was given for it: a string as :func:`_display_safe` shows it,</span>
+<span class="sd">    None, a boolean, a number or an s3dol object as it is, anything else by its type.</span>
+
+<span class="sd">    &gt;&gt;&gt; _display_safe_arg('user:pw@host'), _display_safe_arg(None), _display_safe_arg(('a', 'b'))</span>
+<span class="sd">    ('REDACTED@host', None, '&lt;tuple&gt;')</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">):</span>
+        <span class="n">value</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">fspath</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="n">is_ours</span> <span class="o">=</span> <span class="nb">type</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="vm">__module__</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">"."</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"s3dol"</span>
+    <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">is_ours</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="nb">bool</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">)):</span>
+        <span class="k">return</span> <span class="n">_display_safe</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"&lt;</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">&gt;"</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_display_safe_name</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">pattern</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">_HOST_PART</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""``value`` if it matches ``pattern``, else ``'REDACTED'``. Anything but a string is</span>
-<span class="sd">    returned as it is.</span>
+<span class="sd">    shown as :func:`_display_safe_arg` does.</span>
 
 <span class="sd">    &gt;&gt;&gt; _display_safe_name('us-east-1'), _display_safe_name('localhost:9000')</span>
 <span class="sd">    ('us-east-1', 'localhost:9000')</span>
@@ -640,7 +684,7 @@
 <span class="sd">    ('REDACTED', 'me@corp')</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-        <span class="k">return</span> <span class="n">value</span>
+        <span class="k">return</span> <span class="n">_display_safe_arg</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">value</span> <span class="k">if</span> <span class="n">re</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="n">pattern</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span> <span class="k">else</span> <span class="s2">"REDACTED"</span>
 
 
@@ -1116,7 +1160,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=a1811c53"></script>
+</div><script src="../../_static/documentation_options.js?v=49a25de3"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

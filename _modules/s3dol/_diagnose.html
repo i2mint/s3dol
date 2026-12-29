@@ -280,12 +280,16 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">io</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Union</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">s3dol.connection</span><span class="w"> </span><span class="kn">import</span> <span class="n">S3Connection</span><span class="p">,</span> <span class="n">Resolution</span><span class="p">,</span> <span class="n">load_aws_config</span><span class="p">,</span> <span class="n">resolve</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">s3dol.errors</span><span class="w"> </span><span class="kn">import</span> <span class="n">redact</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">s3dol.errors</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">_PROFILE_NAME</span><span class="p">,</span>
+    <span class="n">_display_safe_arg</span><span class="p">,</span>
+    <span class="n">_display_safe_endpoint</span><span class="p">,</span>
+    <span class="n">_display_safe_name</span><span class="p">,</span>
+<span class="p">)</span>
 
 <span class="c1">#: v0 ``S3Store`` parameter names (the shim signature, ADR-0007 §3 — including</span>
 <span class="c1">#: ``is_supabase_endpoint``, which v0 accepts and an early shim draft forgot).</span>
@@ -305,7 +309,7 @@
     <span class="p">}</span>
 <span class="p">)</span>
 
-<span class="c1">#: Argument names whose VALUE is safe to echo. An **allowlist**, not a</span>
+<span class="c1">#: Argument names whose VALUE is echoed, display-safe (:func:`_shown_arg`). An **allowlist**, not a</span>
 <span class="c1">#: denylist: a denylist of the two v0 secret names let every v1 shape through,</span>
 <span class="c1">#: so ``credentials=('AK', 'SECRET')`` printed the secret verbatim into the one</span>
 <span class="c1">#: artifact users are told to run and share (ADR-0012 D6: diagnose holds no</span>
@@ -329,11 +333,9 @@
         <span class="s2">"payload_signing_enabled"</span><span class="p">,</span>
         <span class="s2">"deny_means_absent"</span><span class="p">,</span>
         <span class="s2">"signature_version"</span><span class="p">,</span>
+        <span class="s2">"endpoint_url"</span><span class="p">,</span>
     <span class="p">}</span>
 <span class="p">)</span>
-
-<span class="c1">#: Echoed, but redacted first (a URL is the residual credential carrier).</span>
-<span class="n">_REDACTED_ARG_NAMES</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"endpoint_url"</span><span class="p">})</span>
 
 <span class="c1">#: Reasons a v0 branch is excluded from the differential (ADR-0012 D7): these</span>
 <span class="c1">#: two branches build clients through the module-level ``boto3.client(...)``,</span>
@@ -472,11 +474,15 @@
     <span class="k">return</span> <span class="p">(</span><span class="s2">"chain"</span><span class="p">,</span> <span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"AWS_PROFILE"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"default"</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_redact_url</span><span class="p">(</span><span class="n">url</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Redact query secrets and any userinfo from a URL for display."""</span>
-    <span class="k">if</span> <span class="n">url</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">return</span> <span class="kc">None</span>
-    <span class="k">return</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"://[^@/]+@"</span><span class="p">,</span> <span class="s2">"://REDACTED@"</span><span class="p">,</span> <span class="n">redact</span><span class="p">(</span><span class="n">url</span><span class="p">))</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_shown_arg</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""The value of an argument or an axis, as the report shows it."""</span>
+    <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"region_name"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">_display_safe_name</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"endpoint_url"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">_display_safe_endpoint</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"profile"</span><span class="p">,</span> <span class="s2">"profile_name"</span><span class="p">,</span> <span class="s2">"chain"</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">_display_safe_name</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">pattern</span><span class="o">=</span><span class="n">_PROFILE_NAME</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">_display_safe_arg</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_field_rows</span><span class="p">(</span><span class="n">resolution</span><span class="p">:</span> <span class="n">Resolution</span><span class="p">):</span>
@@ -489,12 +495,9 @@
         <span class="s2">"payload_signing_enabled"</span><span class="p">,</span>
         <span class="s2">"verify"</span><span class="p">,</span>
     <span class="p">):</span>
-        <span class="n">sourced</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">resolution</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
-        <span class="n">value</span> <span class="o">=</span> <span class="n">sourced</span><span class="o">.</span><span class="n">value</span>
-        <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"endpoint_url"</span><span class="p">:</span>
-            <span class="n">value</span> <span class="o">=</span> <span class="n">_redact_url</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+        <span class="n">sourced</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">resolution</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">displayed</span><span class="p">()</span>
         <span class="n">handed</span> <span class="o">=</span> <span class="s2">"passed"</span> <span class="k">if</span> <span class="n">sourced</span><span class="o">.</span><span class="n">passed</span> <span class="k">else</span> <span class="s2">"omitted (channel open)"</span>
-        <span class="k">yield</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">sourced</span><span class="o">.</span><span class="n">source</span><span class="p">,</span> <span class="n">handed</span>
+        <span class="k">yield</span> <span class="n">name</span><span class="p">,</span> <span class="n">sourced</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">sourced</span><span class="o">.</span><span class="n">source</span><span class="p">,</span> <span class="n">handed</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_divergence_rows</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">environ</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">aws_config</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
@@ -509,13 +512,12 @@
     <span class="n">v0_res</span> <span class="o">=</span> <span class="n">resolve</span><span class="p">(</span><span class="n">_spec_from_v0_args</span><span class="p">(</span><span class="n">effective</span><span class="p">),</span> <span class="n">environ</span><span class="p">,</span> <span class="n">aws_config</span><span class="p">)</span>
     <span class="n">moved</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="k">for</span> <span class="n">axis</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"endpoint_url"</span><span class="p">,</span> <span class="s2">"region_name"</span><span class="p">):</span>
-        <span class="n">v0_value</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">v0_res</span><span class="p">,</span> <span class="n">axis</span><span class="p">)</span><span class="o">.</span><span class="n">value</span>
-        <span class="n">v1_value</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">v1_res</span><span class="p">,</span> <span class="n">axis</span><span class="p">)</span><span class="o">.</span><span class="n">value</span>
-        <span class="k">if</span> <span class="n">v0_value</span> <span class="o">!=</span> <span class="n">v1_value</span><span class="p">:</span>
+        <span class="n">v0</span><span class="p">,</span> <span class="n">v1</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">v0_res</span><span class="p">,</span> <span class="n">axis</span><span class="p">),</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">v1_res</span><span class="p">,</span> <span class="n">axis</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">v0</span><span class="o">.</span><span class="n">value</span> <span class="o">!=</span> <span class="n">v1</span><span class="o">.</span><span class="n">value</span><span class="p">:</span>
             <span class="n">moved</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">axis</span><span class="si">}</span><span class="s2">: v0 -&gt; </span><span class="si">{</span><span class="n">_redact_url</span><span class="p">(</span><span class="n">v0_value</span><span class="p">)</span><span class="si">!r}</span><span class="s2">, "</span>
-                <span class="sa">f</span><span class="s2">"v1 -&gt; </span><span class="si">{</span><span class="n">_redact_url</span><span class="p">(</span><span class="n">v1_value</span><span class="p">)</span><span class="si">!r}</span><span class="s2">   ** CHANGES ON UPGRADE **"</span>
+                <span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">axis</span><span class="si">}</span><span class="s2">: v0 -&gt; </span><span class="si">{</span><span class="n">v0</span><span class="o">.</span><span class="n">displayed</span><span class="p">()</span><span class="o">.</span><span class="n">value</span><span class="si">!r}</span><span class="s2">, "</span>
+                <span class="sa">f</span><span class="s2">"v1 -&gt; </span><span class="si">{</span><span class="n">v1</span><span class="o">.</span><span class="n">displayed</span><span class="p">()</span><span class="o">.</span><span class="n">value</span><span class="si">!r}</span><span class="s2">   ** CHANGES ON UPGRADE **"</span>
             <span class="p">)</span>
     <span class="n">v0_identity</span> <span class="o">=</span> <span class="n">_credential_identity</span><span class="p">(</span><span class="n">_spec_from_v0_args</span><span class="p">(</span><span class="n">effective</span><span class="p">),</span> <span class="n">environ</span><span class="p">)</span>
     <span class="n">v1_identity</span> <span class="o">=</span> <span class="n">_credential_identity</span><span class="p">(</span><span class="n">_spec_from_v0_args</span><span class="p">(</span><span class="n">args</span><span class="p">),</span> <span class="n">environ</span><span class="p">)</span>
@@ -540,7 +542,7 @@
                 <span class="k">if</span> <span class="n">v1_res</span><span class="o">.</span><span class="n">checksum</span><span class="o">.</span><span class="n">passed</span>
                 <span class="k">else</span> <span class="s2">""</span>
             <span class="p">)</span>
-            <span class="o">+</span> <span class="sa">f</span><span class="s2">", region=</span><span class="si">{</span><span class="n">v1_res</span><span class="o">.</span><span class="n">region_name</span><span class="o">.</span><span class="n">value</span><span class="si">!r}</span><span class="s2">. v0 passed none of "</span>
+            <span class="o">+</span> <span class="sa">f</span><span class="s2">", region=</span><span class="si">{</span><span class="n">v1_res</span><span class="o">.</span><span class="n">region_name</span><span class="o">.</span><span class="n">displayed</span><span class="p">()</span><span class="o">.</span><span class="n">value</span><span class="si">!r}</span><span class="s2">. v0 passed none of "</span>
             <span class="sa">f</span><span class="s2">"these (botocore defaults applied).   ** NEW IN v1 **"</span>
         <span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">moved</span><span class="p">:</span>
@@ -555,7 +557,7 @@
         <span class="k">return</span> <span class="sa">f</span><span class="s2">"access key </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">rest</span><span class="p">[</span><span class="mi">0</span><span class="p">])[:</span><span class="mi">4</span><span class="p">]</span><span class="si">}</span><span class="s2">…"</span>
     <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"anonymous"</span><span class="p">:</span>
         <span class="k">return</span> <span class="s2">"anonymous"</span>
-    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">rest</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">_shown_arg</span><span class="p">(</span><span class="n">kind</span><span class="p">,</span><span class="w"> </span><span class="n">rest</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span><span class="si">}</span><span class="s2">"</span>
 
 
 <div class="viewcode-block" id="diagnose">
@@ -631,10 +633,8 @@
             <span class="n">emit</span><span class="p">()</span>
             <span class="n">emit</span><span class="p">(</span><span class="s2">"arguments:"</span><span class="p">)</span>
             <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">kwargs</span><span class="p">):</span>
-                <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">_REDACTED_ARG_NAMES</span><span class="p">:</span>
-                    <span class="n">shown</span> <span class="o">=</span> <span class="nb">repr</span><span class="p">(</span><span class="n">_redact_url</span><span class="p">(</span><span class="n">kwargs</span><span class="p">[</span><span class="n">key</span><span class="p">]))</span>
-                <span class="k">elif</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">_ECHOABLE_ARG_NAMES</span><span class="p">:</span>
-                    <span class="n">shown</span> <span class="o">=</span> <span class="nb">repr</span><span class="p">(</span><span class="n">kwargs</span><span class="p">[</span><span class="n">key</span><span class="p">])</span>
+                <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">_ECHOABLE_ARG_NAMES</span><span class="p">:</span>
+                    <span class="n">shown</span> <span class="o">=</span> <span class="nb">repr</span><span class="p">(</span><span class="n">_shown_arg</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">kwargs</span><span class="p">[</span><span class="n">key</span><span class="p">]))</span>
                 <span class="k">elif</span> <span class="n">key</span> <span class="o">==</span> <span class="s2">"aws_access_key_id"</span> <span class="ow">and</span> <span class="n">kwargs</span><span class="p">[</span><span class="n">key</span><span class="p">]:</span>
                     <span class="n">shown</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">kwargs</span><span class="p">[</span><span class="n">key</span><span class="p">])[:</span><span class="mi">4</span><span class="p">]</span><span class="si">!r}</span><span class="s2">… (prefix only)"</span>
                 <span class="k">else</span><span class="p">:</span>
@@ -671,7 +671,7 @@
         <span class="n">emit</span><span class="p">()</span>
         <span class="n">emit</span><span class="p">(</span><span class="s2">"environment consulted (non-secret keys only):"</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">resolution</span><span class="o">.</span><span class="n">environ_consulted</span><span class="p">:</span>
-            <span class="n">emit</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> = </span><span class="si">{</span><span class="n">_redact_url</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="n">emit</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> = </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>  <span class="c1"># display-safe since ``resolve``</span>
         <span class="k">for</span> <span class="n">warning_class</span><span class="p">,</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">resolution</span><span class="o">.</span><span class="n">notes</span><span class="p">:</span>
             <span class="n">emit</span><span class="p">(</span><span class="sa">f</span><span class="s2">"warning [</span><span class="si">{</span><span class="n">warning_class</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">]: </span><span class="si">{</span><span class="n">message</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
@@ -721,7 +721,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=a1811c53"></script>
+</div><script src="../../_static/documentation_options.js?v=49a25de3"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

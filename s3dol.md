@@ -1,4 +1,4 @@
-> built 2026-12-24 06:26 UTC from 8c809e8 (master) · s3dol 1.0.23. Details: build_info.json
+> built 2026-12-29 20:07 UTC from 0ef1072 (master) · s3dol 1.0.24. Details: build_info.json
 
 # index.html.md
 
@@ -98,8 +98,8 @@ own store (or a sibling `*dol` package’s).
 ## Heads-up: v1 is coming — run `s3dol.diagnose()` now
 
 A major, behaviour-clarifying v1 is in progress
-(design: [`misc/docs/architecture.md`]() and the ADRs in
-[`misc/docs/decisions/`]()). Today’s `S3Store` will keep
+(design: [`misc/docs/architecture.md`](misc/docs/architecture.md) and the ADRs in
+[`misc/docs/decisions/`](misc/docs/decisions/)). Today’s `S3Store` will keep
 working through a compatibility shim, but a few v0 behaviours were bugs
 (e.g. an explicit `endpoint_url=` being silently dropped whenever
 `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` are exported) and v1 fixes them —
@@ -2565,6 +2565,13 @@ A resolved value, where it came from, and whether s3dol passes it to
 botocore explicitly (`passed=False` == the key is omitted so the channel
 below stays open — “omit, never None”).
 
+#### displayed()
+
+The same with the value display-safe, as in the repr of a connection
+
+* **Return type:**
+  [`Sourced`](_autosummary/s3dol.connection.html.md#s3dol.connection.Sourced)
+
 #### passed *: [bool](https://docs.python.org/3/builtins/functions.html#bool)*
 
 Alias for field number 2
@@ -3081,13 +3088,13 @@ until a row earns evidence (ADR-0012 D4).
 
 ### Functions
 
-| `available_presets`()                                                                       |                                                                                                                                                                                                                                                                      |
-|---------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`detect_preset`](_autosummary/s3dol.presets.html.md#s3dol.presets.detect_preset)(endpoint_url)                | Detection (resolution pass 2): the non-soft row whose `host_patterns` match the resolved endpoint's host.                                                                                                                                                            |
-| [`get_preset`](_autosummary/s3dol.presets.html.md#s3dol.presets.get_preset)(name)                           | Look a row up by name; unknown names raise, naming the registry.                                                                                                                                                                                                     |
-| [`register`](_autosummary/s3dol.presets.html.md#s3dol.presets.register)(preset, \*[, overwrite])          | Add a row.                                                                                                                                                                                                                                                           |
-| [`unregister`](_autosummary/s3dol.presets.html.md#s3dol.presets.unregister)(name)                           | Remove a row (mostly for tests).                                                                                                                                                                                                                                     |
-| [`validate_endpoint_hygiene`](_autosummary/s3dol.presets.html.md#s3dol.presets.validate_endpoint_hygiene)(url, \*[, what]) | Refuse credential-carrying URL shapes: userinfo in the netloc, a query string, or a fragment (ADR-0012 D4 — a query-string endpoint is accepted by botocore and retained verbatim in `client.meta.endpoint_url`, so it would leak into `diagnose()` and tracebacks). |
+| `available_presets`()                                                                       |                                                                                                                                                                                                                                                                 |
+|---------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`detect_preset`](_autosummary/s3dol.presets.html.md#s3dol.presets.detect_preset)(endpoint_url)                | Detection (resolution pass 2): the non-soft row whose `host_patterns` match the resolved endpoint's host.                                                                                                                                                       |
+| [`get_preset`](_autosummary/s3dol.presets.html.md#s3dol.presets.get_preset)(name)                           | Look a row up by name; unknown names raise, naming the registry.                                                                                                                                                                                                |
+| [`register`](_autosummary/s3dol.presets.html.md#s3dol.presets.register)(preset, \*[, overwrite])          | Add a row.                                                                                                                                                                                                                                                      |
+| [`unregister`](_autosummary/s3dol.presets.html.md#s3dol.presets.unregister)(name)                           | Remove a row (mostly for tests).                                                                                                                                                                                                                                |
+| [`validate_endpoint_hygiene`](_autosummary/s3dol.presets.html.md#s3dol.presets.validate_endpoint_hygiene)(url, \*[, what]) | Refuse credential-carrying URL shapes: an `@` (userinfo), a query string, or a fragment (ADR-0012 D4 — a query-string endpoint is accepted by botocore and retained verbatim in `client.meta.endpoint_url`, so it would leak into `diagnose()` and tracebacks). |
 
 ### Classes
 
@@ -3266,7 +3273,7 @@ Remove a row (mostly for tests).
 
 ### s3dol.presets.validate_endpoint_hygiene(url, `*`, what='endpoint_url')
 
-Refuse credential-carrying URL shapes: userinfo in the netloc, a query
+Refuse credential-carrying URL shapes: an `@` (userinfo), a query
 string, or a fragment (ADR-0012 D4 — a query-string endpoint is accepted by
 botocore and retained verbatim in `client.meta.endpoint_url`, so it would
 leak into `diagnose()` and tracebacks).
@@ -4319,7 +4326,7 @@ idiom of ADR-0005 §5: `BucketStore(..., writes=transfer_writes(...))`).
 
 # About this build
 
-This documentation was built on **2026-12-24 06:26 UTC** from commit 8c809e8 on branch master, for **s3dol 1.0.23** (from pyproject.toml).
+This documentation was built on **2026-12-29 20:07 UTC** from commit 0ef1072 on branch master, for **s3dol 1.0.24** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -4328,7 +4335,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 8c809e8b65dd84f52a29b6ef413e8ee27d0f3608 |
+| Commit              | 0ef1072102da6e69e65d94b15357ef8f138d4597 |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -4339,15 +4346,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/s3dol                                                                  |
-| Run          | 51526290342                                                                   |
+| Run          | 52603169927                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | 8c809e8b65dd84f52a29b6ef413e8ee27d0f3608 (in the history of the built commit) |
+| Event commit | 0ef1072102da6e69e65d94b15357ef8f138d4597 (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.32  |
+| epythet  | 0.2.36  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -4366,14 +4373,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 1.0.23, the same as the documented version.
+Latest release: 1.0.24, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/s3dol && cd s3dol
-git checkout 8c809e8b65dd84f52a29b6ef413e8ee27d0f3608
-pip install "epythet==0.2.32"
+git checkout 0ef1072102da6e69e65d94b15357ef8f138d4597
+pip install "epythet==0.2.36"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

@@ -295,6 +295,7 @@
     <span class="n">Rule</span><span class="p">,</span>
     <span class="n">UnknownPresetParam</span><span class="p">,</span>
     <span class="n">_display_safe</span><span class="p">,</span>
+    <span class="n">_display_safe_arg</span><span class="p">,</span>
     <span class="n">_display_safe_name</span><span class="p">,</span>
 <span class="p">)</span>
 
@@ -361,7 +362,7 @@
 <div class="viewcode-block" id="validate_endpoint_hygiene">
 <a class="viewcode-back" href="../../_autosummary/s3dol.presets.html#s3dol.validate_endpoint_hygiene">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">validate_endpoint_hygiene</span><span class="p">(</span><span class="n">url</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">what</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"endpoint_url"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Refuse credential-carrying URL shapes: userinfo in the netloc, a query</span>
+<span class="w">    </span><span class="sd">"""Refuse credential-carrying URL shapes: an ``@`` (userinfo), a query</span>
 <span class="sd">    string, or a fragment (ADR-0012 D4 — a query-string endpoint is accepted by</span>
 <span class="sd">    botocore and retained verbatim in ``client.meta.endpoint_url``, so it would</span>
 <span class="sd">    leak into ``diagnose()`` and tracebacks).</span>
@@ -372,13 +373,16 @@
 <span class="sd">    ...</span>
 <span class="sd">    s3dol.errors.InvalidEndpoint: ...</span>
 <span class="sd">    """</span>
-    <span class="n">parts</span> <span class="o">=</span> <span class="n">urlsplit</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>
-    <span class="k">if</span> <span class="s2">"@"</span> <span class="ow">in</span> <span class="n">parts</span><span class="o">.</span><span class="n">netloc</span><span class="p">:</span>
+    <span class="k">if</span> <span class="s2">"@"</span> <span class="ow">in</span> <span class="n">url</span><span class="p">:</span>  <span class="c1"># wherever it is: an endpoint has no other use for one</span>
         <span class="k">raise</span> <span class="n">InvalidEndpoint</span><span class="p">(</span>
             <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">what</span><span class="si">}</span><span class="s2"> must not carry userinfo (user[:password]@host): got a URL "</span>
-            <span class="sa">f</span><span class="s2">"with '@' in its netloc. Pass credentials via "</span>
+            <span class="sa">f</span><span class="s2">"with an '@'. Pass credentials via "</span>
             <span class="sa">f</span><span class="s2">"S3Connection(credentials=...), never in a URL."</span>
         <span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">parts</span> <span class="o">=</span> <span class="n">urlsplit</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>  <span class="c1"># its message quotes the URL</span>
+        <span class="k">raise</span> <span class="n">InvalidEndpoint</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">what</span><span class="si">}</span><span class="s2"> is not a readable URL."</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
     <span class="c1"># The refusal messages deliberately do NOT echo the URL: its query/</span>
     <span class="c1"># fragment is exactly the secret carrier this check exists to stop, and an</span>
     <span class="c1"># exception message lands in tracebacks, logs and diagnose reports.</span>
@@ -467,7 +471,7 @@
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">addressing_style</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"path"</span><span class="p">,</span> <span class="s2">"virtual"</span><span class="p">):</span>
             <span class="k">raise</span> <span class="n">ConfigurationError</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s2">"Preset </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">!r}</span><span class="s2">: addressing_style must be 'path' or "</span>
-                <span class="sa">f</span><span class="s2">"'virtual' (got </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">addressing_style</span><span class="si">!r}</span><span class="s2">). 'auto' is illegal: "</span>
+                <span class="sa">f</span><span class="s2">"'virtual' (got </span><span class="si">{</span><span class="n">_display_safe_name</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">addressing_style</span><span class="p">)</span><span class="si">!r}</span><span class="s2">). 'auto' is illegal: "</span>
                 <span class="sa">f</span><span class="s2">"every row must state what the provider actually needs "</span>
                 <span class="sa">f</span><span class="s2">"(ADR-0012 D4)."</span>
             <span class="p">)</span>
@@ -624,7 +628,7 @@
         <span class="k">return</span> <span class="n">_REGISTRY</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
     <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
         <span class="k">raise</span> <span class="n">ConfigurationError</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">"Unknown preset </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">. Registered: </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">_REGISTRY</span><span class="p">)</span><span class="si">}</span><span class="s2">. "</span>
+            <span class="sa">f</span><span class="s2">"Unknown preset </span><span class="si">{</span><span class="n">_display_safe_arg</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="si">!r}</span><span class="s2">. Registered: </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">_REGISTRY</span><span class="p">)</span><span class="si">}</span><span class="s2">. "</span>
             <span class="sa">f</span><span class="s2">"Register your own with s3dol.presets.register(Preset(...))."</span>
         <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span></div>
 
@@ -798,7 +802,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=a1811c53"></script>
+</div><script src="../../_static/documentation_options.js?v=49a25de3"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

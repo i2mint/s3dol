@@ -183,6 +183,13 @@ A resolved value, where it came from, and whether s3dol passes it to
 botocore explicitly (`passed=False` == the key is omitted so the channel
 below stays open — “omit, never None”).
 
+#### displayed()
+
+The same with the value display-safe, as in the repr of a connection
+
+* **Return type:**
+  [`Sourced`](#s3dol.connection.Sourced)
+
 #### passed *: [bool](https://docs.python.org/3/builtins/functions.html#bool)*
 
 Alias for field number 2

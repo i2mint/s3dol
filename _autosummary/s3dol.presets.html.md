@@ -35,13 +35,13 @@ until a row earns evidence (ADR-0012 D4).
 
 ### Functions
 
-| `available_presets`()                                                                       |                                                                                                                                                                                                                                                                      |
-|---------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`detect_preset`](#s3dol.presets.detect_preset)(endpoint_url)                | Detection (resolution pass 2): the non-soft row whose `host_patterns` match the resolved endpoint's host.                                                                                                                                                            |
-| [`get_preset`](#s3dol.presets.get_preset)(name)                           | Look a row up by name; unknown names raise, naming the registry.                                                                                                                                                                                                     |
-| [`register`](#s3dol.presets.register)(preset, \*[, overwrite])          | Add a row.                                                                                                                                                                                                                                                           |
-| [`unregister`](#s3dol.presets.unregister)(name)                           | Remove a row (mostly for tests).                                                                                                                                                                                                                                     |
-| [`validate_endpoint_hygiene`](#s3dol.presets.validate_endpoint_hygiene)(url, \*[, what]) | Refuse credential-carrying URL shapes: userinfo in the netloc, a query string, or a fragment (ADR-0012 D4 — a query-string endpoint is accepted by botocore and retained verbatim in `client.meta.endpoint_url`, so it would leak into `diagnose()` and tracebacks). |
+| `available_presets`()                                                                       |                                                                                                                                                                                                                                                                 |
+|---------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`detect_preset`](#s3dol.presets.detect_preset)(endpoint_url)                | Detection (resolution pass 2): the non-soft row whose `host_patterns` match the resolved endpoint's host.                                                                                                                                                       |
+| [`get_preset`](#s3dol.presets.get_preset)(name)                           | Look a row up by name; unknown names raise, naming the registry.                                                                                                                                                                                                |
+| [`register`](#s3dol.presets.register)(preset, \*[, overwrite])          | Add a row.                                                                                                                                                                                                                                                      |
+| [`unregister`](#s3dol.presets.unregister)(name)                           | Remove a row (mostly for tests).                                                                                                                                                                                                                                |
+| [`validate_endpoint_hygiene`](#s3dol.presets.validate_endpoint_hygiene)(url, \*[, what]) | Refuse credential-carrying URL shapes: an `@` (userinfo), a query string, or a fragment (ADR-0012 D4 — a query-string endpoint is accepted by botocore and retained verbatim in `client.meta.endpoint_url`, so it would leak into `diagnose()` and tracebacks). |
 
 ### Classes
 
@@ -220,7 +220,7 @@ Remove a row (mostly for tests).
 
 ### s3dol.presets.validate_endpoint_hygiene(url, `*`, what='endpoint_url')
 
-Refuse credential-carrying URL shapes: userinfo in the netloc, a query
+Refuse credential-carrying URL shapes: an `@` (userinfo), a query
 string, or a fragment (ADR-0012 D4 — a query-string endpoint is accepted by
 botocore and retained verbatim in `client.meta.endpoint_url`, so it would
 leak into `diagnose()` and tracebacks).

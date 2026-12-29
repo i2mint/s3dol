@@ -317,7 +317,7 @@ until a row earns evidence (ADR-0012 D4).</p>
 <td><p>Remove a row (mostly for tests).</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#s3dol.presets.validate_endpoint_hygiene" title="s3dol.presets.validate_endpoint_hygiene"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_endpoint_hygiene</span></code></a>(url, *[, what])</p></td>
-<td><p>Refuse credential-carrying URL shapes: userinfo in the netloc, a query string, or a fragment (ADR-0012 D4 — a query-string endpoint is accepted by botocore and retained verbatim in <code class="docutils literal notranslate"><span class="pre">client.meta.endpoint_url</span></code>, so it would leak into <code class="docutils literal notranslate"><span class="pre">diagnose()</span></code> and tracebacks).</p></td>
+<td><p>Refuse credential-carrying URL shapes: an <code class="docutils literal notranslate"><span class="pre">&#64;</span></code> (userinfo), a query string, or a fragment (ADR-0012 D4 — a query-string endpoint is accepted by botocore and retained verbatim in <code class="docutils literal notranslate"><span class="pre">client.meta.endpoint_url</span></code>, so it would leak into <code class="docutils literal notranslate"><span class="pre">diagnose()</span></code> and tracebacks).</p></td>
 </tr>
 </tbody>
 </table>
@@ -576,7 +576,7 @@ ambiguous and raises; zero yields <code class="docutils literal notranslate"><sp
 <dl class="py function">
 <dt class="sig sig-object py" id="s3dol.presets.validate_endpoint_hygiene">
 <span class="sig-prename descclassname"><span class="pre">s3dol.presets.</span></span><span class="sig-name descname"><span class="pre">validate_endpoint_hygiene</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">url</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">what</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'endpoint_url'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/s3dol/presets.html#validate_endpoint_hygiene"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#s3dol.presets.validate_endpoint_hygiene" title="Link to this definition">¶</a></dt>
-<dd><p>Refuse credential-carrying URL shapes: userinfo in the netloc, a query
+<dd><p>Refuse credential-carrying URL shapes: an <code class="docutils literal notranslate"><span class="pre">&#64;</span></code> (userinfo), a query
 string, or a fragment (ADR-0012 D4 — a query-string endpoint is accepted by
 botocore and retained verbatim in <code class="docutils literal notranslate"><span class="pre">client.meta.endpoint_url</span></code>, so it would
 leak into <code class="docutils literal notranslate"><span class="pre">diagnose()</span></code> and tracebacks).</p>
@@ -688,7 +688,7 @@ leak into <code class="docutils literal notranslate"><span class="pre">diagnose(
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=a1811c53"></script>
+</div><script src="../_static/documentation_options.js?v=49a25de3"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
