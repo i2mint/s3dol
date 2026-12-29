@@ -1,8 +1,10 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-29T18:41:15.816848Z
-commit_sha,befb57a59f7d134639285d9c5f496cc796576507
-commit_message,Merge bb1d10d5d37d16b58d2fc9b68a18601d7dd859e3 into 2ae57b28e0baba58b71451a745b7ab42ca455707
+timestamp,2026-12-29T18:41:22.388489Z
+commit_sha,bb1d10d5d37d16b58d2fc9b68a18601d7dd859e3
+commit_message,"Resolution and diagnose show their values as the repr of a connection does
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 python_version,3.10
 metrics.umpyre_stats.num_functions,486
 metrics.umpyre_stats.num_classes,103
@@ -31,4 +33,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,1.1632494926452637
+collection_duration_seconds,1.4555141925811768
