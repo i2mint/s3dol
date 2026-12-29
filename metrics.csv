@@ -1,8 +1,10 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-29T19:14:47.843889Z
-commit_sha,d825259e1c41f0bb4c6ff54df747a43a2aca02d6
-commit_message,Merge 0d881f98bc08d6dc7fce9975047d7f8eab3b0629 into 2ae57b28e0baba58b71451a745b7ab42ca455707
+timestamp,2026-12-29T19:14:52.423964Z
+commit_sha,0d881f98bc08d6dc7fce9975047d7f8eab3b0629
+commit_message,"The form to display is used for display only, and covers any argument
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 python_version,3.10
 metrics.umpyre_stats.num_functions,488
 metrics.umpyre_stats.num_classes,104
@@ -31,4 +33,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,1.1873698234558105
+collection_duration_seconds,1.0789828300476074
