@@ -1,10 +1,8 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-29T20:05:06.930347Z
-commit_sha,022a87123d91d803972b5cfaec34c4ec99bc2afd
-commit_message,"The repr of a class that extends a connection follows plain inheritance
-
-Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+timestamp,2026-12-29T20:05:16.456635Z
+commit_sha,d4cc7167433a2e690b3c12fba5f9405dba89e662
+commit_message,Merge 022a87123d91d803972b5cfaec34c4ec99bc2afd into 2ae57b28e0baba58b71451a745b7ab42ca455707
 python_version,3.10
 metrics.umpyre_stats.num_functions,493
 metrics.umpyre_stats.num_classes,105
@@ -33,4 +31,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,1.386643648147583
+collection_duration_seconds,1.1584546566009521
