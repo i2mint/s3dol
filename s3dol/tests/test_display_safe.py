@@ -250,6 +250,8 @@ def test_stores_show_the_endpoint_display_safe(monkeypatch):
                 "https://minio.internal:9000",
                 "http://[::1]:9000/base/x",
                 "http://[fe80::1%eth0]",
+                "http://[FE80::1%25br-lan.100]:9000",
+                "http://[::ffff:10.0.0.1]",
                 "https://s3.us-gov-west-1.amazonaws.com",
                 "minio.internal:9000/",
                 "HTTPS://Minio",
@@ -337,6 +339,18 @@ def test_a_class_that_extends_a_connection_keeps_what_it_says_of_its_repr():
     class Mixed(Mixin, S3Connection):
         pass
 
+    class Plain(S3Connection):
+        pass
+
+    class Diamond(Plain, DataChild):
+        pass
+
+    @dataclasses.dataclass(frozen=True, slots=True)
+    class Slots(S3Connection):
+        pin: str = dataclasses.field(default=None, repr=False)
+
+    assert repr(Diamond(pin="1")) == "mine"
+    assert repr(Slots(pin="1", anon=True)) == "Slots(anon=True)"
     assert repr(Hidden(pin="1", anon=True)) == "Hidden(anon=True)"
     assert repr(Own()) == repr(Child()) == repr(DataChild(pin="1")) == "mine"
     assert repr(Mixed()) == "mixed in"
@@ -353,8 +367,21 @@ def test_an_endpoint_that_is_no_url_is_not_quoted(url):
     assert "sEkR3tVALUE" not in report
 
 
-def test_a_store_has_a_repr_whatever_the_endpoint_of_the_environment(monkeypatch):
-    monkeypatch.setenv("AWS_ENDPOINT_URL_S3", "https://a/b@[zz:1]")
+def test_a_class_that_extends_a_connection_passes_on_what_its_definition_takes():
+    class Named:
+        def __init_subclass__(cls, name=None, **kwargs):
+            super().__init_subclass__(**kwargs)
+            cls.name = name
+
+    class Mine(S3Connection, Named, name="mine"):
+        pass
+
+    assert Mine.name == "mine"
+
+
+@pytest.mark.parametrize("host", ["[zz:1]", "[1:2]", "[beef:cafe]", "[1.2.3.4]"])
+def test_a_store_has_a_repr_whatever_the_endpoint_of_the_environment(monkeypatch, host):
+    monkeypatch.setenv("AWS_ENDPOINT_URL_S3", f"https://a/b@{host}")
     assert repr(BucketReader("bucket")).startswith("BucketReader('bucket'")
 
 

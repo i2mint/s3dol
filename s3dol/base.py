@@ -525,7 +525,11 @@ class _BucketBase:
         if endpoint:
             from urllib.parse import urlsplit
 
-            bits.append(f"endpoint={urlsplit(endpoint).hostname!r}")
+            try:
+                host = urlsplit(endpoint).hostname
+            except ValueError:  # the environment may hold anything
+                host = "<not a readable URL>"
+            bits.append(f"endpoint={host!r}")
         if self.connection.anon:
             bits.append("anon=True")
         return f"{type(self).__name__}({', '.join(bits)})"

@@ -1047,7 +1047,14 @@ class S3Connection:
 
     def __init_subclass__(cls, **kwargs):
         super().__init_subclass__(**kwargs)
-        cls.__repr__ = cls.__repr__  # the inherited one, for ``@dataclass`` to keep
+        own = vars(cls).get("__repr__")
+        if own is None or getattr(own, "_is_inherited", False):  # a copy, as of slots
+
+            def __repr__(self):  # for ``@dataclass`` to make none that shows all fields
+                return super(cls, self).__repr__()
+
+            __repr__._is_inherited = True
+            cls.__repr__ = __repr__
 
     def __repr__(self):
         shown = []
