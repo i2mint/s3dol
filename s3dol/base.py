@@ -48,7 +48,7 @@ from s3dol.errors import (
     S3Error,
     classify_client_error,
     code_of,
-    redact_url,
+    _display_safe,
     status_of,
     translate_s3_errors,
     translating_s3_errors,
@@ -215,8 +215,8 @@ class _BucketBase:
         """The endpoint, in a form to display."""
         built = self.connection.__dict__.get("_client")
         if built is not None:
-            return redact_url(getattr(built.meta, "endpoint_url", None))
-        return self._resolution().endpoint_url.value  # redacted by the resolution
+            return _display_safe(getattr(built.meta, "endpoint_url", None))
+        return self._resolution().endpoint_url.displayed().value
 
     def _mark_bucket_reachable(self):
         self._bucket_reachable = True
@@ -1019,7 +1019,7 @@ class _EndpointBase:
         )
 
     def __repr__(self):
-        endpoint = self.connection.resolution().endpoint_url.value
+        endpoint = self.connection.resolution().endpoint_url.displayed().value
         inner = "" if not endpoint else f"endpoint={endpoint!r}"
         return f"{type(self).__name__}({inner})"
 

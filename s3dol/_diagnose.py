@@ -28,7 +28,12 @@ import sys
 from typing import Mapping, Optional, Union
 
 from s3dol.connection import S3Connection, Resolution, load_aws_config, resolve
-from s3dol.errors import _PROFILE_NAME, _display_safe, _display_safe_name
+from s3dol.errors import (
+    _PROFILE_NAME,
+    _display_safe_arg,
+    _display_safe_endpoint,
+    _display_safe_name,
+)
 
 #: v0 ``S3Store`` parameter names (the shim signature, ADR-0007 §3 — including
 #: ``is_supabase_endpoint``, which v0 accepts and an early shim draft forgot).
@@ -217,9 +222,11 @@ def _shown_arg(name: str, value):
     """The value of an argument or an axis, as the report shows it."""
     if name == "region_name":
         return _display_safe_name(value)
+    if name == "endpoint_url":
+        return _display_safe_endpoint(value)
     if name in ("profile", "profile_name", "chain"):
         return _display_safe_name(value, pattern=_PROFILE_NAME)
-    return _display_safe(value)
+    return _display_safe_arg(value)
 
 
 def _field_rows(resolution: Resolution):
@@ -232,7 +239,7 @@ def _field_rows(resolution: Resolution):
         "payload_signing_enabled",
         "verify",
     ):
-        sourced = resolution.displayed(name)
+        sourced = getattr(resolution, name).displayed()
         handed = "passed" if sourced.passed else "omitted (channel open)"
         yield name, sourced.value, sourced.source, handed
 
@@ -280,7 +287,7 @@ def _divergence_rows(args: Mapping, environ: Mapping, aws_config) -> list[str]:
                 if v1_res.checksum.passed
                 else ""
             )
-            + f", region={v1_res.displayed('region_name').value!r}. v0 passed none of "
+            + f", region={v1_res.region_name.displayed().value!r}. v0 passed none of "
             f"these (botocore defaults applied).   ** NEW IN v1 **"
         )
     if not moved:

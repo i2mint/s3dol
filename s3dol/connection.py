@@ -62,6 +62,8 @@ from s3dol.errors import (
     PresetHostMismatch,
     _PROFILE_NAME,
     _display_safe,
+    _display_safe_arg,
+    _display_safe_endpoint,
     _display_safe_name,
 )
 from s3dol.presets import (
@@ -349,11 +351,22 @@ class Sourced(NamedTuple):
     source: str
     passed: bool = False
 
-    def __repr__(self):  # the value display-safe, as in the repr of a connection
-        return (
-            f"{type(self).__name__}(value={_display_safe(self.value)!r}, "
-            f"source={self.source!r}, passed={self.passed!r})"
-        )
+    def displayed(self) -> "Sourced":
+        """The same with the value display-safe, as in the repr of a connection"""
+        return self._replace(value=_display_safe_arg(self.value))
+
+    def __repr__(self):
+        value, source, passed = self.displayed()
+        return f"Sourced(value={value!r}, source={source!r}, passed={passed!r})"
+
+
+class _SourcedName(Sourced):
+    """A ``Sourced`` region: anything but a name is hidden"""
+
+    __slots__ = ()
+
+    def displayed(self):
+        return self._replace(value=_display_safe_name(self.value))
 
 
 @dataclass(frozen=True)
@@ -378,19 +391,6 @@ class Resolution:
     #: Collected (warning class, message) pairs. resolve() never emits them —
     #: the impure caller decides (client build warns; diagnose prints rows).
     notes: tuple[tuple[type, str], ...]
-
-    def displayed(self, name: str):
-        """The field ``name`` as the repr and ``diagnose()`` show it (display-safe)."""
-        value = getattr(self, name)
-        if name == "region_name":
-            return value._replace(value=_display_safe_name(value.value))
-        if isinstance(value, Sourced):
-            return value._replace(value=_display_safe(value.value))
-        return value
-
-    def __repr__(self):
-        shown = (f"{f.name}={self.displayed(f.name)!r}" for f in fields(self))
-        return f"{type(self).__name__}({', '.join(shown)})"
 
 
 _ENV_ENDPOINT_KEYS = ("AWS_ENDPOINT_URL_S3", "AWS_ENDPOINT_URL")
@@ -453,6 +453,8 @@ def _redact_env_value(key: str, value: Optional[str]) -> Optional[str]:
         return _display_safe_name(value, pattern=_PROFILE_NAME)
     if key == "AWS_DEFAULT_REGION":
         return _display_safe_name(value)
+    if key in _ENV_ENDPOINT_KEYS:
+        return _display_safe_endpoint(value)
     return _display_safe(value)
 
 
@@ -497,6 +499,8 @@ def _lower_rung_endpoint(
     """The endpoint the rungs *below* s3dol's two would supply — read purely,
     for diagnose() and the C1/C2 guards **only**, never to override (ADR-0012
     D3; and never pass ``Config(ignore_configured_endpoint_urls=True)``)."""
+    from s3dol.errors import redact_url
+
     for env_key in _ENV_ENDPOINT_KEYS:
         value = environ.get(env_key)
         if value:
@@ -504,7 +508,7 @@ def _lower_rung_endpoint(
             # reads the env itself), only reported — so the Resolution, the C2
             # messages and diagnose all become leak-proof at once, while the
             # host survives for detection and the guards.
-            return _display_safe(value), f"env:{env_key}"
+            return redact_url(value), f"env:{env_key}"
     if aws_config:
         try:
             from botocore.configprovider import ConfiguredEndpointProvider
@@ -517,7 +521,7 @@ def _lower_rung_endpoint(
             )
             value = provider.provide()
             if value:
-                return _display_safe(str(value)), "aws-config"
+                return redact_url(str(value)), "aws-config"
         except Exception:  # config parsing must never fail resolution
             return None
     return None
@@ -618,7 +622,7 @@ def resolve(
                 raise PresetHostMismatch(
                     f"preset={named.name!r} was named, but the endpoint that "
                     f"resolved from the environment ({endpoint.source}) matches "
-                    f"{other.name!r}'s host patterns: {endpoint.value!r}. "
+                    f"{other.name!r}'s host patterns: {endpoint.displayed().value!r}. "
                     f"Pass endpoint_url= explicitly (rung 1 never triggers "
                     f"this guard), or name the right preset."
                 )
@@ -627,7 +631,7 @@ def resolve(
                     AmbiguousResolution,
                     f"preset={named.name!r} was named, but the endpoint that "
                     f"resolved from the environment ({endpoint.source}: "
-                    f"{endpoint.value!r}) matches none of its host patterns "
+                    f"{endpoint.displayed().value!r}) matches none of its host patterns "
                     f"{named.host_patterns}. Proceeding; pass endpoint_url= to "
                     f"silence this.",
                 )
@@ -749,7 +753,7 @@ def resolve(
 
     return Resolution(
         endpoint_url=endpoint,
-        region_name=region,
+        region_name=_SourcedName(*region),
         signature_version=signature,
         addressing_style=addressing,
         checksum=checksum,
@@ -824,12 +828,12 @@ class S3Connection:
         if self.addressing_style not in (None, "path", "virtual"):
             raise ConfigurationError(
                 f"addressing_style must be 'path', 'virtual', or None (ladder "
-                f"continues); got {_display_safe(self.addressing_style)!r}. 'auto' is illegal."
+                f"continues); got {_display_safe_name(self.addressing_style)!r}. 'auto' is illegal."
             )
         if self.checksum not in (None, "when_supported", "when_required"):
             raise ConfigurationError(
                 f"checksum must be 'when_supported', 'when_required', or None; "
-                f"got {_display_safe(self.checksum)!r}."
+                f"got {_display_safe_name(self.checksum)!r}."
             )
         if not isinstance(self.signature_version, str) or not self.signature_version:
             # NOT a "None == do not override" field, unlike its neighbours:
@@ -840,7 +844,7 @@ class S3Connection:
             # setup), and client.meta.config reports 's3v4' while doing it.
             raise ConfigurationError(
                 f"signature_version must be a non-empty str (default 's3v4'); "
-                f"got {self.signature_version!r}. It is never left to botocore: "
+                f"got {_display_safe_arg(self.signature_version)!r}. It is never left to botocore: "
                 f"that silently re-enables SigV2 presigning (ADR-0003 §4, "
                 f"issue #10). Pass anon=True for unsigned access."
             )
@@ -1031,7 +1035,7 @@ class S3Connection:
                 continue  # only non-defaults, so the repr stays readable
             if f.name == "client_kwargs":
                 value = tuple(
-                    (key, "***" if _looks_secret(key) else _display_safe(item))
+                    (key, "***" if _looks_secret(key) else _display_safe_arg(item))
                     for key, item in value
                 )
             elif f.name == "region_name":
@@ -1039,6 +1043,6 @@ class S3Connection:
             elif f.name == "profile":
                 value = _display_safe_name(value, pattern=_PROFILE_NAME)
             else:
-                value = _display_safe(value)
+                value = _display_safe_arg(value)
             shown.append(f"{f.name}={value!r}")
         return f"{type(self).__name__}({', '.join(shown)})"

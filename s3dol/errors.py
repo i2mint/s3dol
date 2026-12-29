@@ -30,6 +30,7 @@ errors, which moto cannot produce.
 
 from __future__ import annotations
 
+import os
 import re
 from dataclasses import dataclass
 from functools import wraps
@@ -302,9 +303,37 @@ _HOST_PART = r"[\w. {}-]*(:\d{1,5})?"
 _PROFILE_NAME = r"[\w. +,/()-]*|[\w. +,@-]*"
 
 
+def _display_safe_endpoint(value):
+    """An endpoint that nothing has checked, as :func:`_display_safe_arg` shows it, and
+    without what only an address has: a fragment, user info after ``//``.
+
+    >>> _display_safe_endpoint('minio.internal#abc'), _display_safe_endpoint('//key@minio')
+    ('minio.internal', '//REDACTED@minio')
+    """
+    shown = _display_safe_arg(value)
+    if not isinstance(shown, str):
+        return shown
+    return re.sub("^//[^/]*@", "//REDACTED@", shown.partition("#")[0])
+
+
+def _display_safe_arg(value):
+    """An argument, whatever was given for it: a string as :func:`_display_safe` shows it,
+    None, a boolean, a number or an s3dol object as it is, anything else by its type.
+
+    >>> _display_safe_arg('user:pw@host'), _display_safe_arg(None), _display_safe_arg(('a', 'b'))
+    ('REDACTED@host', None, '<tuple>')
+    """
+    if isinstance(value, os.PathLike):
+        value = os.fspath(value)
+    is_ours = type(value).__module__.partition(".")[0] == "s3dol"
+    if value is None or is_ours or isinstance(value, (str, bool, int, float)):
+        return _display_safe(value)
+    return f"<{type(value).__name__}>"
+
+
 def _display_safe_name(value, *, pattern: str = _HOST_PART):
     """``value`` if it matches ``pattern``, else ``'REDACTED'``. Anything but a string is
-    returned as it is.
+    shown as :func:`_display_safe_arg` does.
 
     >>> _display_safe_name('us-east-1'), _display_safe_name('localhost:9000')
     ('us-east-1', 'localhost:9000')
@@ -312,7 +341,7 @@ def _display_safe_name(value, *, pattern: str = _HOST_PART):
     ('REDACTED', 'me@corp')
     """
     if not isinstance(value, str):
-        return value
+        return _display_safe_arg(value)
     return value if re.fullmatch(pattern, value) else "REDACTED"
 
 
