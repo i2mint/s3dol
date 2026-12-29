@@ -1,6 +1,6 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-29T20:07:08.624825Z
+timestamp,2026-12-29T20:07:14.962384Z
 commit_sha,0ef1072102da6e69e65d94b15357ef8f138d4597
 commit_message,"What s3dol shows of a connection is names and plain addresses (#58)
 
@@ -33,4 +33,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,1.6010708808898926
+collection_duration_seconds,1.550917387008667

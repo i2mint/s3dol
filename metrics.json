@@ -1,5 +1,5 @@
 {
-  "collection_duration_seconds": 1.6010708808898926,
+  "collection_duration_seconds": 1.550917387008667,
   "commit_message": "What s3dol shows of a connection is names and plain addresses (#58)\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
   "commit_sha": "0ef1072102da6e69e65d94b15357ef8f138d4597",
   "metrics": {
@@ -41,6 +41,6 @@
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-29T20:07:08.624825Z",
+  "timestamp": "2026-12-29T20:07:14.962384Z",
   "workflow_status": {}
 }
