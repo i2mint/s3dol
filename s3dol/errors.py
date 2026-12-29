@@ -323,7 +323,7 @@ def _display_safe_endpoint(value):
         rest = ""  # the ``@`` may be a part of the query
     rest, query, _ = rest.partition("#")[0].partition("?")
     host, slash, path = rest.partition("/")
-    if not re.fullmatch(rf"{_HOST_PART}|\[[\w:.%]+\](:\d{{1,5}})?", host):
+    if not re.fullmatch(rf"{_HOST_PART}|\[[\da-fA-F:.]+(%\w+)?\](:\d{{1,5}})?", host):
         host = "REDACTED"
     user_info = "REDACTED@" if at else ""
     return f"{scheme}{user_info}{host}{slash}{redact(path)}{'?<redacted>' if query else ''}"

@@ -118,7 +118,10 @@ def validate_endpoint_hygiene(url: str, *, what: str = "endpoint_url") -> None:
             f"with an '@'. Pass credentials via "
             f"S3Connection(credentials=...), never in a URL."
         )
-    parts = urlsplit(url)
+    try:
+        parts = urlsplit(url)
+    except ValueError:  # its message quotes the URL
+        raise InvalidEndpoint(f"{what} is not a readable URL.") from None
     # The refusal messages deliberately do NOT echo the URL: its query/
     # fragment is exactly the secret carrier this check exists to stop, and an
     # exception message lands in tracebacks, logs and diagnose reports.

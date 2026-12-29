@@ -314,6 +314,58 @@ def test_a_dataclass_that_extends_a_connection_shows_no_more():
     assert "password='***'" in text and "label='mine'" in text
 
 
+def test_a_class_that_extends_a_connection_keeps_what_it_says_of_its_repr():
+    @dataclasses.dataclass(frozen=True)
+    class Hidden(S3Connection):
+        pin: str = dataclasses.field(default=None, repr=False)
+
+    class Own(S3Connection):
+        def __repr__(self):
+            return "mine"
+
+    class Child(Own):
+        pass
+
+    @dataclasses.dataclass(frozen=True)
+    class DataChild(Own):
+        pin: str = None
+
+    class Mixin:
+        def __repr__(self):
+            return "mixed in"
+
+    class Mixed(Mixin, S3Connection):
+        pass
+
+    assert repr(Hidden(pin="1", anon=True)) == "Hidden(anon=True)"
+    assert repr(Own()) == repr(Child()) == repr(DataChild(pin="1")) == "mine"
+    assert repr(Mixed()) == "mixed in"
+
+
+@pytest.mark.parametrize(
+    "url", ["https://[k:sEkR3tVALUE]", "https://k:sEkR3tVALUE\u2100", "https://[::1"]
+)
+def test_an_endpoint_that_is_no_url_is_not_quoted(url):
+    with pytest.raises(InvalidEndpoint, match="is not a readable URL") as error:
+        S3Connection(endpoint_url=url)
+    assert error.value.__suppress_context__
+    report = diagnose(environ={}, aws_config={}, file=io.StringIO(), endpoint_url=url)
+    assert "sEkR3tVALUE" not in report
+
+
+def test_a_store_has_a_repr_whatever_the_endpoint_of_the_environment(monkeypatch):
+    monkeypatch.setenv("AWS_ENDPOINT_URL_S3", "https://a/b@[zz:1]")
+    assert repr(BucketReader("bucket")).startswith("BucketReader('bucket'")
+
+
+def test_the_endpoint_of_a_built_client_is_used_as_it_is():
+    store = BucketReader("bucket", connection=S3Connection())
+    endpoint = "https://s3.us-gov-west-1.amazonaws.com/a@b"
+    built = SimpleNamespace(meta=SimpleNamespace(endpoint_url=endpoint))
+    object.__setattr__(store.connection, "_client", built)
+    assert store._endpoint() == endpoint != store._endpoint_label()
+
+
 def test_the_names_of_client_options_are_names():
     connection = S3Connection(client_kwargs={"a=sEkR3tVALUE": 1, "use_ssl": True})
     assert "sEkR3tVALUE" not in repr(connection) and "'use_ssl'" in repr(connection)

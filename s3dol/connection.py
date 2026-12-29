@@ -1047,14 +1047,13 @@ class S3Connection:
 
     def __init_subclass__(cls, **kwargs):
         super().__init_subclass__(**kwargs)
-        if "__repr__" not in vars(cls):  # else ``@dataclass`` makes one that shows all
-            cls.__repr__ = S3Connection.__repr__
+        cls.__repr__ = cls.__repr__  # the inherited one, for ``@dataclass`` to keep
 
     def __repr__(self):
         shown = []
         for f in fields(self):
             value = getattr(self, f.name)
-            if value == f.default:
+            if not f.repr or value == f.default:
                 continue  # only non-defaults, so the repr stays readable
             if f.name == "client_kwargs":
                 value = tuple(
