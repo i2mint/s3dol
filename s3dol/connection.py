@@ -56,6 +56,7 @@ from typing import (
 from s3dol.errors import (
     AmbiguousResolution,
     ConfigurationError,
+    InvalidEndpoint,
     MissingEndpoint,
     MissingPresetParam,
     PresetConflict,
@@ -65,6 +66,7 @@ from s3dol.errors import (
     _display_safe_arg,
     _display_safe_endpoint,
     _display_safe_name,
+    redact_url,
 )
 from s3dol.presets import (
     Capabilities,
@@ -360,6 +362,21 @@ class Sourced(NamedTuple):
         return f"Sourced(value={value!r}, source={source!r}, passed={passed!r})"
 
 
+class _SourcedEndpoint(Sourced):
+    """A ``Sourced`` endpoint. One that the environment sets is ``value`` without its user
+    info and query, and remembers how to display the text that this was read from."""
+
+    @classmethod
+    def from_text(cls, text: str, source: str) -> "_SourcedEndpoint":
+        self = cls(redact_url(text), source, passed=False)
+        self.__dict__["shown"] = _display_safe_endpoint(text)
+        return self
+
+    def displayed(self):
+        shown = self.__dict__.get("shown") or _display_safe_endpoint(self.value)
+        return self._replace(value=shown)
+
+
 class _SourcedName(Sourced):
     """A ``Sourced`` region: anything but a name is hidden"""
 
@@ -495,12 +512,10 @@ def _profile_section(
 
 def _lower_rung_endpoint(
     environ: Mapping, aws_config: Mapping, profile: Optional[str]
-) -> Optional[tuple[str, str]]:
+) -> Optional[Sourced]:
     """The endpoint the rungs *below* s3dol's two would supply — read purely,
     for diagnose() and the C1/C2 guards **only**, never to override (ADR-0012
     D3; and never pass ``Config(ignore_configured_endpoint_urls=True)``)."""
-    from s3dol.errors import redact_url
-
     for env_key in _ENV_ENDPOINT_KEYS:
         value = environ.get(env_key)
         if value:
@@ -508,7 +523,10 @@ def _lower_rung_endpoint(
             # reads the env itself), only reported — so the Resolution, the C2
             # messages and diagnose all become leak-proof at once, while the
             # host survives for detection and the guards.
-            return redact_url(value), f"env:{env_key}"
+            try:
+                return _SourcedEndpoint.from_text(value, f"env:{env_key}")
+            except ValueError:
+                raise InvalidEndpoint(f"{env_key} is not a readable URL.") from None
     if aws_config:
         try:
             from botocore.configprovider import ConfiguredEndpointProvider
@@ -521,7 +539,7 @@ def _lower_rung_endpoint(
             )
             value = provider.provide()
             if value:
-                return redact_url(str(value)), "aws-config"
+                return _SourcedEndpoint.from_text(str(value), "aws-config")
         except Exception:  # config parsing must never fail resolution
             return None
     return None
@@ -572,18 +590,18 @@ def resolve(
     # -- endpoint ladder (D3): s3dol owns two rungs, then stops
     endpoint: Optional[Sourced] = None
     if spec.endpoint_url:
-        endpoint = Sourced(spec.endpoint_url, "endpoint_url=", passed=True)
+        endpoint = _SourcedEndpoint(spec.endpoint_url, "endpoint_url=", passed=True)
     elif named is not None:
         bound = named.bound_endpoint(region_name=spec.region_name)
         if bound is not None:
             validate_endpoint_hygiene(bound, what=f"preset:{named.name} endpoint")
-            endpoint = Sourced(bound, f"preset:{named.name}", passed=True)
+            endpoint = _SourcedEndpoint(bound, f"preset:{named.name}", passed=True)
 
     lower = None
     if endpoint is None:
         lower = _lower_rung_endpoint(environ, config(), spec.profile)
         if lower is not None:
-            endpoint = Sourced(lower[0], lower[1], passed=False)
+            endpoint = lower
         elif named is not None:
             missing = named.missing_endpoint_params(region_name=spec.region_name)
             if missing:
@@ -601,9 +619,9 @@ def resolve(
                     f"explicit endpoint and nothing supplied one. Pass "
                     f"endpoint_url=, or set AWS_ENDPOINT_URL_S3 (ADR-0012 C1)."
                 )
-            endpoint = Sourced(None, "SDK resolver", passed=False)
+            endpoint = _SourcedEndpoint(None, "SDK resolver", passed=False)
         else:
-            endpoint = Sourced(None, "SDK resolver", passed=False)
+            endpoint = _SourcedEndpoint(None, "SDK resolver", passed=False)
 
     # -- C2 guard: a named, patterned row whose endpoint arrived from below
     # ADR-0012 C2 exempts no *named* row: `soft` governs detection (pass 2),
@@ -655,7 +673,7 @@ def resolve(
         if row.pinned and row_region and spec.region_name != row_region:
             raise PresetConflict(
                 f"region_name={_display_safe_name(spec.region_name)!r} contradicts the verified "
-                f"preset {row.name!r}, which pins region {row_region!r}."
+                f"preset {row.name!r}, which pins region {_display_safe_name(row_region)!r}."
             )
         region = Sourced(spec.region_name, "region_name=", passed=True)
     elif row_region:
@@ -1027,6 +1045,11 @@ class S3Connection:
 
     # -- repr: non-default fields only; secrets never (D1 §4) -------------- #
 
+    def __init_subclass__(cls, **kwargs):
+        super().__init_subclass__(**kwargs)
+        if "__repr__" not in vars(cls):  # else ``@dataclass`` makes one that shows all
+            cls.__repr__ = S3Connection.__repr__
+
     def __repr__(self):
         shown = []
         for f in fields(self):
@@ -1035,9 +1058,18 @@ class S3Connection:
                 continue  # only non-defaults, so the repr stays readable
             if f.name == "client_kwargs":
                 value = tuple(
-                    (key, "***" if _looks_secret(key) else _display_safe_arg(item))
+                    (
+                        _display_safe_name(key),
+                        "***" if _looks_secret(key) else _display_safe_arg(item),
+                    )
                     for key, item in value
                 )
+            elif f.name not in S3Connection.__dataclass_fields__ and _looks_secret(
+                f.name
+            ):
+                value = "***"
+            elif f.name == "endpoint_url":
+                value = _display_safe_endpoint(value)
             elif f.name == "region_name":
                 value = _display_safe_name(value)
             elif f.name == "profile":

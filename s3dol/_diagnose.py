@@ -256,13 +256,12 @@ def _divergence_rows(args: Mapping, environ: Mapping, aws_config) -> list[str]:
     v0_res = resolve(_spec_from_v0_args(effective), environ, aws_config)
     moved = False
     for axis in ("endpoint_url", "region_name"):
-        v0_value = getattr(v0_res, axis).value
-        v1_value = getattr(v1_res, axis).value
-        if v0_value != v1_value:
+        v0, v1 = getattr(v0_res, axis), getattr(v1_res, axis)
+        if v0.value != v1.value:
             moved = True
             rows.append(
-                f"  {axis}: v0 -> {_shown_arg(axis, v0_value)!r}, "
-                f"v1 -> {_shown_arg(axis, v1_value)!r}   ** CHANGES ON UPGRADE **"
+                f"  {axis}: v0 -> {v0.displayed().value!r}, "
+                f"v1 -> {v1.displayed().value!r}   ** CHANGES ON UPGRADE **"
             )
     v0_identity = _credential_identity(_spec_from_v0_args(effective), environ)
     v1_identity = _credential_identity(_spec_from_v0_args(args), environ)

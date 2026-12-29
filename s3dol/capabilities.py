@@ -573,7 +573,7 @@ class BucketObjectAnnotations(BucketCollection, KvReader):
 
     def _require_annotations(self, operation: str) -> None:
         row = self._resolution().preset
-        host = urlsplit(self._endpoint_label() or "").hostname or ""
+        host = urlsplit(self._endpoint() or "").hostname or ""
         on_aws = host.endswith((".amazonaws.com", ".amazonaws.com.cn"))
         if (
             row is not None

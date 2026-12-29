@@ -1,25 +1,29 @@
 """What a ``Resolution`` and the report of ``diagnose()`` show of the values they were given
 (made-up ones). No AWS, no network."""
 
+import copy
 import dataclasses
 import io
 import pickle
 import re
 from pathlib import Path
 from types import SimpleNamespace
+from urllib.parse import urlsplit
 
 import pytest
 
 from s3dol._diagnose import diagnose
-from s3dol.base import BucketReader
-from s3dol.connection import S3Connection, resolve
+from s3dol.base import BucketReader, EndpointReader
+from s3dol.capabilities import BucketObjectAnnotations
+from s3dol.connection import S3Connection, StaticCredentials, resolve
 from s3dol.errors import (
     ConfigurationError,
     InvalidEndpoint,
+    PresetConflict,
     PresetHostMismatch,
     redact_url,
 )
-from s3dol.presets import detect_preset
+from s3dol.presets import Preset, detect_preset
 from s3dol.tests import test_connection
 
 pytestmark = pytest.mark.s3_free
@@ -131,6 +135,7 @@ def test_an_endpoint_holds_no_at_sign():
 
 
 USER_INFO = "user:sEkR3tVALUE"
+SPLIT_INFO = "user:p/sEkR3tVALUE"
 
 
 @pytest.mark.parametrize(
@@ -139,7 +144,7 @@ USER_INFO = "user:sEkR3tVALUE"
         ("https://s3.eu-central-1.wasabisys.com/a@b", None),
         (f"https://{USER_INFO}@s3.eu-central-1.wasabisys.com", None),
         (f"//{USER_INFO}@s3.eu-central-1.wasabisys.com", None),
-        ("https://user:p/sEkR3tVALUE@s3.eu-central-1.wasabisys.com", "REDACTED"),
+        (f"https://{SPLIT_INFO}@s3.eu-central-1.wasabisys.com", "REDACTED"),
         ("//sEkR3tVALUE@s3.eu-central-1.wasabisys.com", "REDACTED"),
         ("s3.eu-central-1.wasabisys.com#sEkR3tVALUE", None),
     ],
@@ -218,10 +223,152 @@ def test_an_endpoint_that_cannot_be_split_is_refused_without_its_text():
 
 
 def test_stores_show_the_endpoint_display_safe(monkeypatch):
-    endpoint = "https://user:p/sEkR3tVALUE@minio.internal"
+    endpoint = f"https://{SPLIT_INFO}@minio.internal"
     monkeypatch.setenv("AWS_ENDPOINT_URL_S3", endpoint)
     store = BucketReader("bucket")
     assert "sEkR3tVALUE" not in f"{store!r} {store._endpoint_label()}"
     built = SimpleNamespace(meta=SimpleNamespace(endpoint_url=endpoint))
     object.__setattr__(store.connection, "_client", built)
     assert "sEkR3tVALUE" not in f"{store!r} {store._endpoint_label()}"
+
+
+@pytest.mark.parametrize(
+    "text, shown",
+    [
+        (f"https://{USER_INFO}#x@minio.internal:9000", "https://REDACTED@"),
+        (f"https://{SPLIT_INFO.replace('/', '#')}@minio.internal", "https://REDACTED@"),
+        ("https://sEkR3tVALUE?x@minio.internal", "https://REDACTED@"),
+        ("sEkR3tVALUE@minio.internal", "REDACTED@minio.internal"),
+        ("//sEkR3tVALUE/x@minio.internal", "//REDACTED@minio.internal"),
+        ("https://key:sEkR3tVALUE", "https://REDACTED"),
+        ("https://key:sEkR3tVALUE.r2.example.invalid/x", "https://REDACTED/x"),
+        ("sEkR3tVALUE://key@minio.internal", "REDACTED@minio.internal"),
+        ("https://minio.internal#sEkR3tVALUE", "https://minio.internal"),
+        *(
+            (url, url)
+            for url in (
+                "https://minio.internal:9000",
+                "http://[::1]:9000/base/x",
+                "http://[fe80::1%eth0]",
+                "https://s3.us-gov-west-1.amazonaws.com",
+                "minio.internal:9000/",
+                "HTTPS://Minio",
+            )
+        ),
+    ],
+)
+def test_an_endpoint_of_the_environment_is_shown_from_its_own_text(text, shown):
+    environ = {"AWS_ENDPOINT_URL": text}
+    resolution = resolve(S3Connection(), environ)
+    assert resolution.endpoint_url.value == redact_url(text)
+    assert resolution.endpoint_url.displayed().value == shown
+    for same in (
+        resolution.endpoint_url,
+        pickle.loads(pickle.dumps(resolution.endpoint_url)),
+        copy.copy(resolution.endpoint_url),
+    ):
+        assert repr(same).startswith(f"Sourced(value={shown!r}, source='env:")
+    report = diagnose(environ=environ, aws_config={}, file=io.StringIO())
+    assert "sEkR3tVALUE" not in repr(resolution) + report
+
+
+def test_an_endpoint_of_the_environment_that_cannot_be_split():
+    environ = {"AWS_ENDPOINT_URL": f"https://{USER_INFO}@ho\u2100st"}
+    with pytest.raises(InvalidEndpoint, match="^AWS_ENDPOINT_URL is not") as error:
+        resolve(S3Connection(), environ)
+    assert error.value.__suppress_context__
+    report = diagnose(environ=environ, aws_config={}, file=io.StringIO())
+    assert "sEkR3tVALUE" not in report
+
+
+def test_a_url_that_cannot_be_split_is_not_quoted():
+    with pytest.raises(ValueError, match="^Not a readable URL.$") as error:
+        redact_url(f"https://{USER_INFO}@ho\u2100st")
+    assert error.value.__suppress_context__
+
+
+def test_the_host_that_decides_on_annotations_is_the_one_used(monkeypatch):
+    host = "s3.us-gov-west-1.amazonaws.com"
+    monkeypatch.setenv("AWS_ENDPOINT_URL_S3", f"https://{host}/a@b")
+    store = BucketReader("bucket", connection=S3Connection(preset="generic-s3"))
+    assert urlsplit(store._endpoint()).hostname == host
+    assert urlsplit(store._endpoint_label()).hostname != host
+    monkeypatch.setattr(BucketObjectAnnotations, "_op_has_annotations", lambda s: True)
+    annotations = BucketObjectAnnotations("bucket", connection=store.connection)
+    annotations._require_annotations("GetObjectAnnotation")
+
+
+def test_a_dataclass_that_extends_a_connection_shows_no_more():
+    @dataclasses.dataclass(frozen=True)
+    class Extended(S3Connection):
+        password: str = None
+        label: str = None
+
+    connection = Extended(
+        credentials=StaticCredentials("AKIAEXAMPLE", "sEkR3tVALUE"),
+        password="sEkR3tVALUE",
+        label="mine",
+    )
+    text = repr(connection)
+    assert text.startswith("Extended(") and "sEkR3tVALUE" not in text
+    assert "password='***'" in text and "label='mine'" in text
+
+
+def test_the_names_of_client_options_are_names():
+    connection = S3Connection(client_kwargs={"a=sEkR3tVALUE": 1, "use_ssl": True})
+    assert "sEkR3tVALUE" not in repr(connection) and "'use_ssl'" in repr(connection)
+
+
+ODD_NAME = "AKIAEXAMPLE:sEkR3tVALUE"
+
+
+def test_the_errors_of_presets_quote_names_only():
+    pinned = Preset("mine", "path", "https://minio.internal", ODD_NAME, verified=True)
+    with pytest.raises(PresetConflict) as error:
+        resolve(S3Connection(preset=pinned, region_name=f"{ODD_NAME}x"), {})
+    assert "sEkR3tVALUE" not in str(error.value)
+    with pytest.raises(ConfigurationError) as error:
+        Preset("mine", addressing_style=ODD_NAME)
+    assert "sEkR3tVALUE" not in str(error.value)
+    environ = {
+        "AWS_ENDPOINT_URL": "https://sEkR3tVALUE/x@s3.eu-central-1.wasabisys.com"
+    }
+    with pytest.raises(PresetHostMismatch) as error:
+        resolve(
+            S3Connection(preset="aws"),
+            {"AWS_ENDPOINT_URL": "https://s3.eu-central-1.wasabisys.com/sEkR3tVALUE@b"},
+        )
+    assert "sEkR3tVALUE" not in str(error.value)
+    assert "sEkR3tVALUE" not in repr(resolve(S3Connection(), environ))
+
+
+@pytest.mark.parametrize("key", ["AWS_PROFILE", "AWS_DEFAULT_REGION"])
+def test_a_name_of_the_environment_is_shown_as_a_name(key):
+    resolution = resolve(S3Connection(), {key: ODD_NAME})
+    assert (key, "REDACTED") in resolution.environ_consulted
+    assert (key, "prod-1") in resolve(S3Connection(), {key: "prod-1"}).environ_consulted
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        {"region_name": ODD_NAME, "endpoint_url": "https://minio.internal"},
+        {"region_name": ODD_NAME, "skip_bucket_exists_check": True},
+        {"profile_name": ODD_NAME, "resource_kwargs": {"region_name": ODD_NAME}},
+        {"profile_name": ODD_NAME, "aws_access_key_id": "AKIAEXAMPLE"},
+        {"endpoint_url": f"https://{USER_INFO}"},
+    ],
+    ids=str,
+)
+def test_the_comparison_with_v0_shows_names_only(arguments):
+    environ = {"AWS_PROFILE": ODD_NAME, "AWS_DEFAULT_REGION": f"{ODD_NAME}y"}
+    report = diagnose(environ=environ, aws_config={}, file=io.StringIO(), **arguments)
+    assert "sEkR3tVALUE" not in report
+
+
+def test_the_stores_of_an_endpoint_show_it_display_safe(monkeypatch):
+    monkeypatch.setenv("AWS_ENDPOINT_URL_S3", "https://sEkR3tVALUE/x@minio.internal")
+    assert (
+        repr(EndpointReader())
+        == "EndpointReader(endpoint='https://REDACTED@minio.internal')"
+    )

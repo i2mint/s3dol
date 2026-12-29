@@ -48,7 +48,8 @@ from s3dol.errors import (
     S3Error,
     classify_client_error,
     code_of,
-    _display_safe,
+    _display_safe_endpoint,
+    redact_url,
     status_of,
     translate_s3_errors,
     translating_s3_errors,
@@ -211,11 +212,18 @@ class _BucketBase:
             self.__dict__["_resolution_cache"] = cached
         return cached
 
+    def _endpoint(self) -> Optional[str]:
+        """The endpoint that is used, without user info and query. Not for display."""
+        built = self.connection.__dict__.get("_client")
+        if built is not None:
+            return redact_url(getattr(built.meta, "endpoint_url", None))
+        return self._resolution().endpoint_url.value
+
     def _endpoint_label(self) -> Optional[str]:
         """The endpoint, in a form to display."""
         built = self.connection.__dict__.get("_client")
         if built is not None:
-            return _display_safe(getattr(built.meta, "endpoint_url", None))
+            return _display_safe_endpoint(getattr(built.meta, "endpoint_url", None))
         return self._resolution().endpoint_url.displayed().value
 
     def _mark_bucket_reachable(self):

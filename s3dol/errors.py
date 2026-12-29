@@ -260,7 +260,10 @@ def redact_url(url: Optional[str]) -> Optional[str]:
         return url
     from urllib.parse import urlsplit, urlunsplit
 
-    parts = urlsplit(url)
+    try:
+        parts = urlsplit(url)
+    except ValueError:  # its message quotes the URL
+        raise ValueError("Not a readable URL.") from None
     netloc = parts.netloc
     if "@" in netloc:
         netloc = f"REDACTED@{netloc.rsplit('@', 1)[1]}"
@@ -304,16 +307,26 @@ _PROFILE_NAME = r"[\w. +,/()-]*|[\w. +,@-]*"
 
 
 def _display_safe_endpoint(value):
-    """An endpoint that nothing has checked, as :func:`_display_safe_arg` shows it, and
-    without what only an address has: a fragment, user info after ``//``.
+    """An endpoint that nothing has checked, with what is not the scheme, a host, a port and
+    a path hidden. Where there is an ``@``, all that is before the last one is.
 
-    >>> _display_safe_endpoint('minio.internal#abc'), _display_safe_endpoint('//key@minio')
-    ('minio.internal', '//REDACTED@minio')
+    >>> _display_safe_endpoint('https://minio.internal:9000/x?sig=abc#f')
+    'https://minio.internal:9000/x?<redacted>'
+    >>> _display_safe_endpoint('https://a#b@minio.internal'), _display_safe_endpoint('//k:s')
+    ('https://REDACTED@', '//REDACTED')
     """
-    shown = _display_safe_arg(value)
-    if not isinstance(shown, str):
-        return shown
-    return re.sub("^//[^/]*@", "//REDACTED@", shown.partition("#")[0])
+    if not isinstance(value, str):
+        return _display_safe_arg(value)
+    scheme = re.match("(https?:)?(//)?", value, flags=re.IGNORECASE)[0]
+    before, at, rest = value[len(scheme) :].rpartition("@")
+    if re.search("[?#]", before):
+        rest = ""  # the ``@`` may be a part of the query
+    rest, query, _ = rest.partition("#")[0].partition("?")
+    host, slash, path = rest.partition("/")
+    if not re.fullmatch(rf"{_HOST_PART}|\[[\w:.%]+\](:\d{{1,5}})?", host):
+        host = "REDACTED"
+    user_info = "REDACTED@" if at else ""
+    return f"{scheme}{user_info}{host}{slash}{redact(path)}{'?<redacted>' if query else ''}"
 
 
 def _display_safe_arg(value):
