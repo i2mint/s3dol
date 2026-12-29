@@ -349,6 +349,12 @@ class Sourced(NamedTuple):
     source: str
     passed: bool = False
 
+    def __repr__(self):  # the value display-safe, as in the repr of a connection
+        return (
+            f"{type(self).__name__}(value={_display_safe(self.value)!r}, "
+            f"source={self.source!r}, passed={self.passed!r})"
+        )
+
 
 @dataclass(frozen=True)
 class Resolution:
@@ -372,6 +378,19 @@ class Resolution:
     #: Collected (warning class, message) pairs. resolve() never emits them —
     #: the impure caller decides (client build warns; diagnose prints rows).
     notes: tuple[tuple[type, str], ...]
+
+    def displayed(self, name: str):
+        """The field ``name`` as the repr and ``diagnose()`` show it (display-safe)."""
+        value = getattr(self, name)
+        if name == "region_name":
+            return value._replace(value=_display_safe_name(value.value))
+        if isinstance(value, Sourced):
+            return value._replace(value=_display_safe(value.value))
+        return value
+
+    def __repr__(self):
+        shown = (f"{f.name}={self.displayed(f.name)!r}" for f in fields(self))
+        return f"{type(self).__name__}({', '.join(shown)})"
 
 
 _ENV_ENDPOINT_KEYS = ("AWS_ENDPOINT_URL_S3", "AWS_ENDPOINT_URL")
@@ -430,11 +449,11 @@ _CREDENTIAL_KEY_MARKERS = (
 
 def _redact_env_value(key: str, value: Optional[str]) -> Optional[str]:
     """A display-safe form of a consulted environment value."""
-    from s3dol.errors import redact_url
-
-    if value and "ENDPOINT" in key:
-        return redact_url(value)
-    return value
+    if key == "AWS_PROFILE":
+        return _display_safe_name(value, pattern=_PROFILE_NAME)
+    if key == "AWS_DEFAULT_REGION":
+        return _display_safe_name(value)
+    return _display_safe(value)
 
 
 def _scrub_credentials(config: Mapping) -> dict:
@@ -478,8 +497,6 @@ def _lower_rung_endpoint(
     """The endpoint the rungs *below* s3dol's two would supply — read purely,
     for diagnose() and the C1/C2 guards **only**, never to override (ADR-0012
     D3; and never pass ``Config(ignore_configured_endpoint_urls=True)``)."""
-    from s3dol.errors import redact_url
-
     for env_key in _ENV_ENDPOINT_KEYS:
         value = environ.get(env_key)
         if value:
@@ -487,7 +504,7 @@ def _lower_rung_endpoint(
             # reads the env itself), only reported — so the Resolution, the C2
             # messages and diagnose all become leak-proof at once, while the
             # host survives for detection and the guards.
-            return redact_url(value), f"env:{env_key}"
+            return _display_safe(value), f"env:{env_key}"
     if aws_config:
         try:
             from botocore.configprovider import ConfiguredEndpointProvider
@@ -500,7 +517,7 @@ def _lower_rung_endpoint(
             )
             value = provider.provide()
             if value:
-                return redact_url(str(value)), "aws-config"
+                return _display_safe(str(value)), "aws-config"
         except Exception:  # config parsing must never fail resolution
             return None
     return None
@@ -633,7 +650,7 @@ def resolve(
     if spec.region_name:
         if row.pinned and row_region and spec.region_name != row_region:
             raise PresetConflict(
-                f"region_name={spec.region_name!r} contradicts the verified "
+                f"region_name={_display_safe_name(spec.region_name)!r} contradicts the verified "
                 f"preset {row.name!r}, which pins region {row_region!r}."
             )
         region = Sourced(spec.region_name, "region_name=", passed=True)
@@ -723,7 +740,8 @@ def resolve(
     elif spec.credentials is not None:
         provenance = spec.credentials.provenance()
     elif spec.profile:
-        provenance = f"profile:{spec.profile}"
+        name = _display_safe_name(spec.profile, pattern=_PROFILE_NAME)
+        provenance = f"profile:{name}"
     elif environ.get("AWS_ACCESS_KEY_ID"):
         provenance = "chain (env credentials present)"
     else:
@@ -806,12 +824,12 @@ class S3Connection:
         if self.addressing_style not in (None, "path", "virtual"):
             raise ConfigurationError(
                 f"addressing_style must be 'path', 'virtual', or None (ladder "
-                f"continues); got {self.addressing_style!r}. 'auto' is illegal."
+                f"continues); got {_display_safe(self.addressing_style)!r}. 'auto' is illegal."
             )
         if self.checksum not in (None, "when_supported", "when_required"):
             raise ConfigurationError(
                 f"checksum must be 'when_supported', 'when_required', or None; "
-                f"got {self.checksum!r}."
+                f"got {_display_safe(self.checksum)!r}."
             )
         if not isinstance(self.signature_version, str) or not self.signature_version:
             # NOT a "None == do not override" field, unlike its neighbours:

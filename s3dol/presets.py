@@ -100,7 +100,7 @@ def _template_params(template: str) -> set:
 
 
 def validate_endpoint_hygiene(url: str, *, what: str = "endpoint_url") -> None:
-    """Refuse credential-carrying URL shapes: userinfo in the netloc, a query
+    """Refuse credential-carrying URL shapes: an ``@`` (userinfo), a query
     string, or a fragment (ADR-0012 D4 — a query-string endpoint is accepted by
     botocore and retained verbatim in ``client.meta.endpoint_url``, so it would
     leak into ``diagnose()`` and tracebacks).
@@ -131,6 +131,11 @@ def validate_endpoint_hygiene(url: str, *, what: str = "endpoint_url") -> None:
     if parts.fragment:
         raise InvalidEndpoint(
             f"{what} must not carry a fragment (host {parts.hostname!r})."
+        )
+    if "@" in url:
+        raise InvalidEndpoint(
+            f"{what} must not contain an '@': before the host it is userinfo, and an "
+            f"endpoint has no other use for one."
         )
 
 
@@ -336,7 +341,7 @@ def get_preset(name: str) -> Preset:
         return _REGISTRY[name]
     except KeyError:
         raise ConfigurationError(
-            f"Unknown preset {name!r}. Registered: {sorted(_REGISTRY)}. "
+            f"Unknown preset {_display_safe(name)!r}. Registered: {sorted(_REGISTRY)}. "
             f"Register your own with s3dol.presets.register(Preset(...))."
         ) from None
 
