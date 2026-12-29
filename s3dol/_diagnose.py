@@ -24,12 +24,16 @@ the compat shim.
 from __future__ import annotations
 
 import io
-import re
 import sys
 from typing import Mapping, Optional, Union
 
 from s3dol.connection import S3Connection, Resolution, load_aws_config, resolve
-from s3dol.errors import redact
+from s3dol.errors import (
+    _PROFILE_NAME,
+    _display_safe_arg,
+    _display_safe_endpoint,
+    _display_safe_name,
+)
 
 #: v0 ``S3Store`` parameter names (the shim signature, ADR-0007 §3 — including
 #: ``is_supabase_endpoint``, which v0 accepts and an early shim draft forgot).
@@ -49,7 +53,7 @@ _V0_ARG_NAMES = frozenset(
     }
 )
 
-#: Argument names whose VALUE is safe to echo. An **allowlist**, not a
+#: Argument names whose VALUE is echoed, display-safe (:func:`_shown_arg`). An **allowlist**, not a
 #: denylist: a denylist of the two v0 secret names let every v1 shape through,
 #: so ``credentials=('AK', 'SECRET')`` printed the secret verbatim into the one
 #: artifact users are told to run and share (ADR-0012 D6: diagnose holds no
@@ -73,11 +77,9 @@ _ECHOABLE_ARG_NAMES = frozenset(
         "payload_signing_enabled",
         "deny_means_absent",
         "signature_version",
+        "endpoint_url",
     }
 )
-
-#: Echoed, but redacted first (a URL is the residual credential carrier).
-_REDACTED_ARG_NAMES = frozenset({"endpoint_url"})
 
 #: Reasons a v0 branch is excluded from the differential (ADR-0012 D7): these
 #: two branches build clients through the module-level ``boto3.client(...)``,
@@ -216,11 +218,15 @@ def _credential_identity(spec, environ: Mapping) -> tuple:
     return ("chain", environ.get("AWS_PROFILE") or "default")
 
 
-def _redact_url(url: Optional[str]) -> Optional[str]:
-    """Redact query secrets and any userinfo from a URL for display."""
-    if url is None:
-        return None
-    return re.sub(r"://[^@/]+@", "://REDACTED@", redact(url))
+def _shown_arg(name: str, value):
+    """The value of an argument or an axis, as the report shows it."""
+    if name == "region_name":
+        return _display_safe_name(value)
+    if name == "endpoint_url":
+        return _display_safe_endpoint(value)
+    if name in ("profile", "profile_name", "chain"):
+        return _display_safe_name(value, pattern=_PROFILE_NAME)
+    return _display_safe_arg(value)
 
 
 def _field_rows(resolution: Resolution):
@@ -233,12 +239,9 @@ def _field_rows(resolution: Resolution):
         "payload_signing_enabled",
         "verify",
     ):
-        sourced = getattr(resolution, name)
-        value = sourced.value
-        if name == "endpoint_url":
-            value = _redact_url(value)
+        sourced = getattr(resolution, name).displayed()
         handed = "passed" if sourced.passed else "omitted (channel open)"
-        yield name, value, sourced.source, handed
+        yield name, sourced.value, sourced.source, handed
 
 
 def _divergence_rows(args: Mapping, environ: Mapping, aws_config) -> list[str]:
@@ -253,13 +256,12 @@ def _divergence_rows(args: Mapping, environ: Mapping, aws_config) -> list[str]:
     v0_res = resolve(_spec_from_v0_args(effective), environ, aws_config)
     moved = False
     for axis in ("endpoint_url", "region_name"):
-        v0_value = getattr(v0_res, axis).value
-        v1_value = getattr(v1_res, axis).value
-        if v0_value != v1_value:
+        v0, v1 = getattr(v0_res, axis), getattr(v1_res, axis)
+        if v0.value != v1.value:
             moved = True
             rows.append(
-                f"  {axis}: v0 -> {_redact_url(v0_value)!r}, "
-                f"v1 -> {_redact_url(v1_value)!r}   ** CHANGES ON UPGRADE **"
+                f"  {axis}: v0 -> {v0.displayed().value!r}, "
+                f"v1 -> {v1.displayed().value!r}   ** CHANGES ON UPGRADE **"
             )
     v0_identity = _credential_identity(_spec_from_v0_args(effective), environ)
     v1_identity = _credential_identity(_spec_from_v0_args(args), environ)
@@ -284,7 +286,7 @@ def _divergence_rows(args: Mapping, environ: Mapping, aws_config) -> list[str]:
                 if v1_res.checksum.passed
                 else ""
             )
-            + f", region={v1_res.region_name.value!r}. v0 passed none of "
+            + f", region={v1_res.region_name.displayed().value!r}. v0 passed none of "
             f"these (botocore defaults applied).   ** NEW IN v1 **"
         )
     if not moved:
@@ -299,7 +301,7 @@ def _identity_label(identity: tuple) -> str:
         return f"access key {str(rest[0])[:4]}…"
     if kind == "anonymous":
         return "anonymous"
-    return f"{kind}:{rest[0]}"
+    return f"{kind}:{_shown_arg(kind, rest[0])}"
 
 
 def diagnose(
@@ -373,10 +375,8 @@ def diagnose(
             emit()
             emit("arguments:")
             for key in sorted(kwargs):
-                if key in _REDACTED_ARG_NAMES:
-                    shown = repr(_redact_url(kwargs[key]))
-                elif key in _ECHOABLE_ARG_NAMES:
-                    shown = repr(kwargs[key])
+                if key in _ECHOABLE_ARG_NAMES:
+                    shown = repr(_shown_arg(key, kwargs[key]))
                 elif key == "aws_access_key_id" and kwargs[key]:
                     shown = f"{str(kwargs[key])[:4]!r}… (prefix only)"
                 else:
@@ -413,7 +413,7 @@ def diagnose(
         emit()
         emit("environment consulted (non-secret keys only):")
         for key, value in resolution.environ_consulted:
-            emit(f"  {key} = {_redact_url(value)!r}")
+            emit(f"  {key} = {value!r}")  # display-safe since ``resolve``
         for warning_class, message in resolution.notes:
             emit(f"warning [{warning_class.__name__}]: {message}")
 

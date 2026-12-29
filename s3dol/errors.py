@@ -30,6 +30,7 @@ errors, which moto cannot produce.
 
 from __future__ import annotations
 
+import os
 import re
 from dataclasses import dataclass
 from functools import wraps
@@ -259,7 +260,10 @@ def redact_url(url: Optional[str]) -> Optional[str]:
         return url
     from urllib.parse import urlsplit, urlunsplit
 
-    parts = urlsplit(url)
+    try:
+        parts = urlsplit(url)
+    except ValueError:  # its message quotes the URL
+        raise ValueError("Not a readable URL.") from None
     netloc = parts.netloc
     if "@" in netloc:
         netloc = f"REDACTED@{netloc.rsplit('@', 1)[1]}"
@@ -302,9 +306,49 @@ _HOST_PART = r"[\w. {}-]*(:\d{1,5})?"
 _PROFILE_NAME = r"[\w. +,/()-]*|[\w. +,@-]*"
 
 
+def _display_safe_endpoint(value):
+    """An endpoint that nothing has checked, with what is not the scheme, a host, a port and
+    a path hidden. Where there is an ``@``, all that is before the last one is.
+
+    >>> _display_safe_endpoint('https://minio.internal:9000/x?sig=abc#f')
+    'https://minio.internal:9000/x?<redacted>'
+    >>> _display_safe_endpoint('https://a#b@minio.internal'), _display_safe_endpoint('//k:s')
+    ('https://REDACTED@', '//REDACTED')
+    """
+    if not isinstance(value, str):
+        return _display_safe_arg(value)
+    scheme = re.match("(https?:)?(//)?", value, flags=re.IGNORECASE)[0]
+    before, at, rest = value[len(scheme) :].rpartition("@")
+    if re.search("[?#]", before):
+        rest = ""  # the ``@`` may be a part of the query
+    rest, query, _ = rest.partition("#")[0].partition("?")
+    host, slash, path = rest.partition("/")
+    if not re.fullmatch(
+        rf"{_HOST_PART}|\[[\da-fA-F:.]+(%[\w.-]+)?\](:\d{{1,5}})?", host
+    ):
+        host = "REDACTED"
+    user_info = "REDACTED@" if at else ""
+    return f"{scheme}{user_info}{host}{slash}{redact(path)}{'?<redacted>' if query else ''}"
+
+
+def _display_safe_arg(value):
+    """An argument, whatever was given for it: a string as :func:`_display_safe` shows it,
+    None, a boolean, a number or an s3dol object as it is, anything else by its type.
+
+    >>> _display_safe_arg('user:pw@host'), _display_safe_arg(None), _display_safe_arg(('a', 'b'))
+    ('REDACTED@host', None, '<tuple>')
+    """
+    if isinstance(value, os.PathLike):
+        value = os.fspath(value)
+    is_ours = type(value).__module__.partition(".")[0] == "s3dol"
+    if value is None or is_ours or isinstance(value, (str, bool, int, float)):
+        return _display_safe(value)
+    return f"<{type(value).__name__}>"
+
+
 def _display_safe_name(value, *, pattern: str = _HOST_PART):
     """``value`` if it matches ``pattern``, else ``'REDACTED'``. Anything but a string is
-    returned as it is.
+    shown as :func:`_display_safe_arg` does.
 
     >>> _display_safe_name('us-east-1'), _display_safe_name('localhost:9000')
     ('us-east-1', 'localhost:9000')
@@ -312,7 +356,7 @@ def _display_safe_name(value, *, pattern: str = _HOST_PART):
     ('REDACTED', 'me@corp')
     """
     if not isinstance(value, str):
-        return value
+        return _display_safe_arg(value)
     return value if re.fullmatch(pattern, value) else "REDACTED"
 
 

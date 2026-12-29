@@ -39,6 +39,7 @@ from s3dol.errors import (
     Rule,
     UnknownPresetParam,
     _display_safe,
+    _display_safe_arg,
     _display_safe_name,
 )
 
@@ -100,7 +101,7 @@ def _template_params(template: str) -> set:
 
 
 def validate_endpoint_hygiene(url: str, *, what: str = "endpoint_url") -> None:
-    """Refuse credential-carrying URL shapes: userinfo in the netloc, a query
+    """Refuse credential-carrying URL shapes: an ``@`` (userinfo), a query
     string, or a fragment (ADR-0012 D4 — a query-string endpoint is accepted by
     botocore and retained verbatim in ``client.meta.endpoint_url``, so it would
     leak into ``diagnose()`` and tracebacks).
@@ -111,13 +112,16 @@ def validate_endpoint_hygiene(url: str, *, what: str = "endpoint_url") -> None:
     ...
     s3dol.errors.InvalidEndpoint: ...
     """
-    parts = urlsplit(url)
-    if "@" in parts.netloc:
+    if "@" in url:  # wherever it is: an endpoint has no other use for one
         raise InvalidEndpoint(
             f"{what} must not carry userinfo (user[:password]@host): got a URL "
-            f"with '@' in its netloc. Pass credentials via "
+            f"with an '@'. Pass credentials via "
             f"S3Connection(credentials=...), never in a URL."
         )
+    try:
+        parts = urlsplit(url)
+    except ValueError:  # its message quotes the URL
+        raise InvalidEndpoint(f"{what} is not a readable URL.") from None
     # The refusal messages deliberately do NOT echo the URL: its query/
     # fragment is exactly the secret carrier this check exists to stop, and an
     # exception message lands in tracebacks, logs and diagnose reports.
@@ -203,7 +207,7 @@ class Preset:
         if self.addressing_style not in ("path", "virtual"):
             raise ConfigurationError(
                 f"Preset {self.name!r}: addressing_style must be 'path' or "
-                f"'virtual' (got {self.addressing_style!r}). 'auto' is illegal: "
+                f"'virtual' (got {_display_safe_name(self.addressing_style)!r}). 'auto' is illegal: "
                 f"every row must state what the provider actually needs "
                 f"(ADR-0012 D4)."
             )
@@ -336,7 +340,7 @@ def get_preset(name: str) -> Preset:
         return _REGISTRY[name]
     except KeyError:
         raise ConfigurationError(
-            f"Unknown preset {name!r}. Registered: {sorted(_REGISTRY)}. "
+            f"Unknown preset {_display_safe_arg(name)!r}. Registered: {sorted(_REGISTRY)}. "
             f"Register your own with s3dol.presets.register(Preset(...))."
         ) from None
 
